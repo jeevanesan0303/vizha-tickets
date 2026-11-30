@@ -10,6 +10,9 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource/allura": "^5.3.0",
+    "@fontsource/bodoni-moda": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.0",
     "@tailwindcss/vite": "^4.3.4",
     "@vitejs/plugin-react": "^4.7.0",
     "clsx": "^2.1.1",

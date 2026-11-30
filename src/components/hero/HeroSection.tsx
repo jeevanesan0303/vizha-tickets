@@ -38,6 +38,7 @@ import { Link } from "react-router-dom";
 import {
   useLocationSelection,
 } from "@/contexts/LocationContext";
+import "@fontsource/allura/400.css";
 
 /* ==========================================================
    VIZHATICKETS — HERO SECTION
@@ -999,11 +1000,11 @@ function CategoryCard({
         "
       >
         <Icon
-          size={21}
-          strokeWidth={1.8}
+          size={28}
+          strokeWidth={2.4}
           aria-hidden="true"
           className="
-            text-[#ce7809] transition-transform
+            text-[#a85b00] transition-transform
             duration-300 group-hover:scale-110
           "
         />
@@ -1051,17 +1052,17 @@ function CategoryCard({
 
       <div
         className="
-          flex h-9.75 w-9.75
+          flex h-11.5 w-11.5 shrink-0
           items-center justify-center rounded-xl
-          bg-[#fff5e6] text-[#ce7809]
+          bg-linear-to-br from-[#c87909] to-[#a85b00] text-white
           transition-all duration-300
           group-hover:scale-110
-          group-hover:bg-[#ffecd0]
+          group-hover:brightness-110
         "
       >
         <Icon
-          size={21}
-          strokeWidth={1.9}
+          size={28}
+          strokeWidth={2.4}
           aria-hidden="true"
         />
       </div>
@@ -1285,34 +1286,111 @@ export default function HeroSection() {
               {/* ============================================
                   MAIN HEADLINE
                   ============================================ */}
+<h1
+  id="vizha-hero-title"
+  aria-label="Discover Amazing Events Around You"
+  className="
+    vizha-heading font-bold
+    text-[#171717]
+    text-[clamp(2.25rem,3.8vw,3.75rem)]
+    leading-[1.12]
+    tracking-[-0.035em]
+    w-full max-w-150
+    lg:max-w-[48vw]
+    xl:max-w-150
+  "
+>
+  {/* LINE 01 — DISCOVER AMAZING */}
 
-              <h1
-                id="vizha-hero-title"
-                className="
-                  vizha-heading font-bold
-                  text-[#171717]
-                  text-[clamp(2.5rem,4.2vw,4rem)]
-                  leading-[1.12]
-                  tracking-[-0.035em]
-                "
-              >
-                <span className="block">
-                  Discover Amazing
-                </span>
+  <span className="block overflow-hidden pb-[0.08em]">
+    <motion.span
+      aria-hidden="true"
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 45 }
+      }
+      animate={{
+        opacity: 1,
+        y: 0,
+      }}
+      transition={{
+        duration: reducedMotion ? 0 : 0.85,
+        delay: reducedMotion ? 0 : 0.15,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="block"
+    >
+      Discover Amazing
+    </motion.span>
+  </span>
 
-                <span
-                  className="
-                    block pb-[0.08em]
-                    bg-linear-to-r from-[#c77708]
-                    via-[#dc8708] to-[#bc6b00]
-                    bg-clip-text text-transparent
-                    lg:whitespace-nowrap
-                  "
-                >
-                  Events Around You
-                </span>
-              </h1>
+  {/* LINE 02 — EVENTS AROUND */}
 
+  <span className="block overflow-hidden pb-[0.08em]">
+    <motion.span
+      aria-hidden="true"
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 45 }
+      }
+      animate={{
+        opacity: 1,
+        y: 0,
+      }}
+      transition={{
+        duration: reducedMotion ? 0 : 0.85,
+        delay: reducedMotion ? 0 : 0.35,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="
+        block
+        bg-linear-to-r
+        from-[#c77708]
+        via-[#dc8708]
+        to-[#bc6b00]
+        bg-clip-text
+        text-transparent
+      "
+    >
+      Events Around
+    </motion.span>
+  </span>
+
+  {/* LINE 03 — YOU */}
+
+  <span className="block overflow-hidden pb-[0.08em]">
+    <motion.span
+      aria-hidden="true"
+      initial={
+        reducedMotion
+          ? false
+          : { opacity: 0, y: 45 }
+      }
+      animate={{
+        opacity: 1,
+        y: 0,
+      }}
+      transition={{
+        duration: reducedMotion ? 0 : 0.85,
+        delay: reducedMotion ? 0 : 0.55,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="
+        block w-fit
+        bg-linear-to-r
+        from-[#c77708]
+        via-[#dc8708]
+        to-[#bc6b00]
+        bg-clip-text
+        text-transparent
+      "
+    >
+      You
+    </motion.span>
+  </span>
+</h1>
               {/* HERO DESCRIPTION */}
 
               <p

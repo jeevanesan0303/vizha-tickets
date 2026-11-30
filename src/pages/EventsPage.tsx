@@ -1,6 +1,7 @@
 
 import {
   useCallback,
+  useId,
   useEffect,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { motion, useReducedMotion } from "framer-motion";
@@ -18,6 +20,8 @@ import {
   CalendarDays,
   CalendarSearch,
   ChevronDown,
+  Check,
+  type LucideIcon,
   Ellipsis,
   Globe2,
   Headset,
@@ -519,6 +523,64 @@ function parseFavorites(raw: string): string[] {
 /* ==========================================================
    MAIN EVENTS CONTENT
    ========================================================== */
+
+type DropdownOption = { label: string; value: string; icon?: LucideIcon; color?: string };
+
+function PremiumDropdown({ value, options, onChange, label, icon: Icon, searchable = false, compact = false }: {
+  value: string; options: DropdownOption[]; onChange: (value: string) => void;
+  label: string; icon: LucideIcon; searchable?: boolean; compact?: boolean;
+}) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 300 });
+  const reduced = useReducedMotion();
+  const selected = options.find(option => option.value === value);
+  const filtered = options.filter(option => option.label.toLowerCase().includes(term.toLowerCase()));
+  const close = (focus = false) => { setOpen(false); if (focus) trigger.current?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = rect.width;
+      const maxHeight = 320;
+      setPosition({ left: rect.left + window.scrollX, top: rect.bottom + window.scrollY + 8, width, maxHeight });
+    };
+    update();
+    const outside = (event: PointerEvent) => {
+      if (!trigger.current?.contains(event.target as Node) && !panel.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+  }, [open, compact]);
+  return <>
+    <button ref={trigger} type="button" aria-label={`${label}: ${selected?.label ?? value}`} aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => { setTerm(""); setOpen(!open); }}
+      onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); if (!open) { setTerm(""); setOpen(true); } else panel.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}
+      className={`flex min-w-0 items-center gap-3 border transition-colors focus-visible:outline-2 focus-visible:outline-[#e87500] ${compact ? "min-h-9 rounded-xl bg-[#fff7eb] px-3 text-[12px] font-semibold text-[#bd700a]" : "min-h-13.75 w-full rounded-[14px] bg-[#fffdfb] px-4 text-[13px]"} ${open ? "border-[#e9a25c]" : "border-[#eee5dc] hover:border-[#e9a25c]"}`}>
+      <Icon size={compact ? 15 : 19} className="shrink-0 text-[#e87500]" />
+      <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? value}</span>
+      <ChevronDown size={16} className={`shrink-0 text-[#e87500] transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && createPortal(<motion.div ref={panel} id={id} role="group" aria-label={label} initial={reduced ? false : { opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.15 }}
+      style={{ position: "absolute", ...position, zIndex: 9999 }}
+      className="flex flex-col overflow-hidden rounded-2xl border border-[#efdfcc] bg-white p-2 text-[#171717] shadow-[0_12px_36px_rgba(95,57,19,0.18)]"
+      onKeyDown={event => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>("button") ?? []); if (!buttons.length) return; event.preventDefault(); const index = buttons.indexOf(document.activeElement as HTMLButtonElement); buttons[index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }}>
+      {searchable && <input autoFocus value={term} onChange={event => setTerm(event.target.value)} placeholder="Search locations..." aria-label="Search locations" className="mb-2 min-w-0 rounded-lg border border-[#eee5dc] px-3 py-2 text-sm outline-none focus:border-[#e87500]" />}
+      <div className="min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: "thin", scrollbarColor: "#e8c49c transparent" }}>
+        {filtered.map(option => { const OptionIcon = option.icon ?? Icon; const active = option.value === value; return <button key={option.value} type="button" aria-pressed={active} onClick={() => { onChange(option.value); close(true); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors focus-visible:bg-[#fff0df] focus-visible:outline-none ${active ? "bg-[#fff0df] font-semibold text-[#b85f00]" : "hover:bg-[#fff7eb]"}`}><OptionIcon size={18} className="shrink-0" style={{ color: option.color ?? "#e87500" }} /><span className="min-w-0 flex-1 wrap-break-word">{option.label}</span>{active && <Check size={16} className="shrink-0 text-[#e87500]" />}</button>; })}
+        {!filtered.length && <p className="p-3 text-sm text-[#777]">No locations found.</p>}
+      </div>
+    </motion.div>, document.body)}
+  </>;
+}
 
 function EventsContent() {
   const reducedMotion =
@@ -1225,176 +1287,13 @@ function EventsContent() {
               </label>
 
               {/* CATEGORY SELECT */}
-
-              <label
-                className="
-                  relative flex min-h-13.75
-                  items-center gap-3 rounded-[14px]
-                  border border-[#eee5dc]
-                  bg-[#fffdfb] px-4
-                  focus-within:border-[#e9a25c]
-                "
-              >
-                <LayoutGrid
-                  size={19}
-                  className="
-                    shrink-0 text-[#e87500]
-                  "
-                />
-
-                <select
-                  value={selectedCategory}
-                  onChange={(event) =>
-                    setSelectedCategory(
-                      event.target.value
-                    )
-                  }
-                  aria-label="Filter by category"
-                  className="
-                    w-full min-w-0
-                    cursor-pointer appearance-none
-                    bg-transparent pr-5
-                    text-[13px] outline-none
-                  "
-                >
-                  {categoryOptions.map((item) => (
-                    <option
-                      key={item.value}
-                      value={item.value}
-                    >
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown
-                  size={16}
-                  className="
-                    pointer-events-none
-                    absolute right-4 text-[#e87500]
-                  "
-                />
-              </label>
+              <PremiumDropdown label="Filter by category" icon={LayoutGrid} value={selectedCategory} onChange={setSelectedCategory} options={categoryOptions.map(option => { const category = categoryChips.find(item => item.value === option.value); return { ...option, icon: category?.icon ?? Sparkles, color: category?.color ?? "#d97706" }; })} />
 
               {/* LOCATION SELECT */}
-
-              <label
-                className="
-                  relative flex min-h-13.75
-                  min-w-0 items-center gap-3
-                  rounded-[14px]
-                  border border-[#eee5dc]
-                  bg-[#fffdfb] px-4
-                  focus-within:border-[#e9a25c]
-                "
-              >
-                <MapPin
-                  size={19}
-                  className="
-                    shrink-0 text-[#e87500]
-                  "
-                />
-
-                <select
-                  value={selectedLocation}
-                  onChange={(event) =>
-                    handleLocationChange(
-                      event.target.value
-                    )
-                  }
-                  aria-label="Filter by location"
-                  className="
-                    w-full min-w-0
-                    cursor-pointer appearance-none
-                    bg-transparent pr-5
-                    text-[13px] outline-none
-                  "
-                >
-                  <option value="Worldwide">
-                    Worldwide
-                  </option>
-
-                  {locations.map((item) => (
-                    <option
-                      key={item}
-                      value={item}
-                    >
-                      {item}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown
-                  size={16}
-                  className="
-                    pointer-events-none
-                    absolute right-4 text-[#e87500]
-                  "
-                />
-              </label>
+              <PremiumDropdown label="Filter by location" icon={MapPin} value={selectedLocation} onChange={handleLocationChange} searchable options={[{ label: "Worldwide", value: "Worldwide", icon: Globe2 }, ...locations.filter(item => item !== "Worldwide").map(item => ({ label: item, value: item, icon: MapPin }))]} />
 
               {/* SORT SELECT */}
-
-              <label
-                className="
-                  relative flex min-h-13.75
-                  items-center gap-3 rounded-[14px]
-                  border border-[#eee5dc]
-                  bg-[#fffdfb] px-4
-                  focus-within:border-[#e9a25c]
-                "
-              >
-                <CalendarDays
-                  size={19}
-                  className="
-                    shrink-0 text-[#e87500]
-                  "
-                />
-
-                <select
-                  value={sortBy}
-                  onChange={(event) =>
-                    setSortBy(
-                      event.target.value as SortOption
-                    )
-                  }
-                  aria-label="Sort events"
-                  className="
-                    w-full min-w-0
-                    cursor-pointer appearance-none
-                    bg-transparent pr-5
-                    text-[13px] outline-none
-                  "
-                >
-                  <option value="date">
-                    Date: Earliest First
-                  </option>
-
-                  <option value="date-desc">
-                    Date: Latest First
-                  </option>
-
-                  <option value="price-asc">
-                    Price: Low to High
-                  </option>
-
-                  <option value="price-desc">
-                    Price: High to Low
-                  </option>
-
-                  <option value="title">
-                    Name: A to Z
-                  </option>
-                </select>
-
-                <ChevronDown
-                  size={16}
-                  className="
-                    pointer-events-none
-                    absolute right-4 text-[#e87500]
-                  "
-                />
-              </label>
+              <PremiumDropdown label="Sort events" icon={CalendarDays} value={sortBy} onChange={value => setSortBy(value as SortOption)} options={[{value:"date",label:"Date: Earliest First"},{value:"date-desc",label:"Date: Latest First"},{value:"price-asc",label:"Price: Low to High"},{value:"price-desc",label:"Price: High to Low"},{value:"title",label:"Name: A to Z"}]} />
 
               {/* SEARCH BUTTON */}
 
@@ -1442,31 +1341,7 @@ function EventsContent() {
                 Date:
               </span>
 
-              <select
-                value={dateFilter}
-                onChange={(event) =>
-                  setDateFilter(
-                    event.target.value as DateFilter
-                  )
-                }
-                aria-label="Filter events by date"
-                className="
-                  rounded-lg
-                  border border-[#f0d6b5]
-                  bg-[#fff7eb] px-2 py-1.5
-                  text-[12px] font-semibold
-                  text-[#bd700a]
-                "
-              >
-                {dateFilterOptions.map((item) => (
-                  <option
-                    key={item.value || "any"}
-                    value={item.value}
-                  >
-                    {item.label}
-                  </option>
-                ))}
-              </select>
+              <PremiumDropdown compact label="Filter events by date" icon={CalendarDays} value={dateFilter} onChange={value => setDateFilter(value as DateFilter)} options={dateFilterOptions} />
             </div>
 
             {/* LOCATION INDICATOR */}

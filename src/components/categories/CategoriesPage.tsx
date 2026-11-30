@@ -6,8 +6,13 @@ import Link from "next/link";
 
 import {
   useState,
+  useEffect,
+  useId,
+  useRef,
   type FormEvent,
 } from "react";
+
+import { createPortal } from "react-dom";
 
 import { useRouter } from "next/navigation";
 
@@ -20,6 +25,8 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronDown,
+  Check,
+  Globe2,
   Dumbbell,
   Grid2X2,
   Landmark,
@@ -204,6 +211,64 @@ const dateOptions = [
     value: "this-month",
   },
 ];
+
+type DropdownOption = { label: string; value: string; icon?: LucideIcon; color?: string };
+
+function PremiumDropdown({ value, options, onChange, label, icon: Icon, searchable = false }: {
+  value: string; options: DropdownOption[]; onChange: (value: string) => void;
+  label: string; icon: LucideIcon; searchable?: boolean;
+}) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 300 });
+  const reduced = useReducedMotion();
+  const selected = options.find(option => option.value === value);
+  const filtered = options.filter(option => option.label.toLowerCase().includes(term.toLowerCase()));
+  const close = (focus = false) => { setOpen(false); if (focus) trigger.current?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = rect.width;
+      const maxHeight = 320;
+      setPosition({ left: rect.left + window.scrollX, top: rect.bottom + window.scrollY + 8, width, maxHeight });
+    };
+    update();
+    const outside = (event: PointerEvent) => {
+      if (!trigger.current?.contains(event.target as Node) && !panel.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+  }, [open]);
+  return <>
+    <button ref={trigger} type="button" aria-label={`${label}: ${selected?.label ?? value}`} aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => { setTerm(""); if (!open) { const rect = trigger.current?.getBoundingClientRect(); if (rect) setPosition({ left: rect.left + window.scrollX, top: rect.bottom + window.scrollY + 8, width: rect.width, maxHeight: 320 }); } setOpen(!open); }}
+      onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); if (!open) { setTerm(""); setOpen(true); } else panel.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}
+      className={`flex min-h-14.5 w-full min-w-0 items-center gap-3 bg-transparent px-5 text-[13px] font-medium text-[#343434] transition-colors focus-visible:outline-2 focus-visible:outline-[#e87500] ${open ? "bg-[#fff7eb]" : "hover:bg-[#fffaf2]"}`}>
+      <Icon size={19} className="shrink-0 text-[#e87500]" />
+      <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? value}</span>
+      <ChevronDown size={16} className={`shrink-0 text-[#e87500] transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && createPortal(<motion.div ref={panel} id={id} role="group" aria-label={label} initial={reduced ? false : { opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.15 }}
+      style={{ position: "absolute", ...position, zIndex: 9999 }}
+      className="flex flex-col overflow-hidden rounded-2xl border border-[#efdfcc] bg-white p-2 text-[#171717] shadow-[0_12px_36px_rgba(95,57,19,0.18)]"
+      onKeyDown={event => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>("button") ?? []); if (!buttons.length) return; event.preventDefault(); const index = buttons.indexOf(document.activeElement as HTMLButtonElement); buttons[index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }}>
+      {searchable && <input autoFocus value={term} onChange={event => setTerm(event.target.value)} placeholder="Search locations..." aria-label="Search locations" className="mb-2 min-w-0 rounded-lg border border-[#eee5dc] px-3 py-2 text-sm outline-none focus:border-[#e87500]" />}
+      <div className="min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: "thin", scrollbarColor: "#e8c49c transparent" }}>
+        {filtered.map(option => { const OptionIcon = option.icon ?? Icon; const active = option.value === value; return <button key={option.value} type="button" aria-pressed={active} onClick={() => { onChange(option.value); close(true); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors focus-visible:bg-[#fff0df] focus-visible:outline-none ${active ? "bg-[#fff0df] font-semibold text-[#b85f00]" : "hover:bg-[#fff7eb]"}`}><OptionIcon size={18} className="shrink-0" style={{ color: option.color ?? "#e87500" }} /><span className="min-w-0 flex-1 wrap-break-word">{option.label}</span>{active && <Check size={16} className="shrink-0 text-[#e87500]" />}</button>; })}
+        {!filtered.length && <p className="p-3 text-sm text-[#777]">No locations found.</p>}
+      </div>
+    </motion.div>, document.body)}
+  </>;
+}
 
 /* ==========================================================
    CATEGORY CARD
@@ -991,64 +1056,18 @@ export default function CategoriesPage() {
                   gap-3
                   border-t
                   border-[#eee8df]
-                  px-5
                   lg:w-48.75
                   lg:min-w-48.75
                   lg:border-l
                   lg:border-t-0
                 "
               >
-                <MapPin
-                  size={19}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                  className="shrink-0 text-[#d78009]"
-                />
-
-                <select
-                  name="location"
-                  aria-label="Select location"
+                <PremiumDropdown
+                  label="Select location"
+                  icon={MapPin}
                   value={location}
-                  onChange={(event) =>
-                    setLocation(event.target.value)
-                  }
-                  className="
-                    relative
-                    z-10
-                    h-12
-                    w-full
-                    min-w-0
-                    cursor-pointer
-                    appearance-none
-                    bg-transparent
-                    pr-5
-                    text-[13px]
-                    font-medium
-                    text-[#343434]
-                    outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#e99a35]
-                  "
-                >
-                  {locations.map((item) => (
-                    <option
-                      key={item}
-                      value={item}
-                    >
-                      {item}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown
-                  size={15}
-                  aria-hidden="true"
-                  className="
-                    pointer-events-none
-                    absolute
-                    right-4
-                    text-[#555]
-                  "
+                  onChange={setLocation}
+                  options={locations.map(item => ({ label: item, value: item, icon: item === "Worldwide" ? Globe2 : MapPin }))} searchable
                 />
               </div>
 
@@ -1065,64 +1084,18 @@ export default function CategoriesPage() {
                   gap-3
                   border-t
                   border-[#eee8df]
-                  px-5
                   lg:w-43.75
                   lg:min-w-43.75
                   lg:border-l
                   lg:border-t-0
                 "
               >
-                <CalendarDays
-                  size={19}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                  className="shrink-0 text-[#d78009]"
-                />
-
-                <select
-                  name="date"
-                  aria-label="Filter events by date"
+                <PremiumDropdown
+                  label="Filter events by date"
+                  icon={CalendarDays}
                   value={dateFilter}
-                  onChange={(event) =>
-                    setDateFilter(event.target.value)
-                  }
-                  className="
-                    relative
-                    z-10
-                    h-12
-                    w-full
-                    min-w-0
-                    cursor-pointer
-                    appearance-none
-                    bg-transparent
-                    pr-5
-                    text-[13px]
-                    font-medium
-                    text-[#343434]
-                    outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#e99a35]
-                  "
-                >
-                  {dateOptions.map((option) => (
-                    <option
-                      key={option.label}
-                      value={option.value}
-                    >
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown
-                  size={15}
-                  aria-hidden="true"
-                  className="
-                    pointer-events-none
-                    absolute
-                    right-4
-                    text-[#555]
-                  "
+                  onChange={setDateFilter}
+                  options={dateOptions}
                 />
               </div>
 
