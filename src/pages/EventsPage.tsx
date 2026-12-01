@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
 } from "react";
 
@@ -25,7 +24,6 @@ import {
   Ellipsis,
   Globe2,
   Headset,
-  Heart,
   Landmark,
   LayoutGrid,
   List,
@@ -76,7 +74,6 @@ import {
    - Date filtering
    - URL search parameters
    - Grid/list display
-   - Favourites
    - Responsive event cards
    - Existing hero background
    - Existing EventCard component
@@ -457,70 +454,6 @@ function sortEvents(
 }
 
 /* ==========================================================
-   FAVOURITES
-
-   Preserve original storage key and custom event.
-   ========================================================== */
-
-const FAVORITES_KEY = "vizha-event-favorites";
-const FAVORITES_EVENT = "vizha-favorites-change";
-
-function getFavoritesSnapshot(): string {
-  if (typeof window === "undefined") {
-    return "[]";
-  }
-
-  try {
-    return (
-      window.localStorage.getItem(FAVORITES_KEY) ??
-      "[]"
-    );
-  } catch {
-    return "[]";
-  }
-}
-
-function subscribeToFavorites(
-  callback: () => void
-): () => void {
-  window.addEventListener("storage", callback);
-
-  window.addEventListener(
-    FAVORITES_EVENT,
-    callback
-  );
-
-  return () => {
-    window.removeEventListener(
-      "storage",
-      callback
-    );
-
-    window.removeEventListener(
-      FAVORITES_EVENT,
-      callback
-    );
-  };
-}
-
-function parseFavorites(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.filter(
-      (value): value is string =>
-        typeof value === "string"
-    );
-  } catch {
-    return [];
-  }
-}
-
-/* ==========================================================
    MAIN EVENTS CONTENT
    ========================================================== */
 
@@ -818,46 +751,6 @@ function EventsContent() {
       setLocation,
     ]
   );
-
-  /* ========================================================
-     FAVOURITES
-     ======================================================== */
-
-  const favoritesRaw = useSyncExternalStore(
-    subscribeToFavorites,
-    getFavoritesSnapshot,
-    () => "[]"
-  );
-
-  const favorites = useMemo(
-    () => parseFavorites(favoritesRaw),
-    [favoritesRaw]
-  );
-
-  const toggleFavorite = (eventId: string) => {
-    const current = parseFavorites(
-      getFavoritesSnapshot()
-    );
-
-    const next = current.includes(eventId)
-      ? current.filter(
-          (id) => id !== eventId
-        )
-      : [...current, eventId];
-
-    try {
-      window.localStorage.setItem(
-        FAVORITES_KEY,
-        JSON.stringify(next)
-      );
-
-      window.dispatchEvent(
-        new Event(FAVORITES_EVENT)
-      );
-    } catch {
-      // Storage unavailable.
-    }
-  };
 
   /* ========================================================
      FILTERED EVENTS
@@ -1611,8 +1504,6 @@ function EventsContent() {
                 const eventId =
                   String(event.id);
 
-                const favorite =
-                  favorites.includes(eventId);
 
                 /*
                  * The existing EventCard controls
@@ -1664,46 +1555,6 @@ function EventsContent() {
                       }
                     />
 
-                    {/* FAVOURITE BUTTON */}
-
-                    <button
-                      type="button"
-                      aria-label={
-                        favorite
-                          ? `Remove ${event.title} from favourites`
-                          : `Add ${event.title} to favourites`
-                      }
-                      aria-pressed={favorite}
-                      onClick={() =>
-                        toggleFavorite(eventId)
-                      }
-                      className={`
-                        absolute right-3 top-3 z-20
-                        flex h-10.5 w-10.5
-                        items-center justify-center
-                        rounded-full border
-                        backdrop-blur-md
-                        transition-all duration-300
-                        hover:scale-105
-                        focus-visible:ring-2
-                        focus-visible:ring-[#f58200]
-                        ${
-                          favorite
-                            ? "border-[#f6bd8a] bg-[#fff1df] text-[#e87900]"
-                            : "border-white/50 bg-black/35 text-white hover:bg-black/55"
-                        }
-                      `}
-                    >
-                      <Heart
-                        size={21}
-                        strokeWidth={2.2}
-                        className={
-                          favorite
-                            ? "fill-[#f58200] text-[#f58200]"
-                            : "text-white"
-                        }
-                      />
-                    </button>
                   </motion.div>
                 );
               })}

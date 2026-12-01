@@ -39,6 +39,7 @@ import {
   useLocationSelection,
 } from "@/contexts/LocationContext";
 import "@fontsource/allura/400.css";
+import StatsSection from "@/components/StatsSection";
 
 /* ==========================================================
    VIZHATICKETS — HERO SECTION
@@ -1575,11 +1576,23 @@ export default function HeroSection() {
                 </div>
               </form>
 
+            </motion.div>
+          </div>
+
+        </div>
+      </section>
+
+      <section aria-label="VizhaTickets statistics" className="relative z-30 bg-[#fffaf3] pt-0 pb-2 lg:-mt-20">
+        <StatsSection />
+      </section>
+
+      <section aria-label="Explore event categories" className="bg-[#fffaf3]">
+        <div className="vizha-container relative mx-auto w-full">
               {/* ============================================
                   MOBILE / TABLET CATEGORIES
                   ============================================ */}
 
-              <div className="mt-7 lg:hidden">
+              <div className="pb-7 lg:hidden">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="text-[13px] font-bold text-[#292929]">
                     Explore Categories
@@ -1618,8 +1631,6 @@ export default function HeroSection() {
                   </div>
                 </div>
               </div>
-            </motion.div>
-          </div>
 
           {/* ================================================
               DESKTOP CATEGORY CARDS

@@ -11,10 +11,7 @@ import {
   Sparkles,
   Play,
   ArrowRight,
-  Users,
-  CalendarDays,
   ShieldCheck,
-  Headset,
   Zap,
   Globe2,
   Heart,
@@ -22,6 +19,7 @@ import {
 
 import Header from "@/components/header/Header";
 import Footer from "@/components/footer/Footer";
+import StatsSection from "@/components/StatsSection";
 
 /* ==========================================================
    VIZHATICKETS — ABOUT US PAGE
@@ -43,36 +41,6 @@ import Footer from "@/components/footer/Footer";
    - Preserved responsive design
 
    ========================================================== */
-
-/* ==========================================================
-   STATISTICS
-
-   These are placeholder marketing figures.
-   Replace them with verified information before launch.
-   ========================================================== */
-
-const stats = [
-  {
-    value: "50,000+",
-    label: "Happy Attendees",
-    icon: Users,
-  },
-  {
-    value: "250+",
-    label: "Events Hosted",
-    icon: CalendarDays,
-  },
-  {
-    value: "100%",
-    label: "Secure Digital Tickets",
-    icon: ShieldCheck,
-  },
-  {
-    value: "24/7",
-    label: "Customer Support",
-    icon: Headset,
-  },
-] as const;
 
 /* ==========================================================
    BENEFITS
@@ -438,142 +406,8 @@ export default function AboutPage() {
             STATISTICS
             ================================================== */}
 
-        <div className="vizha-container relative z-30 mx-auto w-full pb-8 sm:pb-10 lg:pb-12">
-          <motion.div
-            initial={
-              reducedMotion
-                ? false
-                : {
-                    opacity: 0,
-                    y: 18,
-                  }
-            }
-            whileInView={{
-              opacity: 1,
-              y: 0,
-            }}
-            viewport={{
-              once: true,
-              amount: 0.15,
-            }}
-            transition={{
-              duration: reducedMotion ? 0 : 0.6,
-              ease: "easeOut",
-            }}
-            className="
-              grid
-              grid-cols-2
-              overflow-hidden
-              rounded-[20px]
-              border
-              border-[#42301b]
-              bg-[#17120c]
-              shadow-[0_12px_35px_rgba(32,20,9,0.20)]
-              lg:grid-cols-4
-              lg:rounded-[22px]
-            "
-          >
-            {stats.map((stat, index) => {
-              const Icon = stat.icon;
-
-              return (
-                <div
-                  key={stat.label}
-                  className={`
-                    group
-                    flex
-                    min-h-28
-                    min-w-0
-                    items-center
-                    justify-center
-                    gap-3
-                    px-3
-                    py-5
-                    transition-colors
-                    duration-300
-                    hover:bg-white/4
-                    sm:min-h-31.25
-                    sm:gap-4
-                    sm:px-5
-                    lg:min-h-32.5
-                    ${
-                      index % 2 === 1
-                        ? "border-l border-white/10 lg:border-l-0"
-                        : ""
-                    }
-                    ${
-                      index >= 2
-                        ? "border-t border-white/10 lg:border-t-0"
-                        : ""
-                    }
-                    ${
-                      index > 0
-                        ? "lg:border-l lg:border-white/15"
-                        : ""
-                    }
-                  `}
-                >
-                  {/* STAT ICON */}
-
-                  <div
-                    className="
-                      flex
-                      h-10.75 w-10.75
-                      shrink-0
-                      items-center
-                      justify-center
-                      rounded-xl
-                      bg-[#f29b19]/10
-                      transition-all
-                      duration-300
-                      group-hover:bg-[#f29b19]/15
-                      sm:h-12.5
-                      sm:w-12.5
-                    "
-                  >
-                    <Icon
-                      size={29}
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                      className="text-[#ff9e12] sm:h-8.25 sm:w-8.25"
-                    />
-                  </div>
-
-                  {/* STAT CONTENT */}
-
-                  <div className="min-w-0">
-                    <p
-                      className="
-                        text-[20px]
-                        font-extrabold
-                        leading-tight
-                        tracking-[-0.03em]
-                        text-[#ffad26]
-                        sm:text-[26px]
-                        xl:text-[30px]
-                      "
-                    >
-                      {stat.value}
-                    </p>
-
-                    <p
-                      className="
-                        mt-1
-                        text-[10px]
-                        font-medium
-                        leading-[1.45]
-                        text-white/90
-                        sm:text-[12px]
-                        xl:text-[13px]
-                      "
-                    >
-                      {stat.label}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
+        <div className="pb-5 sm:pb-7 lg:pb-9">
+          <StatsSection />
         </div>
       </section>
 

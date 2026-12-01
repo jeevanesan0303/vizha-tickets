@@ -1,10 +1,8 @@
-
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowUpRight, Heart, MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 
 import type { Event } from "@/types";
 
@@ -19,8 +17,6 @@ export default function EventCard({
   priority = false,
   loading,
 }: EventCardProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
-
   const eventUrl = `/events/${event.slug}`;
 
   const dateParts = event.date.trim().split(/\s+/);
@@ -30,10 +26,6 @@ export default function EventCard({
   const formattedPrice = new Intl.NumberFormat("en-LK", {
     maximumFractionDigits: 0,
   }).format(event.price);
-
-  const handleFavorite = () => {
-    setIsFavorite((previous) => !previous);
-  };
 
   return (
     <article
@@ -55,6 +47,7 @@ export default function EventCard({
       {/* =========================================
           EVENT IMAGE
       ========================================= */}
+
       <div
         className="
           relative aspect-[1.72/1] w-full
@@ -87,6 +80,7 @@ export default function EventCard({
           />
 
           {/* Subtle Image Depth */}
+
           <div
             aria-hidden="true"
             className="
@@ -102,6 +96,7 @@ export default function EventCard({
         {/* =========================================
             DATE BADGE
         ========================================= */}
+
         <div
           className="
             pointer-events-none absolute
@@ -136,60 +131,12 @@ export default function EventCard({
             {eventMonth}
           </span>
         </div>
-
-        {/* =========================================
-            FAVORITE BUTTON
-        ========================================= */}
-        <button
-          type="button"
-          onClick={handleFavorite}
-          aria-label={
-            isFavorite
-              ? `Remove ${event.title} from favourites`
-              : `Add ${event.title} to favourites`
-          }
-          aria-pressed={isFavorite}
-          title={
-            isFavorite
-              ? "Remove from favourites"
-              : "Add to favourites"
-          }
-          className={`
-            absolute right-3 top-3 z-20
-            flex h-9.25 w-9.25
-            cursor-pointer items-center justify-center
-            rounded-full
-            border border-white/80
-            bg-white/95
-            shadow-[0_4px_14px_rgba(0,0,0,0.12)]
-            backdrop-blur-md
-            transition-all duration-300
-            hover:scale-110
-            active:scale-95
-            focus-visible:outline-2
-            focus-visible:outline-offset-2
-            focus-visible:outline-[#C9790B]
-            motion-reduce:transform-none
-            ${
-              isFavorite
-                ? "text-[#E44857]"
-                : "text-[#55514D] hover:text-[#C9790B]"
-            }
-          `}
-        >
-          <Heart
-            size={18}
-            strokeWidth={1.9}
-            fill={isFavorite ? "currentColor" : "none"}
-            aria-hidden="true"
-            className="transition-colors duration-200"
-          />
-        </button>
       </div>
 
       {/* =========================================
           EVENT CONTENT
       ========================================= */}
+
       <div
         className="
           flex min-w-0 flex-1 flex-col
@@ -198,6 +145,7 @@ export default function EventCard({
         "
       >
         {/* Event Title */}
+
         <Link
           href={eventUrl}
           className="
@@ -224,6 +172,7 @@ export default function EventCard({
         </Link>
 
         {/* Event Location */}
+
         <div
           className="
             mt-1.75 flex min-w-0 items-center
@@ -244,9 +193,11 @@ export default function EventCard({
         </div>
 
         {/* Flexible Spacer */}
+
         <div className="min-h-4.5 flex-1" />
 
         {/* Subtle Divider */}
+
         <div
           aria-hidden="true"
           className="mb-3.75 h-px w-full bg-[#F2EBE3]"
@@ -255,6 +206,7 @@ export default function EventCard({
         {/* =========================================
             PRICE + BOOK NOW
         ========================================= */}
+
         <div
           className="
             flex items-end justify-between
@@ -262,6 +214,7 @@ export default function EventCard({
           "
         >
           {/* Starting Price */}
+
           <div className="min-w-0 flex-1">
             <p
               className="
@@ -287,11 +240,13 @@ export default function EventCard({
               <span className="mr-0.75 text-[11px] font-bold">
                 {event.currency}
               </span>
+
               {formattedPrice}
             </p>
           </div>
 
           {/* Booking Button */}
+
           <Link
             href={eventUrl}
             aria-label={`Book tickets for ${event.title}`}
