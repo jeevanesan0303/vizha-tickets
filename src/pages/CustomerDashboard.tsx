@@ -124,12 +124,7 @@ export default function CustomerDashboard() {
       href: "/my-tickets",
       icon: Ticket,
     },
-    {
-      title: "My Bookings",
-      description: "View your complete booking history",
-      href: "/my-bookings",
-      icon: CalendarDays,
-    },
+    
   ];
 
   return (
@@ -198,13 +193,13 @@ export default function CustomerDashboard() {
               label: "Total Bookings",
               value: totalBookings,
               icon: CalendarDays,
-              href: "/my-bookings",
+              href: "/my-tickets",
             },
             {
               label: "Demo Confirmed",
               value: totalBookings,
               icon: CheckCircle2,
-              href: "/my-bookings",
+              href: "/my-tickets",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -479,7 +474,7 @@ export default function CustomerDashboard() {
             </div>
 
             <Link
-              to="/my-bookings"
+              to="/my-tickets"
               className="inline-flex items-center gap-2 text-[12px] font-bold text-[#b97820]"
             >
               View All

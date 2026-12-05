@@ -1,5 +1,5 @@
-
 import { useEffect, useRef } from "react";
+
 import {
   Link,
   useLocation,
@@ -7,7 +7,6 @@ import {
 } from "react-router-dom";
 
 import {
-  CalendarDays,
   ChevronDown,
   LogOut,
   Ticket,
@@ -29,15 +28,12 @@ import {
    - Customer email
    - My Profile navigation
    - My Tickets navigation
-   - My Bookings navigation
    - Active page indicator
    - Log Out
    - Close on outside click
    - Close on Escape
    - Mobile and desktop support
    - Premium cream / gold styling
-
-   Requires matching routes in src/App.tsx.
    ========================================================== */
 
 interface CustomerMenuProps {
@@ -58,12 +54,6 @@ const customerLinks = [
     description: "Your event tickets",
     href: "/my-tickets",
     icon: Ticket,
-  },
-  {
-    label: "My Bookings",
-    description: "Booking history",
-    href: "/my-bookings",
-    icon: CalendarDays,
   },
 ] as const;
 
@@ -321,7 +311,6 @@ export default function CustomerMenu({
             ============================================== */}
 
         <div className="border-b border-[#f4e8db] px-3 pb-3 pt-2.5">
-
           <div className="flex items-center gap-3">
 
             {/* SMALL AVATAR */}
@@ -339,7 +328,6 @@ export default function CustomerMenu({
             </div>
 
             <div className="min-w-0 flex-1">
-
               <p className="truncate text-[12px] font-bold text-[#292019]">
                 {customerName}
               </p>
@@ -426,7 +414,6 @@ export default function CustomerMenu({
                 {/* LINK TEXT */}
 
                 <span className="min-w-0 flex-1">
-
                   <span
                     className={`
                       block text-[12px]

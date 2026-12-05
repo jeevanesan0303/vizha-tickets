@@ -45,7 +45,6 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 import CustomerDashboard from "./pages/CustomerDashboard";
 import MyTicketsPage from "./pages/MyTicketsPage";
-import MyBookingsPage from "./pages/MyBookingsPage";
 
 /* ==========================================================
    BOOKING PAGES
@@ -431,7 +430,7 @@ function AppRoutes() {
         path="/my-bookings"
         element={
           <CustomerRoute>
-            <MyBookingsPage />
+              <Navigate to="/my-tickets" replace />
           </CustomerRoute>
         }
       />

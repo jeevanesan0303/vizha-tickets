@@ -3,7 +3,6 @@ import {
   Link,
   useSearchParams,
 } from "react-router-dom";
-
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,7 +13,6 @@ import {
   Info,
   MapPin,
   Ticket,
-  UserRound,
   Wallet,
 } from "lucide-react";
 
@@ -149,10 +147,10 @@ export default function BookingSuccessPage() {
                 )}
 
                 <Link
-                  to="/my-bookings"
+                  to="/my-tickets"
                   className="rounded-full border border-[#e9d9c5] px-6 py-3 text-[12px] font-bold text-[#a76a1e]"
                 >
-                  My Bookings
+                  My Tickets
                 </Link>
               </div>
             </section>
@@ -418,33 +416,28 @@ export default function BookingSuccessPage() {
 
               {/* ACTION BUTTONS */}
 
-              <div className="vizha-print-hide mt-6 grid gap-3 sm:grid-cols-3">
+              {/* ACTION BUTTONS */}
 
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="flex min-h-11.5 items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#f7a21a] to-[#da7600] px-4 text-[12px] font-bold text-white transition hover:brightness-95"
-                >
-                  <Download size={16} />
-                  Print / Save PDF
-                </button>
+<div className="vizha-print-hide mt-6 grid gap-3 sm:grid-cols-2">
 
-                <Link
-                  to="/my-tickets"
-                  className="flex min-h-11.5 items-center justify-center gap-2 rounded-full border border-[#ead9c6] bg-white px-4 text-[12px] font-bold text-[#9b6a23]"
-                >
-                  <Ticket size={16} />
-                  My Tickets
-                </Link>
+  <button
+    type="button"
+    onClick={() => window.print()}
+    className="flex min-h-11.5 items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#f7a21a] to-[#da7600] px-4 text-[12px] font-bold text-white transition hover:brightness-95"
+  >
+    <Download size={16} />
+    Print / Save PDF
+  </button>
 
-                <Link
-                  to="/my-bookings"
-                  className="flex min-h-11.5 items-center justify-center gap-2 rounded-full border border-[#ead9c6] bg-white px-4 text-[12px] font-bold text-[#9b6a23]"
-                >
-                  <UserRound size={16} />
-                  My Bookings
-                </Link>
-              </div>
+  <Link
+    to="/my-tickets"
+    className="flex min-h-11.5 items-center justify-center gap-2 rounded-full border border-[#ead9c6] bg-white px-4 text-[12px] font-bold text-[#9b6a23]"
+  >
+    <Ticket size={16} />
+    My Tickets
+  </Link>
+
+</div>
 
               <div className="vizha-print-hide mt-7 text-center">
                 <Link

@@ -2379,20 +2379,11 @@ export default function OrganizerRequestPage() {
                     our contact page.
                   </p>
 
-                  <Link
-                    to="/contact"
-                    className="
-                      mt-4 inline-flex
-                      items-center gap-2
-                      text-[12px] font-bold
-                      text-[#b77518]
-                      transition hover:gap-3
-                    "
-                  >
-                    <Mail size={15} />
-                    Contact Us
-                    <ArrowRight size={15} />
-                  </Link>
+                  
+                    
+                    
+                    
+                  
                 </div>
 
                 {/* DISCLAIMER */}
