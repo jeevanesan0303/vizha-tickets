@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
+/* ==========================================================
+   VIZHATICKETS — GLOBAL DESIGN SYSTEM
+   ========================================================== */
+
 :root {
+  /* BRAND COLORS */
+
   --background: #ffffff;
   --foreground: #171717;
 
@@ -11,21 +17,68 @@
   --gold-dark: #a85f08;
   --gold-light: #f3dfc1;
 
+  /* TEXT COLORS */
+
   --text-primary: #171717;
   --text-secondary: #666666;
   --text-muted: #8a8a8a;
 
-  --border: #ece6dd;
+  /* SURFACES */
 
+  --border: #ece6dd;
   --card: #ffffff;
+
+  /* SHADOWS */
+
   --shadow-soft: 0 4px 20px rgba(75, 47, 15, 0.08);
   --shadow-card: 0 8px 30px rgba(75, 47, 15, 0.1);
+
+  /* BORDER RADIUS */
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 24px;
+
+  /* RESPONSIVE LAYOUT */
+
+  --container-max-width: 1380px;
+  --page-gutter: 24px;
+  --section-spacing: 64px;
+
+  /* TYPOGRAPHY */
+
+  --font-body: 16px;
+  --font-body-small: 14px;
+  --font-caption: 12px;
+
+  --font-card-title: 20px;
+  --font-section-title: 36px;
+  --font-hero-title: 56px;
+
+  --line-height-body: 1.65;
+  --line-height-heading: 1.15;
+
+  /* TOUCH TARGETS */
+
+  --touch-target: 44px;
+
+  /* MOBILE NAVIGATION */
+
+  --mobile-header-height: 64px;
+  --mobile-bottom-nav-height: 64px;
+
+  /* DEVICE SAFE AREAS */
+
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
 }
+
+/* ==========================================================
+   GLOBAL RESET
+   ========================================================== */
 
 * {
   box-sizing: border-box;
@@ -33,16 +86,22 @@
 
 html {
   scroll-behavior: smooth;
+
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+
   background: var(--background);
   color: var(--foreground);
+
   font-family:
     Arial,
     Helvetica,
     sans-serif;
+
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -73,19 +132,50 @@ img {
   color: #ffffff;
 }
 
-/* ---------- Global Utilities ---------- */
+/* ==========================================================
+   GLOBAL LAYOUT UTILITIES
+   ========================================================== */
 
 .vizha-container {
-  width: min(100% - 48px, 1380px);
+  width: min(
+    100% - var(--page-gutter) * 2,
+    var(--container-max-width)
+  );
+
   margin-inline: auto;
 }
 
 .vizha-section {
-  padding-block: 64px;
+  padding-block: var(--section-spacing);
 }
 
+/* Prevent individual flex or grid children from overflowing */
+
+.vizha-min-width {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Responsive images */
+
+.vizha-responsive-image {
+  display: block;
+
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+/* ==========================================================
+   TYPOGRAPHY UTILITIES
+   ========================================================== */
+
 .vizha-heading {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family:
+    Georgia,
+    "Times New Roman",
+    serif;
+
   color: var(--text-primary);
   letter-spacing: -0.025em;
 }
@@ -94,18 +184,92 @@ img {
   color: var(--gold);
 }
 
+/* HERO HEADING */
+
+.vizha-hero-title {
+  font-size: var(--font-hero-title);
+  font-weight: 800;
+
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* SECTION HEADING */
+
+.vizha-section-title {
+  font-size: var(--font-section-title);
+  font-weight: 700;
+
+  line-height: var(--line-height-heading);
+  letter-spacing: -0.025em;
+
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* CARD HEADING */
+
+.vizha-card-title {
+  font-size: var(--font-card-title);
+  font-weight: 700;
+
+  line-height: 1.35;
+
+  overflow-wrap: break-word;
+}
+
+/* STANDARD BODY TEXT */
+
+.vizha-body-text {
+  font-size: var(--font-body);
+  line-height: var(--line-height-body);
+
+  overflow-wrap: break-word;
+}
+
+/* SECONDARY BODY TEXT */
+
+.vizha-body-small {
+  font-size: var(--font-body-small);
+  line-height: 1.6;
+
+  overflow-wrap: break-word;
+}
+
+/* SUPPORTING CAPTIONS */
+
+.vizha-caption {
+  font-size: var(--font-caption);
+  line-height: 1.5;
+}
+
+/* ==========================================================
+   PRIMARY BUTTON
+   ========================================================== */
+
 .vizha-button-primary {
   display: inline-flex;
+
   align-items: center;
   justify-content: center;
+
   gap: 8px;
+
   min-height: 44px;
+
   padding: 0 20px;
+
   border: 1px solid var(--gold);
   border-radius: 8px;
+
   background: var(--gold);
   color: #ffffff;
+
   font-weight: 600;
+
   transition:
     background 180ms ease,
     transform 180ms ease,
@@ -114,22 +278,37 @@ img {
 
 .vizha-button-primary:hover {
   background: var(--gold-dark);
+
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(201, 121, 11, 0.2);
+
+  box-shadow:
+    0 6px 18px rgba(201, 121, 11, 0.2);
 }
+
+/* ==========================================================
+   OUTLINE BUTTON
+   ========================================================== */
 
 .vizha-button-outline {
   display: inline-flex;
+
   align-items: center;
   justify-content: center;
+
   gap: 8px;
+
   min-height: 44px;
+
   padding: 0 20px;
+
   border: 1px solid #ded8cf;
   border-radius: 8px;
+
   background: #ffffff;
   color: var(--text-primary);
+
   font-weight: 600;
+
   transition:
     border-color 180ms ease,
     background 180ms ease,
@@ -138,46 +317,428 @@ img {
 
 .vizha-button-outline:hover {
   border-color: var(--gold);
+
   background: var(--cream);
+
   transform: translateY(-1px);
 }
 
+/* ==========================================================
+   ACCESSIBLE TOUCH TARGETS
+   ========================================================== */
+
+.vizha-touch-target {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+
+  touch-action: manipulation;
+}
+
+/* Accessible keyboard focus */
+
+.vizha-focus-ring:focus-visible,
+.vizha-button-primary:focus-visible,
+.vizha-button-outline:focus-visible,
+.vizha-touch-target:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* Disabled buttons */
+
+.vizha-button-primary:disabled,
+.vizha-button-outline:disabled {
+  cursor: not-allowed;
+
+  opacity: 0.6;
+
+  transform: none;
+  box-shadow: none;
+}
+
+/* ==========================================================
+   RESPONSIVE FORM UTILITIES
+
+   Applied only to selected public website forms.
+   Does not globally override authentication or admin forms.
+   ========================================================== */
+
+.vizha-form-control {
+  width: 100%;
+  min-width: 0;
+
+  min-height: 44px;
+
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.vizha-form-control:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ==========================================================
+   SCROLLBAR UTILITIES
+   ========================================================== */
+
+.vizha-hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.vizha-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+
+  width: 0;
+  height: 0;
+}
+
+/* Optional visible scrollbar for selected containers */
+
+.vizha-visible-scrollbar {
+  scrollbar-width: thin;
+
+  scrollbar-color:
+    var(--gold-light)
+    transparent;
+}
+
+.vizha-visible-scrollbar::-webkit-scrollbar {
+  display: block;
+
+  width: 6px;
+  height: 6px;
+}
+
+.vizha-visible-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 20px;
+
+  background: var(--gold-light);
+}
+
+/* ==========================================================
+   MOBILE CAROUSEL SYSTEM
+
+   Activated on mobile only.
+
+   Each card occupies approximately 85% of the available
+   width, leaving space for a preview of the next card.
+   ========================================================== */
+
+@media (max-width: 767px) {
+  .vizha-mobile-carousel {
+    display: flex;
+
+    align-items: stretch;
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 12px;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0;
+
+    overscroll-behavior-x: contain;
+
+    -webkit-overflow-scrolling: touch;
+
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .vizha-mobile-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vizha-mobile-carousel > .vizha-carousel-card {
+    flex: 0 0 85%;
+
+    width: 85%;
+    min-width: 0;
+    max-width: 85%;
+
+    scroll-snap-align: start;
+  }
+
+  .vizha-mobile-carousel::after {
+    content: "";
+
+    flex: 0 0 max(0px, calc(15% - 24px));
+
+    pointer-events: none;
+  }
+}
+
+/* ==========================================================
+   MOBILE PAGINATION DOTS
+   ========================================================== */
+
+.vizha-pagination {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 2px;
+}
+
+.vizha-pagination-button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  padding: 0;
+
+  border: 0;
+  background: transparent;
+
+  touch-action: manipulation;
+}
+
+.vizha-pagination-dot {
+  display: block;
+
+  width: 8px;
+  height: 8px;
+
+  border-radius: 999px;
+
+  background: #d9cfc3;
+
+  transition:
+    width 200ms ease,
+    background 200ms ease;
+}
+
+.vizha-pagination-button[aria-current="true"]
+  .vizha-pagination-dot {
+  width: 24px;
+
+  background: var(--gold);
+}
+
+/* ==========================================================
+   MOBILE BOTTOM NAVIGATION PREPARATION
+
+   These styles will be activated when MobileBottomNav.tsx
+   is created and integrated into App.tsx.
+   ========================================================== */
+
+.vizha-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .vizha-mobile-bottom-nav {
+    position: fixed;
+
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    z-index: 50;
+
+    display: grid;
+
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+
+    min-height: calc(
+      var(--mobile-bottom-nav-height) +
+      var(--safe-area-bottom)
+    );
+
+    padding-top: 6px;
+
+    padding-bottom: calc(
+      6px + var(--safe-area-bottom)
+    );
+
+    padding-left: var(--safe-area-left);
+    padding-right: var(--safe-area-right);
+
+    border-top: 1px solid var(--border);
+
+    background: #ffffff;
+
+    box-shadow:
+      0 -5px 25px rgba(30, 20, 10, 0.06);
+  }
+
+  /* Prevent bottom navigation from covering page content */
+
+  .vizha-has-bottom-nav {
+    padding-bottom: calc(
+      var(--mobile-bottom-nav-height) +
+      var(--safe-area-bottom) +
+      12px
+    );
+  }
+}
+
+/* ==========================================================
+   TABLET RESPONSIVE DESIGN
+   ========================================================== */
+
+@media (max-width: 1023px) {
+  :root {
+    --font-hero-title: 44px;
+    --font-section-title: 30px;
+    --font-card-title: 18px;
+
+    --section-spacing: 52px;
+  }
+}
+
+/* ==========================================================
+   MOBILE RESPONSIVE DESIGN
+   ========================================================== */
+
 @media (max-width: 768px) {
+  :root {
+    /* LAYOUT */
+
+    --page-gutter: 16px;
+    --section-spacing: 40px;
+
+    /* TYPOGRAPHY */
+
+    --font-body: 16px;
+    --font-body-small: 14px;
+    --font-caption: 13px;
+
+    --font-card-title: 18px;
+    --font-section-title: 26px;
+    --font-hero-title: 34px;
+
+    --line-height-body: 1.6;
+    --line-height-heading: 1.2;
+
+    /* NAVIGATION */
+
+    --mobile-header-height: 60px;
+    --mobile-bottom-nav-height: 64px;
+  }
+
   .vizha-container {
-    width: min(100% - 32px, 1380px);
+    width: min(
+      100% - 32px,
+      var(--container-max-width)
+    );
   }
 
   .vizha-section {
-    padding-block: 44px;
+    padding-block: var(--section-spacing);
+  }
+
+  .vizha-button-primary,
+  .vizha-button-outline {
+    min-height: 44px;
+
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .vizha-form-control {
+    font-size: 16px;
+  }
+
+  .vizha-mobile-full-width {
+    width: 100%;
+  }
+}
+
+/* ==========================================================
+   SMALL MOBILE DEVICES
+   ========================================================== */
+
+@media (max-width: 374px) {
+  :root {
+    --font-hero-title: 30px;
+    --font-section-title: 24px;
+    --font-card-title: 16px;
+
+    --section-spacing: 32px;
+  }
+}
+
+/* ==========================================================
+   TOUCH DEVICE INTERACTIONS
+
+   Prevent desktop hover movement on touchscreens.
+   ========================================================== */
+
+@media (hover: none) and (pointer: coarse) {
+  .vizha-button-primary:hover {
+    background: var(--gold);
+
+    transform: none;
+    box-shadow: none;
+  }
+
+  .vizha-button-outline:hover {
+    border-color: #ded8cf;
+
+    background: #ffffff;
+
+    transform: none;
+  }
+
+  .vizha-button-primary:active,
+  .vizha-button-outline:active {
+    transform: scale(0.98);
   }
 }
 
 /* ==========================================================
    LOGIN PAGE RESPONSIVE VIEWPORT STYLES
+
+   Existing login page layout preserved.
    ========================================================== */
 
 @media (min-width: 1024px) and (min-height: 680px) {
   .vizha-login-page {
     height: 100dvh;
+
     min-height: 0;
+
     overflow: hidden;
   }
 
   .vizha-login-main {
     flex: 1 1 0%;
+
     min-height: 0;
+
     overflow: hidden;
+
     padding-top: 8px;
     padding-bottom: 8px;
   }
 
   .vizha-login-card {
     height: min(500px, 100%);
+
     min-height: 0;
   }
 
   .vizha-login-form-panel {
     min-height: 0;
+
     padding-top: 12px;
     padding-bottom: 12px;
   }
@@ -186,11 +747,13 @@ img {
 @media (min-width: 1024px) and (max-height: 679px) {
   .vizha-login-page {
     height: auto;
+
     min-height: 100dvh;
   }
 
   .vizha-login-card {
     height: auto;
+
     min-height: 500px;
   }
 }
@@ -198,6 +761,7 @@ img {
 @media (max-width: 1023px) {
   .vizha-login-page {
     height: auto;
+
     min-height: 100dvh;
   }
 
@@ -210,6 +774,13 @@ img {
     padding-bottom: 32px;
   }
 }
+
+/* ==========================================================
+   EXISTING GLOBAL SCROLLBAR BEHAVIOR
+
+   Preserved for compatibility with the current system.
+   ========================================================== */
+
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -217,6 +788,75 @@ img {
 
 *::-webkit-scrollbar {
   display: none;
+
   width: 0;
   height: 0;
 }
+
+/* ==========================================================
+   ACCESSIBILITY — REDUCED MOTION
+
+   Applies to the shared public website utilities.
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .vizha-button-primary,
+  .vizha-button-outline,
+  .vizha-pagination-dot {
+    transition: none;
+  }
+
+  .vizha-button-primary:hover,
+  .vizha-button-outline:hover,
+  .vizha-button-primary:active,
+  .vizha-button-outline:active {
+    transform: none;
+  }
+
+  .vizha-mobile-carousel {
+    scroll-behavior: auto;
+  }
+}
+/* ==========================================
+   MOBILE HORIZONTAL OVERFLOW FIX
+========================================== */
+
+@media (max-width: 767px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    overflow-x: clip;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .vizha-home-page,
+  .vizha-home-content,
+  .vizha-has-bottom-nav {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .vizha-container {
+    width: calc(100% - 32px);
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+  }
+}
+
+/* ==========================================================
+   END — VIZHATICKETS GLOBAL DESIGN SYSTEM
+   ========================================================== */

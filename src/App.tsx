@@ -54,24 +54,6 @@ import CheckoutPage from "./pages/CheckoutPage";
 import BookingSuccessPage from "./pages/BookingSuccessPage";
 
 /* ==========================================================
-   LEGAL & POLICY PAGES
-
-   Existing files:
-   src/pages/TermsPage.tsx
-   src/pages/PrivacyPolicyPage.tsx
-
-   These pages are lazy-loaded.
-   ========================================================== */
-
-const TermsPage = lazy(
-  () => import("./pages/TermsPage")
-);
-
-const PrivacyPolicyPage = lazy(
-  () => import("./pages/PrivacyPolicyPage")
-);
-
-/* ==========================================================
    CUSTOMER SESSION
    ========================================================== */
 
@@ -98,10 +80,28 @@ import {
 } from "./contexts/LocationContext";
 
 /* ==========================================================
+   MOBILE BOTTOM NAVIGATION
+   ========================================================== */
+
+import MobileBottomNav from "./components/navigation/MobileBottomNav";
+
+/* ==========================================================
    ADMIN ROUTE GUARD
    ========================================================== */
 
 import AdminGuard from "./admin/AdminGuard";
+
+/* ==========================================================
+   LEGAL & POLICY PAGES
+   ========================================================== */
+
+const TermsPage = lazy(
+  () => import("./pages/TermsPage")
+);
+
+const PrivacyPolicyPage = lazy(
+  () => import("./pages/PrivacyPolicyPage")
+);
 
 /* ==========================================================
    ADMIN DASHBOARD — DEVELOPMENT ONLY
@@ -124,20 +124,26 @@ function PageLoading({
 }) {
   return (
     <div
+      role="status"
       className="
         flex min-h-screen w-full
         flex-col items-center
         justify-center gap-4
+
         bg-[#fffaf2] px-6
         text-center
       "
     >
       <div
+        aria-hidden="true"
         className="
           h-10 w-10 animate-spin
           rounded-full border-4
+
           border-[#f0dfc9]
           border-t-[#c9790b]
+
+          motion-reduce:animate-none
         "
       />
 
@@ -166,8 +172,6 @@ function PageLoading({
 
 /* ==========================================================
    SCROLL TO TOP
-
-   Runs whenever the URL pathname changes.
    ========================================================== */
 
 function ScrollToTop() {
@@ -187,12 +191,7 @@ function ScrollToTop() {
 /* ==========================================================
    CUSTOMER ROUTE GUARD
 
-   Used for:
-   - /profile
-   - /my-tickets
-   - /my-bookings
-
-   Frontend session protection only.
+   Existing frontend session protection.
    ========================================================== */
 
 interface CustomerRouteProps {
@@ -202,17 +201,11 @@ interface CustomerRouteProps {
 function CustomerRoute({
   children,
 }: CustomerRouteProps) {
-  const {
-    isAuthenticated,
-  } = useCustomerSession();
+  const { isAuthenticated } =
+    useCustomerSession();
 
   if (!isAuthenticated) {
-    return (
-      <Navigate
-        to="/"
-        replace
-      />
-    );
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -220,11 +213,6 @@ function CustomerRoute({
 
 /* ==========================================================
    CONTACT / ORGANIZER ENQUIRY ROUTE
-
-   Both routes use OrganizerRequestPage.
-
-   The pathname key resets the enquiry form when
-   switching between routes.
    ========================================================== */
 
 function EnquiryPageRoute() {
@@ -239,8 +227,6 @@ function EnquiryPageRoute() {
 
 /* ==========================================================
    ADMIN PREVIEW ROUTE
-
-   Development-only Admin Dashboard.
    ========================================================== */
 
 function AdminPreviewRoute() {
@@ -248,12 +234,7 @@ function AdminPreviewRoute() {
     !import.meta.env.DEV ||
     AdminApp === null
   ) {
-    return (
-      <Navigate
-        to="/"
-        replace
-      />
-    );
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -271,43 +252,70 @@ function AdminPreviewRoute() {
 }
 
 /* ==========================================================
+   MOBILE NAVIGATION ROUTE CONFIGURATION
+
+   Bottom navigation is excluded from:
+   - Admin dashboard
+   - Checkout
+   - Booking success
+   - Standalone login
+   - Standalone registration
+   - Forgot password
+
+   Existing page functionality is not modified.
+   ========================================================== */
+
+const MOBILE_NAV_HIDDEN_ROUTES = [
+  "/admin",
+  "/checkout",
+  "/booking-success",
+  "/login",
+  "/register",
+  "/forgot-password",
+];
+
+function shouldShowMobileNavigation(
+  pathname: string
+): boolean {
+  const normalizedPath =
+    pathname.replace(/\/+$/, "") || "/";
+
+  return !MOBILE_NAV_HIDDEN_ROUTES.some(
+    (route) =>
+      normalizedPath === route ||
+      normalizedPath.startsWith(`${route}/`)
+  );
+}
+
+/* ==========================================================
    MAIN WEBSITE ROUTES
    ========================================================== */
 
 function AppRoutes() {
   return (
     <Routes>
-
-      {/* ====================================================
-          HOME PAGE
-          ==================================================== */}
+      {/* HOME PAGE */}
 
       <Route
         path="/"
         element={<HomePage />}
       />
 
-      {/* ====================================================
-          ABOUT PAGE
-          ==================================================== */}
+      {/* ABOUT PAGE */}
 
       <Route
         path="/about"
         element={<AboutPage />}
       />
 
-      {/* ====================================================
-          EVENTS LISTING
-          ==================================================== */}
+      {/* EVENTS LISTING */}
 
       <Route
         path="/events"
         element={<EventsPage />}
       />
 
-      {/* ====================================================
-          EVENT DETAILS
-          ==================================================== */}
+      {/* EVENT DETAILS */}
 
       <Route
         path="/events/:slug"
@@ -321,72 +329,56 @@ function AppRoutes() {
         element={<EventDetailsPage />}
       />
 
-      {/* ====================================================
-          EVENT CATEGORIES
-          ==================================================== */}
+      {/* EVENT CATEGORIES */}
 
       <Route
         path="/categories"
         element={<CategoriesPage />}
       />
 
-      {/* ====================================================
-          INDIVIDUAL CATEGORY
-          ==================================================== */}
+      {/* INDIVIDUAL CATEGORY */}
 
       <Route
         path="/categories/:slug"
         element={<CategoryDetailPage />}
       />
 
-      {/* ====================================================
-          CONTACT US
-          ==================================================== */}
+      {/* CONTACT US */}
 
       <Route
         path="/contact"
         element={<EnquiryPageRoute />}
       />
 
-      {/* ====================================================
-          ORGANIZER REQUEST
-          ==================================================== */}
+      {/* ORGANIZER REQUEST */}
 
       <Route
         path="/organizer-request"
         element={<EnquiryPageRoute />}
       />
 
-      {/* ====================================================
-          CUSTOMER LOGIN
-          ==================================================== */}
+      {/* CUSTOMER LOGIN */}
 
       <Route
         path="/login"
         element={<LoginPage />}
       />
 
-      {/* ====================================================
-          CUSTOMER REGISTRATION
-          ==================================================== */}
+      {/* CUSTOMER REGISTRATION */}
 
       <Route
         path="/register"
         element={<RegisterPage />}
       />
 
-      {/* ====================================================
-          FORGOT PASSWORD
-          ==================================================== */}
+      {/* FORGOT PASSWORD */}
 
       <Route
         path="/forgot-password"
         element={<ForgotPasswordPage />}
       />
 
-      {/* ====================================================
-          CUSTOMER PROFILE
-          ==================================================== */}
+      {/* CUSTOMER PROFILE */}
 
       <Route
         path="/profile"
@@ -409,9 +401,7 @@ function AppRoutes() {
         }
       />
 
-      {/* ====================================================
-          MY TICKETS
-          ==================================================== */}
+      {/* MY TICKETS */}
 
       <Route
         path="/my-tickets"
@@ -422,43 +412,35 @@ function AppRoutes() {
         }
       />
 
-      {/* ====================================================
-          MY BOOKINGS
-          ==================================================== */}
+      {/* LEGACY MY BOOKINGS REDIRECT */}
 
       <Route
         path="/my-bookings"
         element={
           <CustomerRoute>
-              <Navigate to="/my-tickets" replace />
+            <Navigate
+              to="/my-tickets"
+              replace
+            />
           </CustomerRoute>
         }
       />
 
-      {/* ====================================================
-          CHECKOUT
-          ==================================================== */}
+      {/* CHECKOUT */}
 
       <Route
         path="/checkout"
         element={<CheckoutPage />}
       />
 
-      {/* ====================================================
-          BOOKING SUCCESS
-          ==================================================== */}
+      {/* BOOKING SUCCESS */}
 
       <Route
         path="/booking-success"
         element={<BookingSuccessPage />}
       />
 
-      {/* ====================================================
-          TERMS & CONDITIONS
-
-          Public page.
-          No login required.
-          ==================================================== */}
+      {/* TERMS & CONDITIONS */}
 
       <Route
         path="/terms-and-conditions"
@@ -487,12 +469,7 @@ function AppRoutes() {
         }
       />
 
-      {/* ====================================================
-          PRIVACY POLICY
-
-          Public page.
-          No login required.
-          ==================================================== */}
+      {/* PRIVACY POLICY */}
 
       <Route
         path="/privacy-policy"
@@ -509,13 +486,19 @@ function AppRoutes() {
         }
       />
 
-      {/* ====================================================
-          ADMIN DASHBOARD
+      {/* PRIVACY POLICY SHORT URL */}
 
-          Development mode only.
+      <Route
+        path="/privacy"
+        element={
+          <Navigate
+            to="/privacy-policy"
+            replace
+          />
+        }
+      />
 
-          AdminGuard protects the admin preview.
-          ==================================================== */}
+      {/* ADMIN DASHBOARD — DEVELOPMENT ONLY */}
 
       {import.meta.env.DEV && (
         <Route
@@ -528,9 +511,7 @@ function AppRoutes() {
         />
       )}
 
-      {/* ====================================================
-          FALLBACK ROUTE
-          ==================================================== */}
+      {/* FALLBACK ROUTE */}
 
       <Route
         path="*"
@@ -541,22 +522,70 @@ function AppRoutes() {
           />
         }
       />
-
     </Routes>
+  );
+}
+
+/* ==========================================================
+   RESPONSIVE APPLICATION CONTENT
+
+   Adds bottom spacing only on pages where
+   mobile navigation is enabled.
+
+   Desktop pages remain unaffected.
+   ========================================================== */
+
+function AppContent() {
+  const { pathname } = useLocation();
+
+  const showMobileNavigation =
+    shouldShowMobileNavigation(pathname);
+
+  return (
+    <>
+      {/* AUTOMATIC SCROLL RESTORATION */}
+
+      <ScrollToTop />
+
+      {/* APPLICATION ROUTES */}
+
+      {showMobileNavigation ? (
+        <div
+          className="
+            vizha-has-bottom-nav
+            w-full min-w-0
+          "
+        >
+          <AppRoutes />
+        </div>
+      ) : (
+        <AppRoutes />
+      )}
+
+      {/* MOBILE BOTTOM NAVIGATION */}
+
+      {showMobileNavigation && (
+        <MobileBottomNav />
+      )}
+
+      {/* EXISTING GLOBAL AUTHENTICATION MODAL */}
+
+      <AuthModal />
+    </>
   );
 }
 
 /* ==========================================================
    MAIN APPLICATION
 
-   PROVIDER STRUCTURE
-
    BrowserRouter
      └── LocationProvider
           └── AuthModalProvider
-               ├── ScrollToTop
-               ├── AppRoutes
-               └── AuthModal
+               └── AppContent
+                    ├── ScrollToTop
+                    ├── AppRoutes
+                    ├── MobileBottomNav
+                    └── AuthModal
 
    ========================================================== */
 
@@ -565,19 +594,7 @@ export default function App() {
     <BrowserRouter>
       <LocationProvider>
         <AuthModalProvider>
-
-          {/* AUTOMATIC SCROLL RESTORATION */}
-
-          <ScrollToTop />
-
-          {/* APPLICATION ROUTES */}
-
-          <AppRoutes />
-
-          {/* SHARED AUTHENTICATION MODAL */}
-
-          <AuthModal />
-
+          <AppContent />
         </AuthModalProvider>
       </LocationProvider>
     </BrowserRouter>

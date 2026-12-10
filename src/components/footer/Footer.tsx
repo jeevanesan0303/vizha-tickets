@@ -1,15 +1,19 @@
 
 import {
   motion,
+  useReducedMotion,
 } from "framer-motion";
+
+import {
+  useId,
+  useState,
+} from "react";
 
 import type {
   ReactNode,
 } from "react";
 
-import {
-  Link,
-} from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import {
   Mail,
@@ -19,30 +23,30 @@ import {
   ArrowUpRight,
   ArrowRight,
   Send,
+  ChevronDown,
+  Smartphone,
 } from "lucide-react";
 
 /* ==========================================================
-   VIZHATICKETS — FOOTER
+   VIZHATICKETS — RESPONSIVE FOOTER
 
    React + Vite + TypeScript + React Router + Tailwind CSS
 
    FEATURES:
    ----------------------------------------------------------
-   - React Router navigation
-   - Premium black and gold footer
-   - Tamil VizhaTickets logo
-   - Social media links
-   - Organizer contact section
-   - Terms & Conditions
-   - Privacy Policy
-   - App promotion
+   - Mobile collapsible navigation
+   - Accessible accordion controls
+   - Improved mobile typography
+   - Minimum 44px mobile touch targets
+   - Preserved desktop five-column layout
+   - Original Tamil logo
+   - Original social media links
+   - Original organizer navigation
+   - App availability status
    - Festival background
-   - Golden decorative waves
-   - Footer animations
-   - Responsive layout
-
+   - Decorative golden waves
+   - Reduced motion accessibility
    ========================================================== */
-
 
 /* ==========================================================
    SOCIAL ICON TYPES
@@ -53,7 +57,6 @@ type SocialIconProps = {
   strokeWidth?: number;
   className?: string;
 };
-
 
 /* ==========================================================
    INSTAGRAM ICON
@@ -101,7 +104,6 @@ function InstagramIcon({
   );
 }
 
-
 /* ==========================================================
    FACEBOOK ICON
    ========================================================== */
@@ -126,67 +128,6 @@ function FacebookIcon({
   );
 }
 
-
-/* ==========================================================
-   YOUTUBE ICON
-   ========================================================== */
-
-function YoutubeIcon({
-  size = 18,
-  strokeWidth = 1.8,
-  className,
-}: SocialIconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M22 12s0-3.5-.5-5.2a2.7 2.7 0 0 0-1.9-1.9C17.9 4.4 12 4.4 12 4.4s-5.9 0-7.6.5a2.7 2.7 0 0 0-1.9 1.9C2 8.5 2 12 2 12s0 3.5.5 5.2a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.6.5 7.6.5s5.9 0 7.6-.5a2.7 2.7 0 0 0 1.9-1.9C22 15.5 22 12 22 12Z"
-      />
-
-      <path
-        d="m10 8.8 5.5 3.2-5.5 3.2V8.8Z"
-        fill="currentColor"
-        stroke="none"
-      />
-    </svg>
-  );
-}
-
-
-/* ==========================================================
-   LINKEDIN ICON
-   ========================================================== */
-
-function LinkedinIcon({
-  size = 18,
-  className,
-}: SocialIconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M5.2 7.8A2.1 2.1 0 1 0 5.2 3.6a2.1 2.1 0 0 0 0 4.2ZM3.4 9.3H7v11.1H3.4V9.3Zm5.8 0h3.5v1.5h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.3 4.3 5.3v6.2h-3.6v-5.5c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9v5.6H9.2V9.3Z"
-      />
-    </svg>
-  );
-}
-
-
 /* ==========================================================
    FOOTER NAVIGATION LINKS
    ========================================================== */
@@ -206,13 +147,6 @@ const exploreLinks = [
   },
 ];
 
-
-/* ==========================================================
-   SUPPORT LINKS
-
-   All destinations must have corresponding routes.
-   ========================================================== */
-
 const supportLinks = [
   {
     label: "Contact Us",
@@ -228,11 +162,6 @@ const supportLinks = [
   },
 ];
 
-
-/* ==========================================================
-   ORGANIZER NAVIGATION
-   ========================================================== */
-
 const organizerLinks = [
   {
     label: "Contact Us",
@@ -240,12 +169,11 @@ const organizerLinks = [
   },
 ];
 
-
 /* ==========================================================
-   SOCIAL LINKS
+   SOCIAL MEDIA LINKS
 
-   Replace generic destinations with official
-   VizhaTickets social media profiles when available.
+   Replace generic URLs with official VizhaTickets
+   social media profile URLs when available.
    ========================================================== */
 
 const socialLinks = [
@@ -259,12 +187,74 @@ const socialLinks = [
     href: "https://facebook.com/",
     Icon: FacebookIcon,
   },
-
 ];
 
+/* ==========================================================
+   APP STORE CONFIGURATION
+
+   Keep null until official application links
+   are available.
+   ========================================================== */
+
+const APP_STORE_URL: string | null = null;
+
+const GOOGLE_PLAY_URL: string | null = null;
 
 /* ==========================================================
-   FOOTER SECTION HEADING
+   SHARED STYLES
+   ========================================================== */
+
+const CONTACT_LINK_CLASS = `
+  group
+  flex
+  min-h-11
+  min-w-0
+  items-center
+  gap-2.5
+  rounded-md
+
+  text-[15px]
+  leading-relaxed
+  text-white/90
+
+  transition-colors
+  duration-200
+
+  hover:text-[#ffb800]
+
+  focus-visible:outline-none
+  focus-visible:ring-2
+  focus-visible:ring-[#ffb800]
+
+  lg:min-h-8
+  lg:text-sm
+`;
+
+const CONTACT_ICON_CLASS = `
+  flex
+  h-9
+  w-9
+  shrink-0
+  items-center
+  justify-center
+  rounded-full
+
+  border
+  border-[#ffb800]
+
+  text-[#ffb800]
+
+  transition-colors
+  duration-200
+
+  group-hover:bg-[#ffb800]/10
+
+  lg:h-8
+  lg:w-8
+`;
+
+/* ==========================================================
+   DESKTOP FOOTER HEADING
    ========================================================== */
 
 function FooterHeading({
@@ -274,113 +264,39 @@ function FooterHeading({
 }) {
   return (
     <div className="mb-4">
-      <h3 className="text-base font-bold tracking-tight text-white sm:text-lg">
+      <h3
+        className="
+          text-base
+          font-bold
+          tracking-tight
+          text-white
+
+          sm:text-lg
+        "
+      >
         {children}
       </h3>
 
       <span
         aria-hidden="true"
-        className="mt-2 block h-1 w-10 rounded-full bg-linear-to-r from-[#ffbd18] to-[#ff8500]"
+        className="
+          mt-2
+          block
+          h-1
+          w-10
+          rounded-full
+
+          bg-linear-to-r
+          from-[#ffbd18]
+          to-[#ff8500]
+        "
       />
     </div>
   );
 }
 
-
-/* ==========================================================
-   APP STORE BADGE
-   ========================================================== */
-
-interface StoreBadgeProps {
-  store: "apple" | "google";
-  href: string;
-}
-
-function StoreBadge({
-  store,
-  href,
-}: StoreBadgeProps) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={
-        store === "apple"
-          ? "Download on the App Store"
-          : "Get it on Google Play"
-      }
-      className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-[#e8a400] bg-black/50 px-2 py-1.5 text-white transition hover:bg-[#211708] sm:px-2.5"
-    >
-      {store === "apple" ? (
-        <>
-          <Apple
-            size={25}
-            fill="currentColor"
-            strokeWidth={1.5}
-          />
-
-          <span className="text-left leading-tight">
-            <span className="block text-[8px]">
-              Download on the
-            </span>
-
-            <span className="block whitespace-nowrap text-sm font-semibold">
-              App Store
-            </span>
-          </span>
-        </>
-      ) : (
-        <>
-          <svg
-            aria-hidden="true"
-            width="24"
-            height="26"
-            viewBox="0 0 32 36"
-            fill="none"
-          >
-            <path
-              d="M3 2L19 18L3 34C2.5 33.5 2 32.7 2 31.5V4.5C2 3.4 2.4 2.6 3 2Z"
-              fill="#34A853"
-            />
-
-            <path
-              d="M3 2L22 12L19 18L3 2Z"
-              fill="#4285F4"
-            />
-
-            <path
-              d="M19 18L22 12L29 16C31 17.2 31 18.8 29 20L22 24L19 18Z"
-              fill="#FBBC04"
-            />
-
-            <path
-              d="M3 34L22 24L19 18L3 34Z"
-              fill="#EA4335"
-            />
-          </svg>
-
-          <span className="text-left leading-tight">
-            <span className="block text-[8px]">
-              GET IT ON
-            </span>
-
-            <span className="block whitespace-nowrap text-sm font-semibold">
-              Google Play
-            </span>
-          </span>
-        </>
-      )}
-    </a>
-  );
-}
-
-
 /* ==========================================================
    ANIMATED FOOTER LINK
-
-   IMPORTANT:
-   Uses React Router Link instead of Next.js Link.
    ========================================================== */
 
 interface FooterLinkProps {
@@ -397,9 +313,39 @@ function FooterLink({
   return (
     <Link
       to={to}
-      className={`group relative inline-flex items-center text-[13px] text-white/85 transition-colors duration-200 hover:text-[#ffb800] sm:text-sm ${className}`}
+      className={`
+        group
+        relative
+        inline-flex
+        min-h-11
+        min-w-0
+        max-w-full
+        items-center
+        rounded-sm
+
+        text-[15px]
+        leading-relaxed
+        text-white/85
+
+        touch-manipulation
+        transition-colors
+        duration-200
+
+        hover:text-[#ffb800]
+
+        focus-visible:outline-none
+        focus-visible:ring-2
+        focus-visible:ring-[#ffb800]
+        focus-visible:ring-offset-2
+        focus-visible:ring-offset-[#080705]
+
+        lg:min-h-0
+        lg:text-sm
+
+        ${className}
+      `}
     >
-      <span className="relative z-10">
+      <span className="relative z-10 min-w-0 wrap-break-word">
         {children}
       </span>
 
@@ -407,31 +353,389 @@ function FooterLink({
 
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-0.5 left-0 h-0.5 w-[calc(50%+1px)] origin-left scale-x-0 rounded-l-full bg-linear-to-r from-[#ff8500] to-[#ffb800] shadow-[0_0_8px_rgba(255,184,0,0.6)] transition-transform duration-300 ease-out group-hover:scale-x-100"
+        className="
+          pointer-events-none
+          absolute
+          -bottom-0.5
+          left-0
+          hidden
+          h-0.5
+          w-[calc(50%+1px)]
+          origin-left
+          scale-x-0
+          rounded-l-full
+
+          bg-linear-to-r
+          from-[#ff8500]
+          to-[#ffb800]
+
+          shadow-[0_0_8px_rgba(255,184,0,0.6)]
+
+          transition-transform
+          duration-300
+          ease-out
+
+          lg:block
+          lg:group-hover:scale-x-100
+
+          motion-reduce:transition-none
+        "
       />
 
       {/* RIGHT UNDERLINE ANIMATION */}
 
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-0.5 right-0 h-0.5 w-[calc(50%+1px)] origin-right scale-x-0 rounded-r-full bg-linear-to-l from-[#ff8500] to-[#ffb800] shadow-[0_0_8px_rgba(255,184,0,0.6)] transition-transform duration-300 ease-out group-hover:scale-x-100"
+        className="
+          pointer-events-none
+          absolute
+          -bottom-0.5
+          right-0
+          hidden
+          h-0.5
+          w-[calc(50%+1px)]
+          origin-right
+          scale-x-0
+          rounded-r-full
+
+          bg-linear-to-l
+          from-[#ff8500]
+          to-[#ffb800]
+
+          shadow-[0_0_8px_rgba(255,184,0,0.6)]
+
+          transition-transform
+          duration-300
+          ease-out
+
+          lg:block
+          lg:group-hover:scale-x-100
+
+          motion-reduce:transition-none
+        "
       />
     </Link>
   );
 }
 
+/* ==========================================================
+   RESPONSIVE FOOTER ACCORDION
+
+   Mobile:
+   Collapsible navigation.
+
+   Desktop:
+   Always expanded, original column layout.
+   ========================================================== */
+
+interface FooterSectionProps {
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+}
+
+function FooterSection({
+  title,
+  children,
+  defaultOpen = false,
+  className = "",
+}: FooterSectionProps) {
+  const [isOpen, setIsOpen] =
+    useState(defaultOpen);
+
+  const contentId = useId();
+
+  const buttonId = useId();
+
+  return (
+    <div
+      className={`
+        min-w-0
+        border-b
+        border-white/15
+
+        lg:border-b-0
+        lg:border-l
+        lg:border-white/10
+        lg:pl-6
+
+        ${className}
+      `}
+    >
+      {/* MOBILE ACCORDION HEADING */}
+
+      <h3 className="lg:hidden">
+        <button
+          id={buttonId}
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={contentId}
+          onClick={() =>
+            setIsOpen((current) => !current)
+          }
+          className="
+            flex
+            min-h-14
+            w-full
+            min-w-0
+            items-center
+            justify-between
+            gap-3
+            rounded-md
+
+            py-3
+
+            text-left
+            text-[17px]
+            font-semibold
+            text-white
+
+            touch-manipulation
+            transition-colors
+            duration-200
+
+            hover:text-[#ffb800]
+
+            focus-visible:outline-none
+            focus-visible:ring-2
+            focus-visible:ring-[#ffb800]
+          "
+        >
+          <span className="min-w-0">
+            {title}
+          </span>
+
+          <ChevronDown
+            size={21}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className={`
+              shrink-0
+              text-[#ffb800]
+
+              transition-transform
+              duration-300
+
+              motion-reduce:transition-none
+
+              ${isOpen ? "rotate-180" : ""}
+            `}
+          />
+        </button>
+      </h3>
+
+      {/* DESKTOP HEADING */}
+
+      <div className="hidden lg:block">
+        <FooterHeading>
+          {title}
+        </FooterHeading>
+      </div>
+
+      {/* SHARED NAVIGATION CONTENT */}
+
+      <div
+        id={contentId}
+        className={`
+          min-w-0
+
+          ${isOpen ? "block pb-4" : "hidden"}
+
+          lg:block
+          lg:pb-0
+        `}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================
+   APP STORE BADGE
+   ========================================================== */
+
+interface StoreBadgeProps {
+  store: "apple" | "google";
+  href: string | null;
+}
+
+function StoreBadge({
+  store,
+  href,
+}: StoreBadgeProps) {
+  const isApple = store === "apple";
+
+  const storeName = isApple
+    ? "App Store"
+    : "Google Play";
+
+  const badgeClass = `
+    flex
+    min-h-13
+    w-full
+    min-w-0
+    flex-1
+    items-center
+    justify-center
+    gap-2.5
+    rounded-lg
+
+    border
+    border-[#e8a400]/70
+
+    bg-black/50
+    px-3
+    py-2
+
+    text-white
+
+    transition-colors
+    duration-200
+
+    lg:min-h-12
+    lg:px-2
+    lg:py-1.5
+  `;
+
+  const content = (
+    <>
+      {isApple ? (
+        <Apple
+          size={25}
+          fill="currentColor"
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className="shrink-0"
+        />
+      ) : (
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="26"
+          viewBox="0 0 32 36"
+          fill="none"
+          className="shrink-0"
+        >
+          <path
+            d="M3 2L19 18L3 34C2.5 33.5 2 32.7 2 31.5V4.5C2 3.4 2.4 2.6 3 2Z"
+            fill="#34A853"
+          />
+
+          <path
+            d="M3 2L22 12L19 18L3 2Z"
+            fill="#4285F4"
+          />
+
+          <path
+            d="M19 18L22 12L29 16C31 17.2 31 18.8 29 20L22 24L19 18Z"
+            fill="#FBBC04"
+          />
+
+          <path
+            d="M3 34L22 24L19 18L3 34Z"
+            fill="#EA4335"
+          />
+        </svg>
+      )}
+
+      <span className="min-w-0 text-left leading-tight">
+        <span
+          className="
+            block
+            text-[11px]
+            font-medium
+            text-white/75
+
+            lg:text-[10px]
+          "
+        >
+          {href
+            ? isApple
+              ? "Download on the"
+              : "GET IT ON"
+            : "Coming soon"}
+        </span>
+
+        <span
+          className="
+            block
+            text-[14px]
+            font-semibold
+
+            lg:text-sm
+          "
+        >
+          {storeName}
+        </span>
+      </span>
+    </>
+  );
+
+  /* APP NOT AVAILABLE YET */
+
+  if (!href) {
+    return (
+      <div
+        className={`
+          ${badgeClass}
+          cursor-default
+          opacity-80
+        `}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  /* OFFICIAL DOWNLOAD LINK */
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Download VizhaTickets on ${storeName}`}
+      className={`
+        ${badgeClass}
+
+        touch-manipulation
+
+        hover:border-[#ffb800]
+        hover:bg-[#211708]
+
+        focus-visible:outline-none
+        focus-visible:ring-2
+        focus-visible:ring-[#ffb800]
+      `}
+    >
+      {content}
+    </a>
+  );
+}
 
 /* ==========================================================
    MAIN FOOTER COMPONENT
    ========================================================== */
 
 export default function Footer() {
+  const reducedMotion =
+    useReducedMotion() === true;
+
+  const appComingSoon =
+    !APP_STORE_URL && !GOOGLE_PLAY_URL;
+
   return (
     <motion.footer
-      initial={{
-        opacity: 0,
-        y: 15,
-      }}
+      initial={
+        reducedMotion
+          ? false
+          : {
+              opacity: 0,
+              y: 15,
+            }
+      }
       whileInView={{
         opacity: 1,
         y: 0,
@@ -441,18 +745,35 @@ export default function Footer() {
         amount: 0.03,
       }}
       transition={{
-        duration: 0.45,
+        duration: reducedMotion ? 0 : 0.45,
       }}
-      className="relative isolate w-full max-w-full overflow-hidden bg-[#080705] text-white"
-    >
+      className="
+        relative
+        isolate
+        w-full
+        min-w-0
+        max-w-full
+        overflow-hidden
 
+        bg-[#080705]
+        text-white
+      "
+    >
       {/* ====================================================
           FESTIVAL BACKGROUND
           ==================================================== */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center"
+        className="
+          pointer-events-none
+          absolute
+          inset-0
+          -z-20
+
+          bg-cover
+          bg-center
+        "
         style={{
           backgroundImage:
             "url('/images/footer/footer-festival-bg.png')",
@@ -465,31 +786,97 @@ export default function Footer() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-[#080705]/95 via-[#080705]/85 to-[#080705]/55"
-      />
+        className="
+          pointer-events-none
+          absolute
+          inset-0
+          -z-10
 
+          bg-linear-to-b
+          from-[#080705]/95
+          via-[#080705]/90
+          to-[#080705]/75
+
+          lg:via-[#080705]/85
+          lg:to-[#080705]/55
+        "
+      />
 
       {/* ====================================================
           MAIN FOOTER CONTENT
           ==================================================== */}
 
-      <div className="mx-auto w-full max-w-[1800px] px-5 pb-20 pt-8 sm:px-8 sm:pb-24 sm:pt-10 lg:px-12 lg:pb-24 lg:pt-11">
+      <div
+        className="
+          relative
+          mx-auto
+          w-full
+          min-w-0
+          max-w-[1800px]
 
-        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-[1.45fr_0.8fr_0.8fr_0.75fr_1.5fr] lg:gap-5 xl:gap-6">
+          px-4
+          pb-14
+          pt-8
 
+          sm:px-8
+          sm:pb-16
+          sm:pt-10
 
+          lg:px-12
+          lg:pb-24
+          lg:pt-11
+        "
+      >
+        <div
+          className="
+            grid
+            min-w-0
+            grid-cols-1
+            gap-0
+
+            lg:grid-cols-[1.45fr_0.8fr_0.8fr_0.75fr_1.5fr]
+            lg:gap-5
+
+            xl:gap-6
+          "
+        >
           {/* ==================================================
               BRAND AND CONTACT
               ================================================== */}
 
-          <div className="min-w-0 lg:pr-4">
+          <div
+            className="
+              min-w-0
+              border-b
+              border-white/15
+              pb-6
 
+              lg:border-b-0
+              lg:pb-0
+              lg:pr-4
+            "
+          >
             {/* BRAND LOGO */}
 
             <Link
               to="/"
               aria-label="VizhaTickets home"
-              className="inline-flex items-center transition-transform hover:scale-[1.02]"
+              className="
+                inline-flex
+                min-h-11
+                max-w-full
+                items-center
+                rounded-md
+
+                transition-transform
+                duration-200
+
+                focus-visible:outline-none
+                focus-visible:ring-2
+                focus-visible:ring-[#ffb800]
+
+                motion-safe:lg:hover:scale-[1.02]
+              "
             >
               <img
                 src="/images/branding/vizha-logo.png"
@@ -497,69 +884,150 @@ export default function Footer() {
                 width={260}
                 height={82}
                 loading="lazy"
-                className="h-13 w-auto object-contain sm:h-15 lg:h-16"
+                decoding="async"
+                className="
+                  h-13
+                  w-auto
+                  max-w-full
+                  object-contain
+
+                  sm:h-15
+                  lg:h-16
+                "
               />
             </Link>
 
-
             {/* BRAND DESCRIPTION */}
 
-            <p className="mt-3 max-w-97.5 text-[13px] leading-6 text-white/85 sm:text-sm">
+            <p
+              className="
+                mt-3
+                max-w-97.5
+
+                text-[15px]
+                leading-[1.75]
+                text-white/85
+
+                lg:text-sm
+                lg:leading-6
+              "
+            >
               Discover amazing events around you.
               Find, explore and book tickets for
               unforgettable experiences worldwide.
             </p>
 
+            {/* ================================================
+                CONTACT DETAILS
+                ================================================ */}
 
-            {/* CONTACT DETAILS */}
+            <div
+              className="
+                mt-4
+                space-y-1
 
-            <div className="mt-3 space-y-2">
-
+                lg:mt-3
+                lg:space-y-2
+              "
+            >
               {/* EMAIL */}
 
               <a
                 href="mailto:hello@vizhatickets.com"
-                className="group flex items-center gap-2.5 text-[13px] text-white/90 transition hover:text-[#ffb800] sm:text-sm"
+                className={CONTACT_LINK_CLASS}
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#ffb800] text-[#ffb800] transition group-hover:bg-[#ffb800]/10">
-                  <Mail size={16} />
+                <span className={CONTACT_ICON_CLASS}>
+                  <Mail
+                    size={17}
+                    aria-hidden="true"
+                  />
                 </span>
 
-                hello@vizhatickets.com
+                <span className="min-w-0 wrap-break-word">
+                  hello@vizhatickets.com
+                </span>
               </a>
-
 
               {/* CONTACT SUPPORT */}
 
               <a
                 href="mailto:hello@vizhatickets.com?subject=VizhaTickets%20Support"
-                className="group flex items-center gap-2.5 text-[13px] text-white/90 transition hover:text-[#ffb800] sm:text-sm"
+                className={CONTACT_LINK_CLASS}
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#ffb800] text-[#ffb800] transition group-hover:bg-[#ffb800]/10">
-                  <Phone size={16} />
+                <span className={CONTACT_ICON_CLASS}>
+                  <Phone
+                    size={17}
+                    aria-hidden="true"
+                  />
                 </span>
 
-                Contact Support
+                <span className="min-w-0">
+                  Contact Support
+                </span>
               </a>
-
 
               {/* LOCATION */}
 
-              <div className="flex items-center gap-2.5 text-[13px] text-white/90 sm:text-sm">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ffbd18] to-[#ff8500] text-black">
-                  <MapPin size={17} />
+              <div
+                className="
+                  flex
+                  min-h-11
+                  min-w-0
+                  items-center
+                  gap-2.5
+
+                  text-[15px]
+                  text-white/90
+
+                  lg:min-h-8
+                  lg:text-sm
+                "
+              >
+                <span
+                  className="
+                    flex
+                    h-9
+                    w-9
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-full
+
+                    bg-linear-to-br
+                    from-[#ffbd18]
+                    to-[#ff8500]
+
+                    text-black
+
+                    lg:h-8
+                    lg:w-8
+                  "
+                >
+                  <MapPin
+                    size={17}
+                    aria-hidden="true"
+                  />
                 </span>
 
                 Worldwide
               </div>
-
             </div>
 
+            {/* ================================================
+                SOCIAL MEDIA LINKS
+                ================================================ */}
 
-            {/* SOCIAL LINKS */}
+            <div
+              className="
+                mt-4
+                flex
+                flex-wrap
+                items-center
+                gap-3
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
-
+                lg:gap-2.5
+              "
+            >
               {socialLinks.map(
                 ({ label, href, Icon }) => (
                   <a
@@ -568,189 +1036,415 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#c98b00] text-white transition hover:-translate-y-1 hover:bg-[#ffb800] hover:text-black"
+                    className="
+                      flex
+                      h-11
+                      w-11
+                      shrink-0
+                      items-center
+                      justify-center
+                      rounded-full
+
+                      border
+                      border-[#c98b00]
+
+                      text-white
+
+                      touch-manipulation
+                      transition-all
+                      duration-300
+
+                      hover:bg-[#ffb800]
+                      hover:text-black
+
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#ffb800]
+                      focus-visible:ring-offset-2
+                      focus-visible:ring-offset-[#080705]
+
+                      lg:h-10
+                      lg:w-10
+
+                      motion-safe:lg:hover:-translate-y-1
+                      motion-reduce:transition-none
+                    "
                   >
                     <Icon
-                      size={18}
+                      size={19}
                       strokeWidth={1.8}
                     />
                   </a>
                 )
               )}
-
             </div>
-
           </div>
-
 
           {/* ==================================================
               EXPLORE
               ================================================== */}
 
-          <div className="border-white/10 sm:border-l sm:pl-5 lg:pl-6">
+          <FooterSection title="Explore">
+            <nav aria-label="Explore VizhaTickets">
+              <ul
+                className="
+                  m-0
+                  list-none
+                  space-y-0
+                  p-0
 
-            <FooterHeading>
-              Explore
-            </FooterHeading>
-
-            <ul className="space-y-3">
-
-              {exploreLinks.map((link) => (
-                <li key={link.label}>
-                  <FooterLink to={link.to}>
-                    {link.label}
-                  </FooterLink>
-                </li>
-              ))}
-
-            </ul>
-
-          </div>
-
+                  lg:space-y-3
+                "
+              >
+                {exploreLinks.map((link) => (
+                  <li key={link.label}>
+                    <FooterLink
+                      to={link.to}
+                      className="w-full lg:w-auto"
+                    >
+                      {link.label}
+                    </FooterLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FooterSection>
 
           {/* ==================================================
               SUPPORT
               ================================================== */}
 
-          <div className="border-white/10 sm:border-l sm:pl-5 lg:pl-6">
+          <FooterSection title="Support">
+            <nav aria-label="Customer support">
+              <ul
+                className="
+                  m-0
+                  list-none
+                  space-y-0
+                  p-0
 
-            <FooterHeading>
-              Support
-            </FooterHeading>
-
-            <ul className="space-y-3">
-
-              {supportLinks.map((link) => (
-                <li key={link.label}>
-                  <FooterLink to={link.to}>
-                    {link.label}
-                  </FooterLink>
-                </li>
-              ))}
-
-            </ul>
-
-          </div>
-
+                  lg:space-y-3
+                "
+              >
+                {supportLinks.map((link) => (
+                  <li key={link.label}>
+                    <FooterLink
+                      to={link.to}
+                      className="w-full lg:w-auto"
+                    >
+                      {link.label}
+                    </FooterLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FooterSection>
 
           {/* ==================================================
               FOR ORGANIZERS
               ================================================== */}
 
-          <div className="border-white/10 sm:border-l sm:pl-5 lg:pl-6">
+          <FooterSection title="For Organizers">
+            {/* ORGANIZER DESCRIPTION */}
 
-            <FooterHeading>
-              For Organizers
-            </FooterHeading>
+            <p
+              className="
+                mb-2
+                max-w-100
 
+                text-[15px]
+                leading-[1.7]
+                text-white/75
 
-            {/* SHORT DESCRIPTION */}
-
-            <p className="mb-4 max-w-52.5 text-[12px] leading-[1.7] text-white/65">
+                lg:mb-4
+                lg:max-w-52.5
+                lg:text-[12px]
+                lg:text-white/65
+              "
+            >
               Planning an event? Submit your
               proposal and connect with our team.
             </p>
 
+            {/* ORGANIZER NAVIGATION */}
 
-            {/* ORGANIZER LINK */}
+            <nav aria-label="Organizer links">
+              <ul
+                className="
+                  m-0
+                  list-none
+                  space-y-0
+                  p-0
 
-            <ul className="space-y-3">
+                  lg:space-y-3
+                "
+              >
+                {organizerLinks.map((link) => (
+                  <li key={link.label}>
+                    <FooterLink
+                      to={link.to}
+                      className="w-full lg:w-auto"
+                    >
+                      <span
+                        className="
+                          inline-flex
+                          min-w-0
+                          items-center
+                          gap-2
+                        "
+                      >
+                        <Send
+                          size={17}
+                          strokeWidth={1.9}
+                          className="
+                            shrink-0
+                            text-[#ffb800]
 
-              {organizerLinks.map((link) => (
-                <li key={link.label}>
+                            lg:h-3.75
+                            lg:w-3.75
+                          "
+                          aria-hidden="true"
+                        />
 
-                  <FooterLink to={link.to}>
+                        <span>
+                          {link.label}
+                        </span>
 
-                    <span className="inline-flex items-center gap-2">
+                        <ArrowRight
+                          size={16}
+                          strokeWidth={1.8}
+                          className="
+                            shrink-0
+                            text-[#ffb800]
 
-                      <Send
-                        size={15}
-                        strokeWidth={1.9}
-                        className="text-[#ffb800]"
-                        aria-hidden="true"
-                      />
-
-                      {link.label}
-
-                      <ArrowRight
-                        size={14}
-                        strokeWidth={1.8}
-                        className="text-[#ffb800]"
-                        aria-hidden="true"
-                      />
-
-                    </span>
-
-                  </FooterLink>
-
-                </li>
-              ))}
-
-            </ul>
-
-          </div>
-
+                            lg:h-3.5
+                            lg:w-3.5
+                          "
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </FooterLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </FooterSection>
 
           {/* ==================================================
               APP PROMOTION
               ================================================== */}
 
-          <div className="h-fit min-w-0 rounded-2xl border border-[#a86a00] bg-[#100d08]/80 p-4 shadow-[0_0_25px_rgba(255,153,0,0.04)] backdrop-blur-sm sm:p-5">
+          <div
+            className="
+              mt-6
+              h-fit
+              w-full
+              min-w-0
+              rounded-2xl
 
-            {/* TITLE */}
+              border
+              border-[#a86a00]
 
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#ffb000] sm:text-xs">
-              Get the VizhaTickets App
-            </p>
+              bg-[#100d08]/80
+              p-4
 
+              shadow-[0_0_25px_rgba(255,153,0,0.04)]
+              backdrop-blur-sm
 
-            {/* HEADING */}
+              sm:p-5
 
-            <h3 className="mt-2.5 max-w-85 text-[23px] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[26px]">
+              lg:mt-0
+              lg:p-4
 
+              xl:p-5
+            "
+          >
+            {/* APP PROMOTION LABEL */}
+
+            <div
+              className="
+                flex
+                min-w-0
+                flex-wrap
+                items-center
+                gap-2
+              "
+            >
+              <Smartphone
+                size={17}
+                strokeWidth={1.8}
+                aria-hidden="true"
+                className="
+                  shrink-0
+                  text-[#ffb000]
+
+                  lg:hidden
+                "
+              />
+
+              <p
+                className="
+                  text-[12px]
+                  font-extrabold
+                  uppercase
+                  leading-relaxed
+                  tracking-wide
+                  text-[#ffb000]
+
+                  lg:text-[11px]
+                  xl:text-xs
+                "
+              >
+                Get the VizhaTickets App
+              </p>
+            </div>
+
+            {/* APP PROMOTION HEADING */}
+
+            <h3
+              className="
+                mt-2.5
+                max-w-85
+
+                text-[24px]
+                font-extrabold
+                leading-[1.2]
+                tracking-tight
+                text-white
+
+                sm:text-[26px]
+
+                lg:text-[23px]
+                lg:leading-[1.12]
+
+                xl:text-[26px]
+              "
+            >
               Events Everywhere
 
               <br />
 
               In Your Hands
-
             </h3>
 
+            {/* APP AVAILABILITY NOTICE */}
+
+            {appComingSoon && (
+              <div
+                className="
+                  mt-3
+                  inline-flex
+                  min-w-0
+                  items-center
+                  gap-2
+                  rounded-full
+
+                  border
+                  border-[#ffb800]/25
+
+                  bg-[#ffb800]/10
+                  px-3
+                  py-1.5
+
+                  text-[13px]
+                  font-semibold
+                  text-[#ffca65]
+
+                  lg:text-[12px]
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  className="
+                    h-2
+                    w-2
+                    shrink-0
+                    rounded-full
+                    bg-[#ffb800]
+                  "
+                />
+
+                App Coming Soon
+              </div>
+            )}
 
             {/* APP STORE BADGES */}
 
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
+            <div
+              className="
+                mt-4
+                grid
+                min-w-0
+                grid-cols-1
+                gap-2.5
 
+                min-[375px]:grid-cols-2
+
+                lg:grid-cols-1
+                lg:gap-2
+
+                xl:grid-cols-2
+              "
+            >
               <StoreBadge
                 store="apple"
-                href="https://www.apple.com/app-store/"
+                href={APP_STORE_URL}
               />
 
               <StoreBadge
                 store="google"
-                href="https://play.google.com/store"
+                href={GOOGLE_PLAY_URL}
               />
-
             </div>
-
 
             {/* DISCOVER LINK */}
 
             <Link
               to="/about"
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-white/70 transition hover:text-[#ffb800]"
+              className="
+                mt-2
+                inline-flex
+                min-h-11
+                min-w-0
+                items-center
+                gap-1.5
+                rounded-sm
+
+                text-[14px]
+                font-medium
+                text-white/75
+
+                touch-manipulation
+                transition-colors
+                duration-200
+
+                hover:text-[#ffb800]
+
+                focus-visible:outline-none
+                focus-visible:ring-2
+                focus-visible:ring-[#ffb800]
+
+                lg:mt-3
+                lg:min-h-0
+                lg:text-xs
+              "
             >
               Discover VizhaTickets
 
-              <ArrowUpRight size={13} />
+              <ArrowUpRight
+                size={15}
+                aria-hidden="true"
+                className="
+                  shrink-0
+
+                  lg:h-3.25
+                  lg:w-3.25
+                "
+              />
             </Link>
-
           </div>
-
         </div>
-
       </div>
-
 
       {/* ====================================================
           DECORATIVE GOLDEN WAVES
@@ -758,9 +1452,21 @@ export default function Footer() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-12 -z-10 h-28 overflow-hidden sm:bottom-14 sm:h-32"
-      >
+        className="
+          pointer-events-none
+          absolute
+          inset-x-0
+          bottom-25
+          -z-10
+          h-20
+          overflow-hidden
 
+          sm:bottom-14
+          sm:h-28
+
+          lg:h-32
+        "
+      >
         <svg
           viewBox="0 0 1600 180"
           preserveAspectRatio="none"
@@ -768,15 +1474,13 @@ export default function Footer() {
           fill="none"
           aria-hidden="true"
         >
-
-          {/* FILL */}
+          {/* GOLDEN FILL */}
 
           <path
             d="M0 65 C180 135 290 150 450 120 S700 165 880 120 S1130 145 1290 95 S1480 45 1600 85 V180 H0 Z"
             fill="#ff8a00"
             fillOpacity="0.12"
           />
-
 
           {/* ORANGE WAVE */}
 
@@ -785,7 +1489,6 @@ export default function Footer() {
             stroke="#ff8a00"
             strokeWidth="3"
           />
-
 
           {/* SECOND WAVE */}
 
@@ -796,7 +1499,6 @@ export default function Footer() {
             strokeOpacity="0.8"
           />
 
-
           {/* THIRD WAVE */}
 
           <path
@@ -805,42 +1507,88 @@ export default function Footer() {
             strokeWidth="1"
             strokeOpacity="0.6"
           />
-
         </svg>
-
       </div>
-
 
       {/* ====================================================
           COPYRIGHT BAR
           ==================================================== */}
 
-      <div className="relative border-t border-[#b47a13]/50 bg-[#080705]/90">
+      <div
+        className="
+          relative
+          border-t
+          border-[#b47a13]/50
+          bg-[#080705]/90
+        "
+      >
+        <div
+          className="
+            mx-auto
+            flex
+            min-h-14
+            w-full
+            min-w-0
+            max-w-[1800px]
+            flex-col
+            items-center
+            justify-center
+            gap-1
 
-        <div className="mx-auto flex min-h-14 w-full max-w-[1800px] flex-col justify-center gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+            px-4
+            py-4
 
+            text-center
 
+            sm:flex-row
+            sm:justify-between
+            sm:gap-4
+            sm:px-8
+            sm:py-3
+            sm:text-left
+
+            lg:px-12
+          "
+        >
           {/* COPYRIGHT */}
 
-          <p className="text-xs text-white/85 sm:text-sm">
-            © {new Date().getFullYear()} VizhaTickets. All rights reserved.
-          </p>
+          <p
+            className="
+              min-w-0
+              text-[14px]
+              leading-relaxed
+              text-white/85
 
+              lg:text-sm
+            "
+          >
+            © {new Date().getFullYear()} VizhaTickets.
+            All rights reserved.
+          </p>
 
           {/* LEGAL NAVIGATION */}
 
           <nav
             aria-label="Legal links"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-white/85 sm:gap-x-4 sm:text-sm"
-          >
+            className="
+              flex
+              min-w-0
+              flex-wrap
+              items-center
+              justify-center
+              gap-x-3
+              gap-y-0
 
+              sm:justify-end
+              sm:gap-x-4
+            "
+          >
             <FooterLink
               to="/terms"
-              className="text-xs sm:text-sm"
+              className="text-[14px] lg:text-sm"
             >
               Terms &amp; Conditions
             </FooterLink>
-
 
             <span
               aria-hidden="true"
@@ -849,20 +1597,15 @@ export default function Footer() {
               |
             </span>
 
-
             <FooterLink
               to="/privacy"
-              className="text-xs sm:text-sm"
+              className="text-[14px] lg:text-sm"
             >
               Privacy Policy
             </FooterLink>
-
           </nav>
-
         </div>
-
       </div>
-
     </motion.footer>
   );
 }

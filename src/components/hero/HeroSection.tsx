@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 
 import {
@@ -33,43 +33,35 @@ import {
   X,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
-
-import {
-  useLocationSelection,
-} from "@/contexts/LocationContext";
-import "@fontsource/allura/400.css";
+import { useLocationSelection } from "@/contexts/LocationContext";
 import StatsSection from "@/components/StatsSection";
+
+import "@fontsource/allura/400.css";
 
 /* ==========================================================
    VIZHATICKETS — HERO SECTION
 
    React + Vite + TypeScript
 
-   CORRECTIONS:
+   RESPONSIVE IMPROVEMENTS
    ----------------------------------------------------------
-   - Connected location popup to global LocationContext
-   - Removed duplicate local location state
-   - Country/city changes are saved immediately
-   - Location selection persists after refresh
-   - Other pages can access selected location
-   - Search Events retains q and loc URL parameters
-   - Preserved original premium hero design
-   - Preserved original background artwork
-   - Preserved searchable location popup
-   - Preserved popular cities
-   - Preserved all eight category cards
-   - Preserved responsive behavior and animation
-   - Improved modal accessibility and focus handling
-
-   IMPORTANT:
-   UpcomingEvents.tsx and EventsPage.tsx must also use
-   LocationContext to filter displayed events.
-
+   - Compact mobile hero layout
+   - Responsive animated headline
+   - Improved mobile background visibility
+   - Accessible mobile search input
+   - Compact location selector
+   - Four-column mobile category grid
+   - Improved location popup typography
+   - Minimum 44px primary touch targets
+   - Preserved desktop hero design
+   - Preserved global location context
+   - Preserved search URL parameters
+   - Preserved all countries and cities
+   - Preserved statistics integration
    ========================================================== */
 
 /* ==========================================================
-   EVENT CATEGORIES — ORIGINAL DATA
+   EVENT CATEGORIES
    ========================================================== */
 
 const categories = [
@@ -116,12 +108,7 @@ const categories = [
 ] as const;
 
 /* ==========================================================
-   LOCATION DATA
-
-   These locations are available as search filters.
-
-   Listing a location here does not mean that events
-   are currently available in that city or country.
+   LOCATION TYPES
    ========================================================== */
 
 interface LocationGroup {
@@ -137,6 +124,10 @@ interface LocationOption {
   flag: string;
   type: "country" | "city";
 }
+
+/* ==========================================================
+   LOCATION DATA
+   ========================================================== */
 
 const LOCATION_GROUPS: LocationGroup[] = [
   {
@@ -381,11 +372,12 @@ function LocationPopup({
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
-  const searchInputRef =
-    useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  const dialogRef =
-    useRef<HTMLDivElement>(null);
+  /* ========================================================
+     FILTER COUNTRIES AND CITIES
+     ======================================================== */
 
   const filteredLocations = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -421,11 +413,6 @@ function LocationPopup({
 
   /* ========================================================
      SELECT LOCATION
-
-     Calls the parent onSelect function.
-
-     The parent connects directly to LocationContext,
-     so every selection is saved globally.
      ======================================================== */
 
   const handleSelect = (value: string) => {
@@ -436,14 +423,13 @@ function LocationPopup({
   };
 
   /* ========================================================
-     MODAL FOCUS / KEYBOARD
+     MODAL FOCUS MANAGEMENT
      ======================================================== */
 
   useEffect(() => {
     if (!open) return;
 
-    const previousOverflow =
-      document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
 
     const previousFocus =
       document.activeElement instanceof HTMLElement
@@ -453,7 +439,9 @@ function LocationPopup({
     document.body.style.overflow = "hidden";
 
     const frame = window.requestAnimationFrame(() => {
-      searchInputRef.current?.focus();
+      searchInputRef.current?.focus({
+        preventScroll: true,
+      });
     });
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -469,10 +457,13 @@ function LocationPopup({
 
       if (!dialog) return;
 
-      const elements =
+      const elements = Array.from(
         dialog.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
-        );
+        )
+      ).filter(
+        (element) => element.getClientRects().length > 0
+      );
 
       if (elements.length === 0) return;
 
@@ -509,10 +500,11 @@ function LocationPopup({
         onKeyDown
       );
 
-      document.body.style.overflow =
-        previousOverflow;
+      document.body.style.overflow = previousOverflow;
 
-      previousFocus?.focus();
+      previousFocus?.focus({
+        preventScroll: true,
+      });
     };
   }, [open, handleClose]);
 
@@ -529,8 +521,10 @@ function LocationPopup({
       className="
         fixed inset-0 z-9999
         flex items-center justify-center
-        bg-black/60 px-3 py-4
-        backdrop-blur-[3px] sm:px-5
+        bg-black/60
+        px-3 py-4
+        backdrop-blur-[3px]
+        sm:px-5
       "
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -544,11 +538,14 @@ function LocationPopup({
         aria-modal="true"
         aria-labelledby="location-popup-title"
         className="
-          flex max-h-[min(88dvh,720px)]
-          w-full max-w-212.5 flex-col
-          overflow-hidden rounded-[22px]
-          border border-[#ead9c4]
-          bg-[#fffdf9]
+          flex
+          max-h-[min(88dvh,720px)]
+          w-full max-w-212.5
+          min-w-0 flex-col
+          overflow-hidden
+          rounded-[20px]
+          border border-[#EAD9C4]
+          bg-[#FFFDF9]
           shadow-[0_28px_90px_rgba(0,0,0,0.3)]
           sm:rounded-[26px]
         "
@@ -560,17 +557,21 @@ function LocationPopup({
         <div
           className="
             flex shrink-0 items-start
-            justify-between gap-4
-            border-b border-[#eee2d3]
-            px-5 py-4 sm:px-7 sm:py-5
+            justify-between gap-3
+            border-b border-[#EEE2D3]
+            px-4 py-4
+            sm:px-7 sm:py-5
           "
         >
           <div className="min-w-0">
             <p
               className="
-                text-[10px] font-extrabold
-                uppercase tracking-[0.16em]
-                text-[#bf7815]
+                text-[11px]
+                font-extrabold uppercase
+                tracking-[0.12em]
+                text-[#A85F08]
+                sm:text-[10px]
+                sm:tracking-[0.16em]
               "
             >
               VizhaTickets · Locations
@@ -579,8 +580,10 @@ function LocationPopup({
             <h2
               id="location-popup-title"
               className="
-                mt-1 font-serif text-[23px]
-                font-bold text-[#251a12]
+                mt-1 font-serif
+                text-[24px]
+                font-bold leading-tight
+                text-[#251A12]
                 sm:text-[28px]
               "
             >
@@ -589,8 +592,12 @@ function LocationPopup({
 
             <p
               className="
-                mt-1 text-[11px] leading-relaxed
-                text-[#8c7c69] sm:text-[12px]
+                mt-2
+                text-[14px]
+                leading-relaxed
+                text-[#756553]
+                sm:mt-1
+                sm:text-[12px]
               "
             >
               Explore events by country or city.
@@ -602,17 +609,21 @@ function LocationPopup({
             onClick={handleClose}
             aria-label="Close location selector"
             className="
-              flex h-9 w-9 shrink-0 items-center
+              flex h-11 w-11
+              shrink-0 items-center
               justify-center rounded-full
-              border border-[#eadfce] bg-white
-              text-[#685849] transition
-              hover:bg-[#fff0da]
-              hover:text-[#c9790b]
+              border border-[#EADFCE]
+              bg-white text-[#685849]
+              transition
+              hover:bg-[#FFF0DA]
+              hover:text-[#C9790B]
+              touch-manipulation
               focus-visible:outline-2
-              focus-visible:outline-[#c9790b]
+              focus-visible:outline-[#C9790B]
+              sm:h-9 sm:w-9
             "
           >
-            <X size={19} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
@@ -622,23 +633,30 @@ function LocationPopup({
 
         <div
           className="
-            shrink-0 border-b border-[#f0e7dc]
-            px-5 py-4 sm:px-7
+            shrink-0
+            border-b border-[#F0E7DC]
+            px-4 py-4
+            sm:px-7
           "
         >
           <div
             className="
-              flex h-12.5 items-center gap-3
-              rounded-[13px] border border-[#e6d9c8]
-              bg-white px-4 transition
-              focus-within:border-[#d18b25]
+              flex h-13
+              min-w-0 items-center gap-3
+              rounded-[13px]
+              border border-[#E6D9C8]
+              bg-white px-3.5
+              transition
+              focus-within:border-[#D18B25]
               focus-within:ring-4
-              focus-within:ring-[#c9790b]/10
+              focus-within:ring-[#C9790B]/10
+              sm:h-12.5 sm:px-4
             "
           >
             <Search
               size={20}
-              className="shrink-0 text-[#d0810b]"
+              aria-hidden="true"
+              className="shrink-0 text-[#B76A08]"
             />
 
             <input
@@ -648,14 +666,16 @@ function LocationPopup({
               onChange={(event) =>
                 setQuery(event.target.value)
               }
-              placeholder="Search for country or city..."
+              placeholder="Search country or city..."
               aria-label="Search countries and cities"
               autoComplete="off"
               className="
                 h-full w-full min-w-0
-                bg-transparent text-[13px]
-                text-[#30251a] outline-none
-                placeholder:text-[#a08f7b]
+                bg-transparent
+                text-[16px]
+                text-[#30251A]
+                outline-none
+                placeholder:text-[#887764]
                 sm:text-[14px]
               "
             />
@@ -663,13 +683,16 @@ function LocationPopup({
         </div>
 
         {/* ================================================
-            SCROLLABLE CONTENT
+            SCROLLABLE POPUP CONTENT
             ================================================ */}
 
         <div
           className="
-            min-h-0 flex-1 overflow-y-auto
-            overscroll-contain px-5 py-5 sm:px-7
+            min-h-0 flex-1
+            overflow-y-auto
+            overscroll-contain
+            px-4 py-5
+            sm:px-7
           "
         >
           {/* WORLDWIDE OPTION */}
@@ -677,34 +700,58 @@ function LocationPopup({
           {!query.trim() && (
             <button
               type="button"
-              onClick={() =>
-                handleSelect("Worldwide")
+              onClick={() => handleSelect("Worldwide")}
+              aria-pressed={
+                selectedLocation === "Worldwide"
               }
               className="
-                flex w-full items-center gap-3
-                rounded-[14px] border
-                border-[#ebdcc7] bg-[#fff5e7]
-                px-4 py-3 text-left transition
-                hover:border-[#dfa750]
-                hover:bg-[#fff0d8]
+                flex w-full min-w-0
+                items-center gap-3
+                rounded-[14px]
+                border border-[#EBDCC7]
+                bg-[#FFF5E7]
+                px-3 py-3
+                text-left transition
+                hover:border-[#DFA750]
+                hover:bg-[#FFF0D8]
+                touch-manipulation
+                focus-visible:outline-2
+                focus-visible:outline-[#C9790B]
+                sm:px-4
               "
             >
               <span
                 className="
-                  flex h-10 w-10 shrink-0
-                  items-center justify-center
-                  rounded-xl bg-white text-[#c9790b]
+                  flex h-11 w-11
+                  shrink-0 items-center
+                  justify-center
+                  rounded-xl
+                  bg-white text-[#B76A08]
+                  sm:h-10 sm:w-10
                 "
               >
-                <Globe2 size={21} />
+                <Globe2 size={22} aria-hidden="true" />
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-bold text-[#2c2015]">
+                <span
+                  className="
+                    block text-[16px]
+                    font-bold text-[#2C2015]
+                    sm:text-[13px]
+                  "
+                >
                   Worldwide
                 </span>
 
-                <span className="mt-0.5 block text-[11px] text-[#947d62]">
+                <span
+                  className="
+                    mt-1 block
+                    text-[13px] leading-relaxed
+                    text-[#80694F]
+                    sm:mt-0.5 sm:text-[11px]
+                  "
+                >
                   Search events across all locations
                 </span>
               </span>
@@ -712,7 +759,8 @@ function LocationPopup({
               {selectedLocation === "Worldwide" && (
                 <Check
                   size={20}
-                  className="text-[#c9790b]"
+                  aria-hidden="true"
+                  className="shrink-0 text-[#B76A08]"
                 />
               )}
             </button>
@@ -726,15 +774,19 @@ function LocationPopup({
             <div className="mt-6">
               <div className="mb-4 flex items-center gap-2">
                 <MapPin
-                  size={17}
-                  className="text-[#c9790b]"
+                  size={18}
+                  aria-hidden="true"
+                  className="text-[#C9790B]"
                 />
 
                 <h3
                   className="
-                    text-[12px] font-extrabold
-                    uppercase tracking-[0.12em]
-                    text-[#72502b]
+                    text-[14px]
+                    font-extrabold uppercase
+                    tracking-[0.08em]
+                    text-[#72502B]
+                    sm:text-[12px]
+                    sm:tracking-[0.12em]
                   "
                 >
                   Popular Cities
@@ -744,7 +796,8 @@ function LocationPopup({
               <div
                 className="
                   grid grid-cols-2 gap-3
-                  sm:grid-cols-3 md:grid-cols-6
+                  sm:grid-cols-3
+                  md:grid-cols-6
                 "
               >
                 {POPULAR_LOCATIONS.map((item) => {
@@ -758,33 +811,51 @@ function LocationPopup({
                     <button
                       key={value}
                       type="button"
-                      onClick={() =>
-                        handleSelect(value)
-                      }
+                      onClick={() => handleSelect(value)}
                       aria-pressed={selected}
                       className={`
-                        flex min-h-24.5 flex-col
-                        items-center justify-center
-                        gap-2 rounded-[14px] border
+                        flex min-h-27 min-w-0
+                        flex-col items-center
+                        justify-center gap-2
+                        rounded-[14px] border
                         px-2 py-3 text-center
-                        transition-all
-                        hover:-translate-y-0.5
+                        transition-all duration-200
+                        touch-manipulation
+                        focus-visible:outline-2
+                        focus-visible:outline-[#C9790B]
+                        sm:min-h-24.5
+                        motion-safe:hover:-translate-y-0.5
                         ${
                           selected
-                            ? "border-[#d58b19] bg-[#fff1db]"
-                            : "border-[#eadfd0] bg-white hover:border-[#dfa950] hover:bg-[#fffbf4]"
+                            ? "border-[#D58B19] bg-[#FFF1DB]"
+                            : "border-[#EADFD0] bg-white hover:border-[#DFA950] hover:bg-[#FFFBF4]"
                         }
                       `}
                     >
-                      <span className="text-[28px] leading-none">
+                      <span
+                        aria-hidden="true"
+                        className="text-[28px] leading-none"
+                      >
                         {item.flag}
                       </span>
 
-                      <span className="text-[12px] font-bold text-[#362719]">
+                      <span
+                        className="
+                          text-[14px] font-bold
+                          text-[#362719]
+                          sm:text-[12px]
+                        "
+                      >
                         {item.city}
                       </span>
 
-                      <span className="text-[10px] text-[#968574]">
+                      <span
+                        className="
+                          text-[12px] leading-tight
+                          text-[#806F5E]
+                          sm:text-[10px]
+                        "
+                      >
                         {item.country}
                       </span>
                     </button>
@@ -801,10 +872,13 @@ function LocationPopup({
           {(query.trim() || showAll) && (
             <div className="mt-3">
               <p
+                aria-live="polite"
                 className="
-                  mb-3 text-[11px] font-bold
-                  uppercase tracking-[0.12em]
-                  text-[#977041]
+                  mb-3 text-[12px]
+                  font-bold uppercase
+                  tracking-widest
+                  text-[#8A6234]
+                  sm:text-[11px]
                 "
               >
                 {query.trim()
@@ -816,19 +890,34 @@ function LocationPopup({
                 <div
                   className="
                     rounded-xl border border-dashed
-                    border-[#e5d8c7] p-8 text-center
+                    border-[#E5D8C7]
+                    px-4 py-8 text-center
                   "
                 >
                   <Search
                     size={25}
-                    className="mx-auto text-[#bd8a43]"
+                    aria-hidden="true"
+                    className="mx-auto text-[#BD8A43]"
                   />
 
-                  <p className="mt-3 text-[13px] font-semibold text-[#493728]">
+                  <p
+                    className="
+                      mt-3 text-[15px]
+                      font-semibold text-[#493728]
+                      sm:text-[13px]
+                    "
+                  >
                     No matching location found
                   </p>
 
-                  <p className="mt-1 text-[11px] text-[#938270]">
+                  <p
+                    className="
+                      mt-1 text-[13px]
+                      leading-relaxed
+                      text-[#806F5E]
+                      sm:text-[11px]
+                    "
+                  >
                     Try another country or city name.
                   </p>
                 </div>
@@ -847,21 +936,28 @@ function LocationPopup({
                         }
                         aria-pressed={selected}
                         className={`
-                          flex w-full items-center
-                          gap-3 rounded-xl px-3 py-2.5
+                          flex min-h-15 w-full
+                          min-w-0 items-center
+                          gap-3 rounded-xl
+                          px-3 py-2.5
                           text-left transition
+                          touch-manipulation
+                          focus-visible:outline-2
+                          focus-visible:outline-[#C9790B]
                           ${
                             selected
-                              ? "bg-[#fff0d8]"
-                              : "hover:bg-[#fff6e9]"
+                              ? "bg-[#FFF0D8]"
+                              : "hover:bg-[#FFF6E9]"
                           }
                         `}
                       >
                         <span
+                          aria-hidden="true"
                           className="
-                            flex h-10 w-10 shrink-0
-                            items-center justify-center
-                            rounded-lg bg-[#fff6e9]
+                            flex h-10 w-10
+                            shrink-0 items-center
+                            justify-center rounded-lg
+                            bg-[#FFF6E9]
                             text-[23px]
                           "
                         >
@@ -869,11 +965,25 @@ function LocationPopup({
                         </span>
 
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-semibold text-[#37281b]">
+                          <span
+                            className="
+                              block text-[16px]
+                              font-semibold
+                              text-[#37281B]
+                              sm:text-[13px]
+                            "
+                          >
                             {item.label}
                           </span>
 
-                          <span className="mt-0.5 block text-[11px] text-[#938170]">
+                          <span
+                            className="
+                              mt-0.5 block
+                              text-[13px]
+                              text-[#806F5E]
+                              sm:text-[11px]
+                            "
+                          >
                             {item.type === "country"
                               ? "Country"
                               : item.country}
@@ -883,12 +993,14 @@ function LocationPopup({
                         {selected ? (
                           <Check
                             size={19}
-                            className="text-[#c9790b]"
+                            aria-hidden="true"
+                            className="shrink-0 text-[#C9790B]"
                           />
                         ) : (
                           <ChevronRight
                             size={17}
-                            className="text-[#b7a18a]"
+                            aria-hidden="true"
+                            className="shrink-0 text-[#B7A18A]"
                           />
                         )}
                       </button>
@@ -909,13 +1021,21 @@ function LocationPopup({
               onClick={() =>
                 setShowAll((previous) => !previous)
               }
+              aria-expanded={showAll}
               className="
-                mt-6 flex min-h-11 w-full
+                mt-6 flex min-h-12 w-full
                 items-center justify-center gap-2
-                rounded-xl border border-[#e9d7bd]
-                bg-white text-[12px] font-bold
-                text-[#b87617] transition
-                hover:bg-[#fff5e7]
+                rounded-xl
+                border border-[#E9D7BD]
+                bg-white px-3 py-2
+                text-[14px] font-bold
+                text-[#A85F08]
+                transition
+                hover:bg-[#FFF5E7]
+                touch-manipulation
+                focus-visible:outline-2
+                focus-visible:outline-[#C9790B]
+                sm:min-h-11 sm:text-[12px]
               "
             >
               {showAll
@@ -924,9 +1044,12 @@ function LocationPopup({
 
               <ChevronDown
                 size={16}
-                className={
-                  showAll ? "rotate-180" : ""
-                }
+                aria-hidden="true"
+                className={`
+                  shrink-0 transition-transform
+                  motion-reduce:transition-none
+                  ${showAll ? "rotate-180" : ""}
+                `}
               />
             </button>
           )}
@@ -938,24 +1061,34 @@ function LocationPopup({
 
         <div
           className="
-            flex shrink-0 items-center
-            justify-between gap-2
-            border-t border-[#eee4d8]
-            bg-[#fffaf2] px-5 py-3 sm:px-7
+            flex shrink-0 flex-wrap
+            items-center justify-between gap-2
+            border-t border-[#EEE4D8]
+            bg-[#FFFAF2]
+            px-4 py-3
+            sm:px-7
           "
         >
-          <p className="text-[10px] text-[#988572]">
+          <p
+            className="
+              text-[12px] leading-relaxed
+              text-[#806F5E]
+              sm:text-[10px]
+            "
+          >
             Select a country or city to continue.
           </p>
 
           <span
             className="
-              inline-flex shrink-0 items-center
-              gap-1 text-[10px] font-bold
-              text-[#b87721]
+              inline-flex shrink-0
+              items-center gap-1
+              text-[12px] font-bold
+              text-[#A85F08]
+              sm:text-[10px]
             "
           >
-            <Globe2 size={13} />
+            <Globe2 size={14} aria-hidden="true" />
             Global Events
           </span>
         </div>
@@ -967,9 +1100,6 @@ function LocationPopup({
 
 /* ==========================================================
    CATEGORY CARD
-
-   Shared between desktop and mobile.
-   Preserves original category names and slugs.
    ========================================================== */
 
 interface CategoryCardProps {
@@ -983,39 +1113,69 @@ function CategoryCard({
 }: CategoryCardProps) {
   const Icon = category.icon;
 
+  /* ========================================================
+     MOBILE CATEGORY CARD
+     ======================================================== */
+
   if (mobile) {
     return (
       <Link
         to={`/categories/${category.slug}`}
         className="
-          group flex min-h-20.5 min-w-23.5
-          flex-col items-center justify-center
-          gap-2 rounded-[14px]
-          border border-[#eedfcb]
-          bg-white/95 px-3 py-3
-          shadow-[0_4px_16px_rgba(85,55,15,0.06)]
-          backdrop-blur-md transition-all
-          duration-300 hover:-translate-y-1
-          hover:border-[#dea85e]
-          hover:bg-[#fff7ea]
+          group relative flex
+          min-h-22
+          w-full min-w-0
+          flex-col items-center
+          justify-center gap-2
+          rounded-[13px]
+          border border-[#EEDFCB]
+          bg-white
+          px-1 py-3
+          text-center
+          shadow-[0_4px_16px_rgba(85,55,15,0.05)]
+          transition-all duration-200
+          hover:border-[#DEA85E]
+          hover:bg-[#FFF7EA]
+          active:scale-[0.97]
+          touch-manipulation
+          focus-visible:outline-2
+          focus-visible:outline-offset-2
+          focus-visible:outline-[#C9790B]
+          motion-reduce:transform-none
+          motion-reduce:transition-none
+          sm:min-h-25
         "
       >
         <Icon
-          size={28}
-          strokeWidth={2.4}
+          size={26}
+          strokeWidth={2.2}
           aria-hidden="true"
           className="
-            text-[#a85b00] transition-transform
-            duration-300 group-hover:scale-110
+            shrink-0 text-[#A85B00]
+            transition-transform duration-300
+            group-hover:scale-110
+            motion-reduce:transform-none
           "
         />
 
-        <span className="whitespace-nowrap text-[11px] font-semibold text-[#393939]">
+        <span
+          className="
+            w-full wrap-break-word
+            text-[12px] font-semibold
+            leading-[1.3]
+            text-[#393939]
+            sm:text-[14px]
+          "
+        >
           {category.name}
         </span>
       </Link>
     );
   }
+
+  /* ========================================================
+     ORIGINAL DESKTOP CATEGORY CARD
+     ======================================================== */
 
   return (
     <Link
@@ -1024,17 +1184,20 @@ function CategoryCard({
         group relative flex h-24 w-full
         flex-col items-center justify-center
         gap-2 overflow-hidden rounded-2xl
-        border border-[#efe4d5]
+        border border-[#EFE4D5]
         bg-white/95 px-2 text-center
         shadow-[0_5px_18px_rgba(85,55,15,0.06)]
-        backdrop-blur-sm transition-all
-        duration-300 hover:-translate-y-1.5
-        hover:border-[#e8bc83]
-        hover:bg-[#fffaf4]
+        backdrop-blur-sm
+        transition-all duration-300
+        hover:-translate-y-1.5
+        hover:border-[#E8BC83]
+        hover:bg-[#FFFAF4]
         hover:shadow-[0_12px_28px_rgba(85,55,15,0.12)]
         focus-visible:outline-2
         focus-visible:outline-offset-2
-        focus-visible:outline-[#d98200]
+        focus-visible:outline-[#D98200]
+        motion-reduce:transform-none
+        motion-reduce:transition-none
         xl:h-26.25
       "
     >
@@ -1043,9 +1206,12 @@ function CategoryCard({
         className="
           pointer-events-none absolute
           inset-x-0 bottom-0 h-0.75
-          origin-center scale-x-0 rounded-t-full
-          bg-linear-to-r from-[#ffac35]
-          via-[#df8509] to-[#ba6700]
+          origin-center scale-x-0
+          rounded-t-full
+          bg-linear-to-r
+          from-[#FFAC35]
+          via-[#DF8509]
+          to-[#BA6700]
           transition-transform duration-300
           group-hover:scale-x-100
         "
@@ -1053,12 +1219,17 @@ function CategoryCard({
 
       <div
         className="
-          flex h-11.5 w-11.5 shrink-0
-          items-center justify-center rounded-xl
-          bg-linear-to-br from-[#c87909] to-[#a85b00] text-white
+          flex h-11.5 w-11.5
+          shrink-0 items-center
+          justify-center rounded-xl
+          bg-linear-to-br
+          from-[#C87909]
+          to-[#A85B00]
+          text-white
           transition-all duration-300
           group-hover:scale-110
           group-hover:brightness-110
+          motion-reduce:transform-none
         "
       >
         <Icon
@@ -1071,8 +1242,9 @@ function CategoryCard({
       <span
         className="
           text-[11px] font-semibold
-          text-[#333] transition-colors
-          duration-300 group-hover:text-[#b96800]
+          text-[#333]
+          transition-colors duration-300
+          group-hover:text-[#B96800]
           xl:text-[12px]
         "
       >
@@ -1088,17 +1260,10 @@ function CategoryCard({
 
 export default function HeroSection() {
   const navigate = useNavigate();
-
   const reducedMotion = useReducedMotion();
 
   /* ========================================================
      GLOBAL LOCATION STATE
-
-     Previously:
-     const [location, setLocation] = useState("Worldwide");
-
-     Now:
-     LocationContext manages the selection for all pages.
      ======================================================== */
 
   const {
@@ -1106,11 +1271,14 @@ export default function HeroSection() {
     setLocation,
   } = useLocationSelection();
 
-  const [searchQuery, setSearchQuery] =
-    useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [locationPopupOpen, setLocationPopupOpen] =
     useState(false);
+
+  /* ========================================================
+     LOCATION POPUP CONTROLS
+     ======================================================== */
 
   const openLocationPopup = useCallback(() => {
     setLocationPopupOpen(true);
@@ -1122,12 +1290,6 @@ export default function HeroSection() {
 
   /* ========================================================
      GLOBAL LOCATION UPDATE
-
-     This updates LocationContext and localStorage.
-
-     UpcomingEvents and EventsPage will be able
-     to receive the new location automatically
-     once they use the same context.
      ======================================================== */
 
   const handleLocationSelect = useCallback(
@@ -1174,20 +1336,22 @@ export default function HeroSection() {
       <section
         aria-labelledby="vizha-hero-title"
         className="
-          relative isolate w-full
-          overflow-hidden bg-[#fffaf3]
+          vizha-hero-section
+          relative isolate
+          w-full min-w-0
+          overflow-hidden
+          bg-[#FFFAF3]
         "
       >
         {/* ================================================
             ORIGINAL HERO BACKGROUND
-
-            Preserved original artwork and positioning.
             ================================================ */}
 
         <div
           aria-hidden="true"
           className="
-            pointer-events-none absolute inset-0 z-0
+            pointer-events-none
+            absolute inset-0 z-0
             bg-cover bg-no-repeat
             bg-position-[65%_center]
             sm:bg-position-[60%_center]
@@ -1200,26 +1364,49 @@ export default function HeroSection() {
           }}
         />
 
-        {/* MOBILE READABILITY OVERLAY */}
+        {/* ================================================
+            MOBILE READABILITY OVERLAY
+            ================================================ */}
 
         <div
           aria-hidden="true"
           className="
-            pointer-events-none absolute inset-0 z-1
-            bg-linear-to-b from-white/90
-            via-white/75 to-[#fffaf3]/90
+            pointer-events-none
+            absolute inset-0 z-1
+            bg-[linear-gradient(90deg,rgba(255,250,243,0.97)_0%,rgba(255,250,243,0.88)_48%,rgba(255,250,243,0.48)_100%)]
             lg:hidden
           "
         />
 
-        {/* DESKTOP READABILITY OVERLAY */}
+        {/* MOBILE BOTTOM FADE */}
 
         <div
           aria-hidden="true"
           className="
-            pointer-events-none absolute inset-0 z-1
-            hidden bg-linear-to-r from-white/25
-            via-white/5 to-transparent lg:block
+            pointer-events-none
+            absolute inset-x-0 bottom-0 z-1
+            h-16
+            bg-linear-to-t
+            from-[#FFFAF3] to-transparent
+            lg:hidden
+          "
+        />
+
+        {/* ================================================
+            ORIGINAL DESKTOP READABILITY OVERLAY
+            ================================================ */}
+
+        <div
+          aria-hidden="true"
+          className="
+            pointer-events-none
+            absolute inset-0 z-1
+            hidden
+            bg-linear-to-r
+            from-white/25
+            via-white/5
+            to-transparent
+            lg:block
           "
         />
 
@@ -1227,12 +1414,19 @@ export default function HeroSection() {
             HERO MAIN CONTENT
             ================================================ */}
 
-        <div className="vizha-container relative z-10 mx-auto w-full">
+        <div
+          className="
+            vizha-container
+            relative z-10
+            mx-auto min-w-0
+          "
+        >
           <div
             className="
-              relative flex min-h-140
-              items-center py-14
-              sm:min-h-150 sm:py-16
+              relative flex min-h-0
+              items-center
+              py-9
+              sm:min-h-115 sm:py-12
               lg:min-h-147.5 lg:py-10
               xl:min-h-155
               2xl:min-h-162.5
@@ -1256,205 +1450,389 @@ export default function HeroSection() {
                 ease: [0.22, 1, 0.36, 1],
               }}
               className="
-                relative z-20 w-full
+                relative z-20
+                w-full min-w-0
                 max-w-180
                 lg:max-w-162.5
                 xl:max-w-180
               "
             >
-              {/* TOP TAGLINE */}
+              {/* ==========================================
+                  TOP TAGLINE
+                  ========================================== */}
 
-              <div className="mb-5 flex items-center gap-3 sm:mb-6">
+              <div
+                className="
+                  mb-4 flex items-center gap-2.5
+                  sm:mb-6 sm:gap-3
+                  lg:mb-5
+                "
+              >
                 <span
                   aria-hidden="true"
                   className="
-                    h-0.5 w-7 shrink-0
-                    rounded-full bg-[#d78009]
+                    h-0.5 w-6 shrink-0
+                    rounded-full bg-[#D78009]
+                    sm:w-7
                   "
                 />
 
                 <p
                   className="
-                    text-[10px] font-bold uppercase
-                    tracking-[0.19em] text-[#bf7009]
+                    text-[11px] font-bold
+                    uppercase
+                    leading-relaxed
+                    tracking-[0.12em]
+                    text-[#A85F08]
                     sm:text-[12px]
+                    sm:tracking-[0.19em]
+                    lg:text-[#BF7009]
                   "
                 >
                   Live Events. Real Experiences.
                 </p>
               </div>
 
-              {/* ============================================
-                  MAIN HEADLINE
-                  ============================================ */}
-<h1
-  id="vizha-hero-title"
-  aria-label="Discover Amazing Events Around You"
-  className="
-    vizha-heading font-bold
-    text-[#171717]
-    text-[clamp(2.25rem,3.8vw,3.75rem)]
-    leading-[1.12]
-    tracking-[-0.035em]
-    w-full max-w-150
-    lg:max-w-[48vw]
-    xl:max-w-150
-  "
->
-  {/* LINE 01 — DISCOVER AMAZING */}
+              {/* ==========================================
+                  MAIN ANIMATED HEADLINE
+                  ========================================== */}
 
-  <span className="block overflow-hidden pb-[0.08em]">
-    <motion.span
-      aria-hidden="true"
-      initial={
-        reducedMotion
-          ? false
-          : { opacity: 0, y: 45 }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: reducedMotion ? 0 : 0.85,
-        delay: reducedMotion ? 0 : 0.15,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className="block"
-    >
-      Discover Amazing
-    </motion.span>
-  </span>
+              <h1
+                id="vizha-hero-title"
+                aria-label="Discover Amazing Events Around You"
+                className="
+                  vizha-heading
+                  w-full max-w-150
+                  font-bold text-[#171717]
+                  text-[clamp(1.625rem,7.7vw,2.25rem)]
+                  leading-[1.15]
+                  tracking-[-0.035em]
+                  sm:text-[42px]
+                  lg:max-w-[48vw]
+                  lg:text-[clamp(2.25rem,3.8vw,3.75rem)]
+                  lg:leading-[1.12]
+                  xl:max-w-150
+                "
+              >
+                {/* LINE ONE */}
 
-  {/* LINE 02 — EVENTS AROUND */}
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <motion.span
+                    aria-hidden="true"
+                    initial={
+                      reducedMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            y: 45,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                    }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.85,
+                      delay: reducedMotion ? 0 : 0.15,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="block"
+                  >
+                    Discover Amazing
+                  </motion.span>
+                </span>
 
-  <span className="block overflow-hidden pb-[0.08em]">
-    <motion.span
-      aria-hidden="true"
-      initial={
-        reducedMotion
-          ? false
-          : { opacity: 0, y: 45 }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: reducedMotion ? 0 : 0.85,
-        delay: reducedMotion ? 0 : 0.35,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className="
-        block
-        bg-linear-to-r
-        from-[#c77708]
-        via-[#dc8708]
-        to-[#bc6b00]
-        bg-clip-text
-        text-transparent
-      "
-    >
-      Events Around
-    </motion.span>
-  </span>
+                {/* LINE TWO */}
 
-  {/* LINE 03 — YOU */}
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <motion.span
+                    aria-hidden="true"
+                    initial={
+                      reducedMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            y: 45,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                    }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.85,
+                      delay: reducedMotion ? 0 : 0.35,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="
+                      block
+                      bg-linear-to-r
+                      from-[#A85B00]
+                      via-[#B76A06]
+                      to-[#925000]
+                      bg-clip-text text-transparent
+                      lg:from-[#C77708]
+                      lg:via-[#DC8708]
+                      lg:to-[#BC6B00]
+                    "
+                  >
+                    Events Around
+                    <span className="lg:hidden"> You</span>
+                  </motion.span>
+                </span>
 
-  <span className="block overflow-hidden pb-[0.08em]">
-    <motion.span
-      aria-hidden="true"
-      initial={
-        reducedMotion
-          ? false
-          : { opacity: 0, y: 45 }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={{
-        duration: reducedMotion ? 0 : 0.85,
-        delay: reducedMotion ? 0 : 0.55,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className="
-        block w-fit
-        bg-linear-to-r
-        from-[#c77708]
-        via-[#dc8708]
-        to-[#bc6b00]
-        bg-clip-text
-        text-transparent
-      "
-    >
-      You
-    </motion.span>
-  </span>
-</h1>
-              {/* HERO DESCRIPTION */}
+                {/* ORIGINAL DESKTOP THIRD LINE */}
+
+                <span
+                  className="
+                    hidden overflow-hidden
+                    pb-[0.08em]
+                    lg:block
+                  "
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    initial={
+                      reducedMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            y: 45,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                    }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.85,
+                      delay: reducedMotion ? 0 : 0.55,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="
+                      block w-fit
+                      bg-linear-to-r
+                      from-[#C77708]
+                      via-[#DC8708]
+                      to-[#BC6B00]
+                      bg-clip-text
+                      text-transparent
+                    "
+                  >
+                    You
+                  </motion.span>
+                </span>
+              </h1>
+
+              {/* ==========================================
+                  HERO DESCRIPTION
+                  ========================================== */}
 
               <p
                 className="
-                  mt-6 max-w-147.5
-                  text-[14px] leading-[1.8]
-                  text-[#515151]
-                  sm:mt-7 sm:text-[16px]
+                  mt-4 max-w-147.5
+                  text-[16px]
+                  leading-[1.65]
+                  text-[#514B44]
+                  sm:mt-5
                   lg:mt-6
+                  lg:leading-[1.8]
+                  lg:text-[#515151]
                 "
               >
-                From concerts to cultural festivals,
-                comedy shows, sports, theatre, and more —
-                find and book tickets for the best events
-                near you.
+                <span className="lg:hidden">
+                  Discover concerts, festivals, sports and
+                  unforgettable experiences near you.
+                </span>
+
+                <span className="hidden lg:inline">
+                  From concerts to cultural festivals,
+                  comedy shows, sports, theatre, and more —
+                  find and book tickets for the best events
+                  near you.
+                </span>
               </p>
 
-              {/* ============================================
-                  MAIN SEARCH BAR
-                  ============================================ */}
+              {/* ==========================================
+                  RESPONSIVE SEARCH FORM
+                  ========================================== */}
 
               <form
                 role="search"
+                aria-label="Find events"
                 onSubmit={handleSearch}
                 className="
-                  relative mt-8 w-full max-w-176.25
-                  overflow-hidden rounded-[17px]
-                  border border-[#eadfd0]
-                  bg-white/95
-                  shadow-[0_10px_32px_rgba(85,55,15,0.10)]
-                  backdrop-blur-lg transition-all
-                  duration-300
-                  focus-within:border-[#e7b371]
-                  focus-within:shadow-[0_12px_35px_rgba(130,75,10,0.13)]
-                  sm:mt-9 lg:mt-8
+                  relative mt-6
+                  w-full min-w-0
+                  max-w-176.25
+                  sm:mt-7
+                  lg:mt-8
                 "
               >
-                <div
-                  className="
-                    flex flex-col
-                    lg:min-h-16.5
-                    lg:flex-row lg:items-stretch
-                  "
-                >
-                  {/* EVENT SEARCH INPUT */}
+                {/* ========================================
+                    MOBILE SEARCH
+                    ======================================== */}
 
+                <div className="lg:hidden">
                   <div
                     className="
-                      flex min-h-14.75 min-w-0
-                      flex-1 items-center gap-3 px-5
+                      flex min-h-14
+                      w-full min-w-0
+                      items-center gap-2
+                      rounded-[14px]
+                      border border-[#EADFD0]
+                      bg-white
+                      p-1.5 pl-3.5
+                      shadow-[0_8px_28px_rgba(85,55,15,0.10)]
+                      transition
+                      focus-within:border-[#D48718]
+                      focus-within:ring-2
+                      focus-within:ring-[#D48718]/15
                     "
                   >
                     <Search
                       size={20}
                       strokeWidth={2}
                       aria-hidden="true"
-                      className="shrink-0 text-[#d47b07]"
+                      className="shrink-0 text-[#B76A08]"
                     />
 
                     <input
                       type="search"
                       name="q"
-                      aria-label="Search events, artists, or cities"
+                      aria-label="Search events, artists or cities"
+                      autoComplete="off"
+                      value={searchQuery}
+                      onChange={(event) =>
+                        setSearchQuery(event.target.value)
+                      }
+                      placeholder="Search events..."
+                      className="
+                        h-11 w-full min-w-0
+                        flex-1 bg-transparent
+                        text-[16px] font-medium
+                        text-[#292929]
+                        outline-none
+                        placeholder:font-normal
+                        placeholder:text-[#777]
+                      "
+                    />
+
+                    <button
+                      type="submit"
+                      aria-label="Search events"
+                      className="
+                        inline-flex h-11 w-12
+                        shrink-0 items-center
+                        justify-center
+                        rounded-[10px]
+                        bg-linear-to-r
+                        from-[#AC6005]
+                        to-[#B76A08]
+                        text-white
+                        shadow-[0_4px_12px_rgba(193,105,0,0.18)]
+                        transition
+                        active:scale-95
+                        touch-manipulation
+                        focus-visible:outline-2
+                        focus-visible:outline-offset-2
+                        focus-visible:outline-[#C9790B]
+                        motion-reduce:transform-none
+                      "
+                    >
+                      <Search
+                        size={21}
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  {/* MOBILE LOCATION SELECTOR */}
+
+                  <button
+                    type="button"
+                    onClick={openLocationPopup}
+                    aria-haspopup="dialog"
+                    aria-expanded={locationPopupOpen}
+                    aria-label={`Select event location. Current selection: ${location}`}
+                    className="
+                      mt-2 inline-flex
+                      min-h-11 max-w-full
+                      items-center gap-2
+                      rounded-xl px-2
+                      text-left text-[14px]
+                      font-semibold
+                      text-[#92550A]
+                      transition
+                      hover:bg-white/70
+                      touch-manipulation
+                      focus-visible:outline-2
+                      focus-visible:outline-[#C9790B]
+                    "
+                  >
+                    <MapPin
+                      size={18}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+
+                    <span
+                      className="min-w-0 truncate"
+                      title={location}
+                    >
+                      {location}
+                    </span>
+
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                  </button>
+                </div>
+
+                {/* ========================================
+                    ORIGINAL DESKTOP SEARCH
+                    ======================================== */}
+
+                <div
+                  className="
+                    hidden
+                    overflow-hidden
+                    rounded-[17px]
+                    border border-[#EADFD0]
+                    bg-white/95
+                    shadow-[0_10px_32px_rgba(85,55,15,0.10)]
+                    backdrop-blur-lg
+                    transition-all duration-300
+                    focus-within:border-[#E7B371]
+                    focus-within:shadow-[0_12px_35px_rgba(130,75,10,0.13)]
+                    lg:flex lg:min-h-16.5
+                    lg:items-stretch
+                  "
+                >
+                  {/* DESKTOP SEARCH INPUT */}
+
+                  <div
+                    className="
+                      flex min-h-14.75
+                      min-w-0 flex-1
+                      items-center gap-3 px-5
+                    "
+                  >
+                    <Search
+                      size={20}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="shrink-0 text-[#D47B07]"
+                    />
+
+                    <input
+                      type="search"
+                      name="desktop-q"
+                      aria-label="Search events, artists or cities"
                       autoComplete="off"
                       value={searchQuery}
                       onChange={(event) =>
@@ -1463,33 +1841,24 @@ export default function HeroSection() {
                       placeholder="Search events, artists, cities..."
                       className="
                         h-12.5 w-full min-w-0
-                        bg-transparent text-[13px]
-                        font-medium text-[#292929]
+                        bg-transparent
+                        text-[14px] font-medium
+                        text-[#292929]
                         outline-none
                         placeholder:font-normal
                         placeholder:text-[#929292]
-                        sm:text-[14px]
                       "
                     />
                   </div>
 
-                  {/* ========================================
-                      GLOBAL LOCATION SELECTOR
-
-                      Opens existing premium popup.
-
-                      The displayed value comes directly
-                      from LocationContext.
-                      ======================================== */}
+                  {/* DESKTOP LOCATION SELECTOR */}
 
                   <div
                     className="
                       relative flex min-h-14.25
-                      items-stretch border-t
-                      border-[#eee6dc]
-                      lg:w-45
-                      lg:min-w-45
-                      lg:border-l lg:border-t-0
+                      w-45 min-w-45
+                      items-stretch
+                      border-l border-[#EEE6DC]
                     "
                   >
                     <button
@@ -1500,27 +1869,26 @@ export default function HeroSection() {
                       aria-label={`Select event location. Current selection: ${location}`}
                       className="
                         group flex w-full min-w-0
-                        items-center gap-2.5 px-5
-                        text-left text-[13px]
-                        font-medium text-[#373737]
-                        transition hover:bg-[#fff8ed]
+                        items-center gap-2.5
+                        px-4 text-left
+                        text-[13px] font-medium
+                        text-[#373737]
+                        transition
+                        hover:bg-[#FFF8ED]
                         focus-visible:outline-2
                         focus-visible:-outline-offset-2
-                        focus-visible:outline-[#d48718]
-                        lg:px-4
+                        focus-visible:outline-[#D48718]
                       "
                     >
                       <MapPin
                         size={19}
                         strokeWidth={2}
                         aria-hidden="true"
-                        className="shrink-0 text-[#d47b07]"
+                        className="shrink-0 text-[#D47B07]"
                       />
 
                       <span
-                        className="
-                          min-w-0 flex-1 truncate
-                        "
+                        className="min-w-0 flex-1 truncate"
                         title={location}
                       >
                         {location}
@@ -1538,7 +1906,7 @@ export default function HeroSection() {
                     </button>
                   </div>
 
-                  {/* SEARCH BUTTON */}
+                  {/* DESKTOP SEARCH BUTTON */}
 
                   <button
                     type="submit"
@@ -1547,17 +1915,19 @@ export default function HeroSection() {
                       shrink-0 items-center
                       justify-center gap-2
                       rounded-[10px]
-                      bg-linear-to-r from-[#df870b]
-                      via-[#cf7907] to-[#bd6902]
+                      bg-linear-to-r
+                      from-[#DF870B]
+                      via-[#CF7907]
+                      to-[#BD6902]
                       px-6 text-[13px]
                       font-bold text-white
                       shadow-[0_5px_15px_rgba(193,105,0,0.15)]
-                      outline-none transition-all
-                      duration-300
+                      outline-none
+                      transition-all duration-300
                       hover:brightness-105
                       hover:shadow-[0_8px_20px_rgba(193,105,0,0.25)]
                       focus-visible:ring-2
-                      focus-visible:ring-[#e99a35]
+                      focus-visible:ring-[#E99A35]
                       focus-visible:ring-offset-2
                     "
                   >
@@ -1568,6 +1938,7 @@ export default function HeroSection() {
                       className="
                         transition-transform duration-300
                         group-hover:scale-110
+                        motion-reduce:transform-none
                       "
                     />
 
@@ -1575,90 +1946,166 @@ export default function HeroSection() {
                   </button>
                 </div>
               </form>
-
             </motion.div>
           </div>
-
         </div>
       </section>
 
-      <section aria-label="VizhaTickets statistics" className="relative z-30 bg-[#fffaf3] pt-0 pb-2 lg:-mt-20">
+      {/* ==================================================
+          STATISTICS SECTION
+
+          Existing StatsSection component is preserved.
+          ================================================== */}
+
+      <section
+        aria-label="VizhaTickets statistics"
+        className="
+          hidden md:block
+          relative z-30
+          w-full min-w-0
+          bg-[#FFFAF3]
+          pt-0 pb-2
+          lg:-mt-20
+        "
+      >
         <StatsSection />
       </section>
 
-      <section aria-label="Explore event categories" className="bg-[#fffaf3]">
-        <div className="vizha-container relative mx-auto w-full">
-              {/* ============================================
-                  MOBILE / TABLET CATEGORIES
-                  ============================================ */}
+      {/* ==================================================
+          EXPLORE EVENT CATEGORIES
+          ================================================== */}
 
-              <div className="pb-7 lg:hidden">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="text-[13px] font-bold text-[#292929]">
-                    Explore Categories
-                  </h2>
+      <section
+        aria-label="Explore event categories"
+        className="
+          hidden md:block
+          w-full min-w-0
+          bg-[#FFFAF3]
+        "
+      >
+        <div
+          className="
+            vizha-container
+            relative mx-auto min-w-0
+          "
+        >
+          {/* ==============================================
+              MOBILE AND TABLET CATEGORY GRID
+              ============================================== */}
 
-                  <Link
-                    to="/categories"
-                    className="
-                      inline-flex items-center
-                      gap-1 whitespace-nowrap
-                      text-[12px] font-semibold
-                      text-[#c7780c]
-                      hover:text-[#a75d00]
-                    "
-                  >
-                    View All
-                    <ArrowUpRight size={14} />
-                  </Link>
-                </div>
+          <div className="pb-9 pt-5 lg:hidden">
+            <div
+              className="
+                mb-4 flex min-w-0
+                flex-wrap items-center
+                justify-between
+                gap-x-2 gap-y-1
+              "
+            >
+              <h2
+                className="
+                  vizha-heading
+                  text-[24px] font-bold
+                  leading-tight
+                  tracking-tight
+                  text-[#292929]
+                  sm:text-[28px]
+                "
+              >
+                Explore Categories
+              </h2>
 
-                <div
-                  className="
-                    overflow-x-auto pb-3
-                    scrollbar-none
-                    [&::-webkit-scrollbar]:hidden
-                  "
-                >
-                  <div className="flex w-max gap-3">
-                    {categories.map((category) => (
-                      <CategoryCard
-                        key={category.slug}
-                        category={category}
-                        mobile
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <Link
+                to="/categories"
+                className="
+                  inline-flex min-h-11
+                  shrink-0 items-center
+                  gap-1 whitespace-nowrap
+                  rounded-lg
+                  text-[14px] font-semibold
+                  text-[#A85F08]
+                  transition
+                  hover:text-[#925000]
+                  touch-manipulation
+                  focus-visible:outline-2
+                  focus-visible:outline-[#C9790B]
+                "
+              >
+                View All
 
-          {/* ================================================
-              DESKTOP CATEGORY CARDS
-              ================================================ */}
+                <ArrowUpRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+
+            {/* FOUR COLUMNS × TWO ROWS */}
+
+            <div
+              className="
+                grid w-full min-w-0
+                grid-cols-4 gap-2
+                sm:gap-4
+              "
+            >
+              {categories.map((category) => (
+                <CategoryCard
+                  key={category.slug}
+                  category={category}
+                  mobile
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* ==============================================
+              ORIGINAL DESKTOP CATEGORY CARDS
+              ============================================== */}
 
           <div
             className="
-              relative z-30 hidden pb-10 pt-3
-              lg:block xl:pb-12
+              relative z-30 hidden
+              pb-10 pt-3
+              lg:block
+              xl:pb-12
             "
           >
-            <div className="mb-5 flex items-center justify-between">
+            <div
+              className="
+                mb-5 flex
+                items-center justify-between
+              "
+            >
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
                   className="
-                    h-6 w-0.75 rounded-full
+                    h-6 w-0.75
+                    rounded-full
                     bg-linear-to-b
-                    from-[#ffae32] to-[#cb7200]
+                    from-[#FFAE32]
+                    to-[#CB7200]
                   "
                 />
 
                 <div>
-                  <h2 className="text-[18px] font-bold tracking-[-0.02em] text-[#222]">
+                  <h2
+                    className="
+                      text-[18px] font-bold
+                      tracking-[-0.02em]
+                      text-[#222]
+                    "
+                  >
                     Explore Categories
                   </h2>
 
-                  <p className="mt-0.5 text-[12px] text-[#777]">
+                  <p
+                    className="
+                      mt-0.5 text-[12px]
+                      text-[#777]
+                    "
+                  >
                     Find the experiences you love
                   </p>
                 </div>
@@ -1667,31 +2114,42 @@ export default function HeroSection() {
               <Link
                 to="/categories"
                 className="
-                  group inline-flex items-center
-                  gap-1.5 rounded-full
-                  px-3 py-2 text-[12px] font-bold
-                  text-[#c47709] transition-all
-                  duration-200
-                  hover:bg-[#fff3e3]
-                  hover:text-[#a95d00]
+                  group inline-flex
+                  items-center gap-1.5
+                  rounded-full
+                  px-3 py-2
+                  text-[12px] font-bold
+                  text-[#C47709]
+                  transition-all duration-200
+                  hover:bg-[#FFF3E3]
+                  hover:text-[#A95D00]
+                  focus-visible:outline-2
+                  focus-visible:outline-[#C9790B]
                 "
               >
                 View All Categories
 
                 <ArrowUpRight
                   size={16}
+                  aria-hidden="true"
                   className="
                     transition-transform duration-300
                     group-hover:translate-x-0.5
                     group-hover:-translate-y-0.5
+                    motion-reduce:transform-none
                   "
                 />
               </Link>
             </div>
 
-            {/* CATEGORY GRID */}
+            {/* DESKTOP EIGHT-COLUMN GRID */}
 
-            <div className="grid grid-cols-8 gap-3 xl:gap-4">
+            <div
+              className="
+                grid grid-cols-8
+                gap-3 xl:gap-4
+              "
+            >
               {categories.map((category, index) => (
                 <motion.div
                   key={category.slug}
@@ -1712,9 +2170,7 @@ export default function HeroSection() {
                     amount: 0.15,
                   }}
                   transition={{
-                    duration: reducedMotion
-                      ? 0
-                      : 0.4,
+                    duration: reducedMotion ? 0 : 0.4,
                     delay: reducedMotion
                       ? 0
                       : index * 0.045,
@@ -1729,12 +2185,9 @@ export default function HeroSection() {
         </div>
       </section>
 
-      {/* ================================================
-          LOCATION POPUP
-
-          Uses document.body portal to avoid clipping
-          by hero overflow or animations.
-          ================================================ */}
+      {/* ==================================================
+          GLOBAL LOCATION POPUP
+          ================================================== */}
 
       <LocationPopup
         open={locationPopupOpen}

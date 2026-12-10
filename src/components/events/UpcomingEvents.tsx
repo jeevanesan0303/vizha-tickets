@@ -38,49 +38,21 @@ import EventCard from "./EventCard";
 /* ==========================================================
    VIZHATICKETS — UPCOMING EVENTS
 
-   COMPLETE ADMIN + WEBSITE CONNECTED VERSION
-
-   React + Vite + TypeScript
-
-   FEATURES
-   ----------------------------------------------------------
-   - Shared Admin / Customer event catalogue
-   - Reacts to admin event publishing
-   - Reacts to admin event edits
-   - Draft events are hidden
-   - Custom admin ticket prices and banners
-   - Global location filtering
-   - Country and city matching
-   - Embla carousel
-   - Autoplay every 4 seconds
-   - Pause on hover and keyboard focus
-   - Continuous looping
-   - Desktop: 4 visible cards
-   - Tablet: 2 visible cards
-   - Mobile: 1 visible card
-   - Previous / Next buttons
-   - Pagination indicators
-   - Touch swipe
+   - Automatic right-to-left scrolling
+   - Infinite carousel loop
+   - No play / pause button
+   - Automatic resume after interaction
+   - Mobile: 85% card width
+   - Tablet: two cards
+   - Desktop: four cards
+   - Existing event catalogue preserved
+   - Existing location filtering preserved
    - Reduced motion support
-   - Empty location state
+========================================================== */
 
-   IMPORTANT:
-   Frontend data is browser-local until a real
-   backend database is connected.
-   ========================================================== */
-
-const EASE = [
-  0.21,
-  0.47,
-  0.32,
-  0.98,
-] as const;
+const EASE = [0.21, 0.47, 0.32, 0.98] as const;
 
 const AUTOPLAY_DELAY = 4000;
-
-/* ==========================================================
-   TYPES
-   ========================================================== */
 
 interface EventCarouselProps {
   eventList: EventDetails[];
@@ -89,10 +61,7 @@ interface EventCarouselProps {
 
 /* ==========================================================
    EVENT CAROUSEL
-
-   The carousel is kept separate from UpcomingEvents
-   so it can be reset when events or location change.
-   ========================================================== */
+========================================================== */
 
 function EventCarousel({
   eventList,
@@ -100,15 +69,7 @@ function EventCarousel({
 }: EventCarouselProps) {
   const eventCount = eventList.length;
 
-  /* ========================================================
-     REPEATED SLIDES
-
-     Maintain a smooth carousel even with a small
-     number of published events.
-
-     Repetitions are display-only and do not create
-     additional event records.
-     ======================================================== */
+  /* REPEATED SLIDES FOR INFINITE LOOP */
 
   const carouselEvents = useMemo<EventDetails[]>(() => {
     if (eventCount <= 1) {
@@ -127,8 +88,11 @@ function EventCarousel({
   }, [eventList, eventCount]);
 
   /* ========================================================
-     AUTOPLAY
-     ======================================================== */
+     AUTOMATIC CAROUSEL SCROLLING
+
+     Autoplay resumes after mouse hover,
+     touch interaction and focus leave.
+  ======================================================== */
 
   const autoplayPlugin = useMemo(
     () =>
@@ -137,27 +101,32 @@ function EventCarousel({
         stopOnMouseEnter: true,
         stopOnInteraction: false,
         stopOnFocusIn: true,
+        stopOnLastSnap: false,
         playOnInit: !reducedMotion,
+        jump: false,
       }),
     [reducedMotion]
   );
 
-  /* ========================================================
-     EMBLA
-     ======================================================== */
+  /* EMBLA CAROUSEL */
 
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: eventCount > 1,
       align: "start",
+      direction: "ltr",
       slidesToScroll: 1,
       containScroll: false,
       dragFree: false,
       duration: 26,
       watchDrag: eventCount > 1,
     },
-    eventCount > 1 ? [autoplayPlugin] : []
+    eventCount > 1 && !reducedMotion
+      ? [autoplayPlugin]
+      : []
   );
+
+  /* CAROUSEL STATE */
 
   const [selectedIndex, setSelectedIndex] =
     useState(0);
@@ -168,31 +137,63 @@ function EventCarousel({
   const [canScrollNext, setCanScrollNext] =
     useState(false);
 
-  /* ========================================================
-     CAROUSEL CONTROLS
-     ======================================================== */
+  /* RESET AUTOPLAY TIMER AFTER MANUAL NAVIGATION */
+
+  const resetAutoplayTimer = useCallback(() => {
+    if (
+      reducedMotion ||
+      eventCount <= 1 ||
+      !emblaApi
+    ) {
+      return;
+    }
+
+    autoplayPlugin.reset();
+  }, [
+    autoplayPlugin,
+    emblaApi,
+    eventCount,
+    reducedMotion,
+  ]);
+
+  /* PREVIOUS EVENT */
 
   const scrollPrev = useCallback(() => {
-    emblaApi?.scrollPrev();
-  }, [emblaApi]);
+    if (!emblaApi) return;
+
+    emblaApi.scrollPrev(reducedMotion);
+
+    resetAutoplayTimer();
+  }, [
+    emblaApi,
+    reducedMotion,
+    resetAutoplayTimer,
+  ]);
+
+  /* NEXT EVENT */
 
   const scrollNext = useCallback(() => {
-    emblaApi?.scrollNext();
-  }, [emblaApi]);
+    if (!emblaApi) return;
+
+    emblaApi.scrollNext(reducedMotion);
+
+    resetAutoplayTimer();
+  }, [
+    emblaApi,
+    reducedMotion,
+    resetAutoplayTimer,
+  ]);
 
   /* ========================================================
      PAGINATION
 
-     Each indicator represents a unique event.
-     Duplicated slides don't create extra indicators.
-     ======================================================== */
+     Each dot represents a unique event.
+     Repeated slides do not create additional dots.
+  ======================================================== */
 
   const scrollTo = useCallback(
     (targetIndex: number) => {
-      if (
-        !emblaApi ||
-        eventCount <= 0
-      ) {
+      if (!emblaApi || eventCount <= 0) {
         return;
       }
 
@@ -236,14 +237,24 @@ function EventCarousel({
             : best
       );
 
-      emblaApi.scrollTo(closest);
+      emblaApi.scrollTo(
+        closest,
+        reducedMotion
+      );
+
+      resetAutoplayTimer();
     },
-    [emblaApi, eventCount]
+    [
+      emblaApi,
+      eventCount,
+      reducedMotion,
+      resetAutoplayTimer,
+    ]
   );
 
   /* ========================================================
-     EMBLA SELECTION SYNC
-     ======================================================== */
+     EMBLA SELECTION SYNCHRONIZATION
+  ======================================================== */
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -269,57 +280,30 @@ function EventCarousel({
 
     updateSelection();
 
-    emblaApi.on(
-      "select",
-      updateSelection
-    );
-
-    emblaApi.on(
-      "reInit",
-      updateSelection
-    );
+    emblaApi.on("select", updateSelection);
+    emblaApi.on("reInit", updateSelection);
 
     return () => {
-      emblaApi.off(
-        "select",
-        updateSelection
-      );
-
-      emblaApi.off(
-        "reInit",
-        updateSelection
-      );
+      emblaApi.off("select", updateSelection);
+      emblaApi.off("reInit", updateSelection);
     };
-  }, [
-    emblaApi,
-    eventCount,
-  ]);
-
-  /* ========================================================
-     REDUCED MOTION
-     ======================================================== */
-
-  useEffect(() => {
-    if (reducedMotion) {
-      autoplayPlugin.stop();
-    }
-  }, [
-    autoplayPlugin,
-    reducedMotion,
-  ]);
+  }, [emblaApi, eventCount]);
 
   /* ========================================================
      SINGLE EVENT
 
-     No carousel navigation required.
-     ======================================================== */
+     No carousel controls are necessary.
+     The single event uses the full mobile width.
+  ======================================================== */
 
   if (eventCount === 1) {
     return (
       <div
         className="
-          grid grid-cols-1 gap-5
-          sm:grid-cols-2 lg:grid-cols-4
+          grid w-full min-w-0 grid-cols-1
+          gap-5
+          sm:grid-cols-2
+          lg:grid-cols-4
         "
       >
         <div className="min-w-0">
@@ -332,66 +316,112 @@ function EventCarousel({
     );
   }
 
+  /* NAVIGATION BUTTON STYLING */
+
+  const navigationButtonClass = `
+    inline-flex h-11 w-11 shrink-0
+    items-center justify-center
+    rounded-full
+    border border-[#eedbc2]
+    bg-white text-[#a85f08]
+    transition-all duration-200
+    hover:border-[#e9aa55]
+    hover:bg-[#fff2dd]
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+    focus-visible:outline-2
+    focus-visible:outline-offset-2
+    focus-visible:outline-[#c9790b]
+    touch-manipulation
+    motion-reduce:transition-none
+  `;
+
   /* ========================================================
      CAROUSEL RENDER
-     ======================================================== */
+  ======================================================== */
 
   return (
-    <>
+    <div
+      className="
+        vizha-upcoming-carousel
+        w-full min-w-0 max-w-full
+      "
+    >
+      {/* CAROUSEL VIEWPORT */}
+
       <div
         ref={emblaRef}
+        role="region"
         aria-label="Upcoming events carousel"
         aria-roledescription="carousel"
         className="
-          min-w-0 overflow-hidden touch-pan-y
+          w-full min-w-0 max-w-full
+          overflow-hidden
         "
       >
+        {/* CAROUSEL TRACK */}
+
         <div
           className="
-            flex items-stretch gap-5
-            lg:gap-4 xl:gap-6
+            flex items-stretch gap-3
+            touch-pan-y touch-pinch-zoom
+            sm:gap-5
+            lg:gap-4
+            xl:gap-6
           "
+          style={{
+            touchAction: "pan-y pinch-zoom",
+          }}
         >
-          {carouselEvents.map(
-            (event, index) => (
+          {carouselEvents.map((event, index) => (
+            <div
+              key={`${event.id}-${index}`}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`Event ${
+                (index % eventCount) + 1
+              } of ${eventCount}`}
+              className="
+                vizha-upcoming-slide
+                min-w-0 shrink-0 grow-0
+                basis-[85%] self-stretch
+                sm:basis-[calc(50%-10px)]
+                lg:basis-[calc(25%-12px)]
+                xl:basis-[calc(25%-18px)]
+              "
+            >
               <div
-                key={`${event.id}-${index}`}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`Event ${
-                  (index % eventCount) + 1
-                } of ${eventCount}`}
                 className="
-                  min-w-0 shrink-0 grow-0
-                  basis-full self-stretch
-                  sm:basis-[calc((100%-20px)/2)]
-                  lg:basis-[calc((100%-48px)/4)]
-                  xl:basis-[calc((100%-72px)/4)]
+                  h-full w-full min-w-0
+                  pb-2 pt-1
                 "
               >
-                <div className="h-full">
-                  <EventCard
-                    event={event}
-                    loading="lazy"
-                  />
-                </div>
+                <EventCard
+                  event={event}
+                  loading="lazy"
+                />
               </div>
-            )
-          )}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* ==================================================
+      {/* ====================================================
           CAROUSEL CONTROLS
-          ================================================== */}
+
+          Previous | Current Position | Next
+
+          Play / Pause button removed.
+      ==================================================== */}
 
       <div
         className="
-          mt-7 flex flex-wrap
-          items-center justify-center gap-4
+          mt-5 flex min-w-0 flex-wrap
+          items-center justify-center gap-3
+          sm:mt-7 sm:gap-4
         "
       >
-        {/* PREVIOUS */}
+        {/* PREVIOUS BUTTON */}
 
         <button
           type="button"
@@ -399,64 +429,45 @@ function EventCarousel({
           disabled={!canScrollPrev}
           aria-label="Previous event"
           title="Previous event"
-          className="
-            flex h-9 w-9 items-center
-            justify-center rounded-full
-            border border-[#eedbc2]
-            bg-white text-[#bd7418]
-            transition-all
-            hover:border-[#e9aa55]
-            hover:bg-[#fff2dd]
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-            focus-visible:outline-2
-            focus-visible:outline-[#c9790b]
-          "
+          className={navigationButtonClass}
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft
+            size={19}
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
         </button>
 
-        {/* PAGINATION */}
+        {/* CURRENT EVENT POSITION */}
 
         <div
           className="
-            flex items-center
-            justify-center gap-2
+            flex min-h-11
+            items-center justify-center gap-1.5
+            text-[14px] font-medium
+            text-[#716960]
           "
-          aria-label="Choose upcoming event"
+          aria-label={`Event ${
+            selectedIndex + 1
+          } of ${eventCount}`}
         >
-          {eventList.map(
-            (event, index) => (
-              <button
-                key={`${event.id}-indicator`}
-                type="button"
-                onClick={() =>
-                  scrollTo(index)
-                }
-                aria-label={`Go to ${event.title}`}
-                aria-current={
-                  selectedIndex === index
-                    ? "true"
-                    : undefined
-                }
-                className={`
-                  h-2 rounded-full
-                  transition-all duration-300
-                  focus-visible:outline-2
-                  focus-visible:outline-offset-2
-                  focus-visible:outline-[#c9790b]
-                  ${
-                    selectedIndex === index
-                      ? "w-7 bg-[#e98a09]"
-                      : "w-2 bg-[#e7dccd] hover:bg-[#d6b68c]"
-                  }
-                `}
-              />
-            )
-          )}
+          <span
+            className="
+              font-bold tabular-nums
+              text-[#A85F08]
+            "
+          >
+            {selectedIndex + 1}
+          </span>
+
+          <span aria-hidden="true">/</span>
+
+          <span className="tabular-nums">
+            {eventCount}
+          </span>
         </div>
 
-        {/* NEXT */}
+        {/* NEXT BUTTON */}
 
         <button
           type="button"
@@ -464,40 +475,89 @@ function EventCarousel({
           disabled={!canScrollNext}
           aria-label="Next event"
           title="Next event"
-          className="
-            flex h-9 w-9 items-center
-            justify-center rounded-full
-            border border-[#eedbc2]
-            bg-white text-[#bd7418]
-            transition-all
-            hover:border-[#e9aa55]
-            hover:bg-[#fff2dd]
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-            focus-visible:outline-2
-            focus-visible:outline-[#c9790b]
-          "
+          className={navigationButtonClass}
         >
-          <ArrowRight size={16} />
+          <ArrowRight
+            size={19}
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
         </button>
       </div>
 
+      {/* ====================================================
+          PAGINATION DOTS
+
+          Each dot has a 44px touch target.
+          Large catalogues use the position counter.
+      ==================================================== */}
+
+      {eventCount <= 7 && (
+        <div
+          className="
+            mx-auto mt-1 flex max-w-full
+            flex-wrap items-center justify-center
+          "
+          aria-label="Choose upcoming event"
+        >
+          {eventList.map((event, index) => (
+            <button
+              key={`${event.id}-indicator`}
+              type="button"
+              onClick={() => scrollTo(index)}
+              aria-label={`Go to ${event.title}`}
+              aria-current={
+                selectedIndex === index
+                  ? "true"
+                  : undefined
+              }
+              className="
+                inline-flex h-11 w-11 shrink-0
+                items-center justify-center
+                rounded-full bg-transparent
+                touch-manipulation
+                focus-visible:outline-2
+                focus-visible:outline-[#c9790b]
+              "
+            >
+              <span
+                aria-hidden="true"
+                className={`
+                  block h-2 rounded-full
+                  transition-all duration-300
+                  motion-reduce:transition-none
+
+                  ${
+                    selectedIndex === index
+                      ? "w-6 bg-[#c9790b]"
+                      : "w-2 bg-[#d8cbb9]"
+                  }
+                `}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* MOBILE SWIPE INSTRUCTION */}
+
       <p
         className="
-          mt-3 text-center
-          text-[11px] text-[#a08b76]
+          mt-1 text-center
+          text-[13px] leading-relaxed
+          text-[#807265]
           sm:hidden
         "
       >
         Swipe to explore more events
       </p>
-    </>
+    </div>
   );
 }
 
 /* ==========================================================
    MAIN UPCOMING EVENTS COMPONENT
-   ========================================================== */
+========================================================== */
 
 export default function UpcomingEvents() {
   const prefersReducedMotion =
@@ -506,27 +566,11 @@ export default function UpcomingEvents() {
   const shouldReduceMotion =
     prefersReducedMotion === true;
 
-  /* ========================================================
-     SHARED PUBLISHED EVENTS
-
-     IMPORTANT CORRECTION:
-
-     OLD:
-       import { events } from "@/data/events";
-
-     NEW:
-       const publishedEvents = usePublicEvents();
-
-     This subscribes to changes from the admin dashboard.
-     ======================================================== */
+  /* SHARED PUBLISHED EVENTS */
 
   const publishedEvents = usePublicEvents();
 
-  /* ========================================================
-     GLOBAL LOCATION
-
-     Shared with HeroSection and EventsPage.
-     ======================================================== */
+  /* GLOBAL LOCATION */
 
   const {
     location,
@@ -534,16 +578,7 @@ export default function UpcomingEvents() {
     resetLocation,
   } = useLocationSelection();
 
-  /* ========================================================
-     FILTER PUBLISHED EVENTS BY LOCATION
-
-     Do not hide a published event merely because
-     booking is disabled.
-
-     Booking availability is a separate setting.
-
-     The shared catalogue already excludes Draft events.
-     ======================================================== */
+  /* FILTER PUBLISHED EVENTS */
 
   const upcomingEvents = useMemo(() => {
     return publishedEvents.filter(
@@ -559,16 +594,13 @@ export default function UpcomingEvents() {
     matchesLocation,
   ]);
 
-  const eventCount =
-    upcomingEvents.length;
+  const eventCount = upcomingEvents.length;
 
   const isWorldwide =
     location.trim().toLowerCase() ===
     "worldwide";
 
-  /* ========================================================
-     FRIENDLY LOCATION LABEL
-     ======================================================== */
+  /* FRIENDLY LOCATION LABEL */
 
   const displayLocation = useMemo(() => {
     if (isWorldwide) {
@@ -579,23 +611,19 @@ export default function UpcomingEvents() {
       location.split(",")[0]?.trim() ||
       location
     );
-  }, [
-    location,
-    isWorldwide,
-  ]);
+  }, [location, isWorldwide]);
 
   /* ========================================================
      CAROUSEL RESET KEY
 
-     Reset not only when the event ID changes, but also
-     when the admin edits the event's visible details.
-
-     This avoids retaining stale carousel slides.
-     ======================================================== */
+     Resets the carousel when location or published
+     event information changes.
+  ======================================================== */
 
   const carouselKey = useMemo(() => {
     return JSON.stringify({
       location,
+
       events: upcomingEvents.map(
         (event) => ({
           id: event.id,
@@ -604,9 +632,13 @@ export default function UpcomingEvents() {
           price: event.price,
           currency: event.currency,
           date: event.date,
+          location: event.location,
           venue: event.venue,
+          slug: event.slug,
+
           bookingEnabled:
             event.bookingEnabled,
+
           ticketTiers:
             event.ticketTiers?.map(
               (tier) => ({
@@ -618,16 +650,9 @@ export default function UpcomingEvents() {
         })
       ),
     });
-  }, [
-    location,
-    upcomingEvents,
-  ]);
+  }, [location, upcomingEvents]);
 
-  /* ========================================================
-     EVENTS PAGE LINK
-
-     Pass selected location to /events.
-     ======================================================== */
+  /* EVENTS PAGE LINK */
 
   const eventsPageUrl = useMemo(() => {
     if (isWorldwide) {
@@ -639,38 +664,38 @@ export default function UpcomingEvents() {
     params.set("loc", location);
 
     return `/events?${params.toString()}`;
-  }, [
-    isWorldwide,
-    location,
-  ]);
+  }, [isWorldwide, location]);
 
   /* ========================================================
      RENDER
-     ======================================================== */
+  ======================================================== */
 
   return (
     <section
       aria-labelledby="upcoming-events-heading"
       className="
-        relative isolate overflow-hidden
-        bg-white py-12
+        vizha-upcoming-events
+        relative isolate
+        w-full min-w-0 overflow-hidden
+        bg-white py-10
         sm:py-14 lg:py-16
       "
     >
       <div
         className="
-          vizha-container relative z-10
+          vizha-container
+          relative z-10 min-w-0
         "
       >
-        {/* ==================================================
-            SECTION HEADING
-            ================================================== */}
+        {/* SECTION HEADING */}
 
         <div
           className="
-            mb-7 flex flex-wrap
-            items-end justify-between gap-5
-            sm:mb-9 lg:mb-10
+            mb-6 flex min-w-0 flex-col
+            items-start gap-4
+            sm:mb-9 sm:flex-row sm:flex-wrap
+            sm:items-end sm:justify-between
+            sm:gap-5 lg:mb-10
           "
         >
           {/* LEFT SIDE */}
@@ -690,7 +715,7 @@ export default function UpcomingEvents() {
             }}
             viewport={{
               once: true,
-              amount: 0.5,
+              amount: 0.3,
             }}
             transition={{
               duration: shouldReduceMotion
@@ -698,15 +723,18 @@ export default function UpcomingEvents() {
                 : 0.55,
               ease: EASE,
             }}
-            className="min-w-0"
+            className="
+              w-full min-w-0
+              sm:w-auto sm:flex-1
+            "
           >
             {/* GOLD ACCENT */}
 
             <div
               aria-hidden="true"
               className="
-                mb-3 h-0.75 w-9
-                rounded-full bg-linear-to-r
+                mb-3 h-0.75 w-9 rounded-full
+                bg-linear-to-r
                 from-[#d07808] to-[#ff9a16]
               "
             />
@@ -717,21 +745,27 @@ export default function UpcomingEvents() {
               id="upcoming-events-heading"
               className="
                 vizha-heading
-                text-[29px] font-bold
+                text-[28px] font-bold
                 leading-[1.2]
                 tracking-[-0.035em]
-                text-[#161616]
-                sm:text-[34px] lg:text-[38px]
+                text-[#161616] text-balance
+                sm:text-[34px]
+                lg:text-[38px]
               "
             >
               Upcoming Events
             </h2>
 
+            {/* DESCRIPTION */}
+
             <p
               className="
-                mt-2 max-w-xl
-                text-[13px] leading-relaxed
-                text-[#777777] sm:text-sm
+                mt-3 max-w-xl
+                text-[16px] leading-[1.6]
+                text-[#666666]
+                lg:mt-2 lg:text-[14px]
+                lg:leading-relaxed
+                lg:text-[#777777]
               "
             >
               {isWorldwide
@@ -744,24 +778,27 @@ export default function UpcomingEvents() {
             {!isWorldwide && (
               <div
                 className="
-                  mt-3 inline-flex max-w-full
+                  mt-3 inline-flex
+                  min-h-11 max-w-full
                   items-center gap-2
-                  rounded-full border
-                  border-[#f0dfc6]
+                  rounded-full
+                  border border-[#f0dfc6]
                   bg-[#fff7ea]
-                  px-3 py-1.5
+                  pl-3 pr-1
                   text-[#ac6a11]
                 "
               >
                 <MapPin
-                  size={13}
+                  size={16}
+                  aria-hidden="true"
                   className="shrink-0"
                 />
 
                 <span
                   className="
-                    truncate text-[11px]
-                    font-semibold
+                    min-w-0 truncate
+                    text-[14px] font-semibold
+                    lg:text-[12px]
                   "
                   title={location}
                 >
@@ -774,11 +811,17 @@ export default function UpcomingEvents() {
                   aria-label="Clear location filter"
                   title="Clear location filter"
                   className="
-                    ml-1 rounded-full
-                    px-1.5 text-[11px]
-                    font-bold text-[#a96f1b]
+                    ml-1 inline-flex
+                    min-h-11 min-w-11 shrink-0
+                    items-center justify-center
+                    rounded-full px-3
+                    text-[13px] font-bold
+                    text-[#a96f1b]
                     transition
                     hover:bg-[#f5e5cd]
+                    focus-visible:outline-2
+                    focus-visible:outline-[#c9790b]
+                    touch-manipulation
                   "
                 >
                   Clear
@@ -787,7 +830,7 @@ export default function UpcomingEvents() {
             )}
           </motion.div>
 
-          {/* RIGHT SIDE */}
+          {/* VIEW ALL EVENTS */}
 
           <motion.div
             initial={
@@ -815,23 +858,21 @@ export default function UpcomingEvents() {
               ease: EASE,
             }}
             className="
-              flex flex-wrap
-              items-center gap-3
+              flex w-full min-w-0 items-center
+              sm:w-auto sm:shrink-0
             "
           >
             <Link
               to={eventsPageUrl}
               aria-label="View all matching events"
               className="
-                group inline-flex
-                min-h-10 items-center
-                justify-center gap-2
-                whitespace-nowrap
+                group inline-flex min-h-11 w-full
+                items-center justify-center gap-2
                 rounded-full
                 border border-[#f2e2d0]
-                bg-white px-4 py-2
-                text-[12px] font-semibold
-                text-[#b96a06]
+                bg-white px-5 py-3
+                text-[14px] font-semibold
+                text-[#a85f08]
                 shadow-[0_3px_12px_rgba(171,101,20,0.04)]
                 transition-all duration-300
                 hover:border-[#eab772]
@@ -841,28 +882,30 @@ export default function UpcomingEvents() {
                 focus-visible:outline-2
                 focus-visible:outline-offset-2
                 focus-visible:outline-[#c9790b]
-                sm:text-[13px]
+                touch-manipulation
+                sm:w-auto sm:whitespace-nowrap
+                lg:px-4 lg:py-2 lg:text-[13px]
+                motion-reduce:transition-none
               "
             >
               View All Events
 
               <ArrowRight
-                size={16}
+                size={17}
                 strokeWidth={1.9}
                 aria-hidden="true"
                 className="
-                  transition-transform
-                  duration-300
+                  shrink-0
+                  transition-transform duration-300
                   group-hover:translate-x-1
+                  motion-reduce:transform-none
                 "
               />
             </Link>
           </motion.div>
         </div>
 
-        {/* ==================================================
-            PUBLISHED EVENT RESULTS
-            ================================================== */}
+        {/* PUBLISHED EVENT RESULTS */}
 
         {eventCount > 0 ? (
           <EventCarousel
@@ -871,24 +914,22 @@ export default function UpcomingEvents() {
             reducedMotion={shouldReduceMotion}
           />
         ) : (
-          /* ==================================================
-              EMPTY LOCATION STATE
-              ================================================== */
+          /* EMPTY LOCATION STATE */
 
           <div
             className="
-              flex min-h-72.5
-              flex-col items-center
-              justify-center
-              rounded-3xl
-              border border-dashed
-              border-[#e9dccb]
+              flex min-h-72.5 w-full min-w-0
+              flex-col items-center justify-center
+              rounded-[20px]
+              border border-dashed border-[#e9dccb]
               bg-[#fffcf8]
-              px-6 py-12
-              text-center
-              sm:min-h-80
+              px-4 py-10 text-center
+              sm:min-h-80 sm:rounded-3xl
+              sm:px-6 sm:py-12
             "
           >
+            {/* EMPTY STATE ICON */}
+
             <div
               className="
                 flex h-16.25 w-16.25
@@ -901,14 +942,18 @@ export default function UpcomingEvents() {
               <CalendarSearch
                 size={30}
                 strokeWidth={1.7}
+                aria-hidden="true"
               />
             </div>
+
+            {/* EMPTY STATE HEADING */}
 
             <h3
               className="
                 mt-5 font-serif
-                text-[22px] font-bold
-                text-[#29221b]
+                text-[24px] font-bold
+                leading-tight text-[#29221b]
+                wrap-break-word
                 sm:text-[26px]
               "
             >
@@ -917,12 +962,14 @@ export default function UpcomingEvents() {
                 : `No Events in ${displayLocation}`}
             </h3>
 
+            {/* EMPTY STATE DESCRIPTION */}
+
             <p
               className="
                 mt-3 max-w-122.5
-                text-[12px] leading-[1.9]
-                text-[#80776e]
-                sm:text-[13px]
+                text-[15px] leading-[1.7]
+                text-[#716960]
+                lg:text-[13px] lg:leading-[1.9]
               "
             >
               {isWorldwide
@@ -930,10 +977,13 @@ export default function UpcomingEvents() {
                 : `There are currently no published events matching ${location}. Explore other locations or browse all available events.`}
             </p>
 
+            {/* EMPTY STATE ACTIONS */}
+
             <div
               className="
-                mt-6 flex flex-wrap
+                mt-6 flex w-full flex-col
                 items-center justify-center gap-3
+                sm:w-auto sm:flex-row sm:flex-wrap
               "
             >
               {!isWorldwide && (
@@ -941,19 +991,29 @@ export default function UpcomingEvents() {
                   type="button"
                   onClick={resetLocation}
                   className="
-                    inline-flex min-h-11.25
-                    items-center justify-center
-                    gap-2 rounded-full
+                    inline-flex min-h-12 w-full
+                    items-center justify-center gap-2
+                    rounded-full
                     bg-linear-to-r
-                    from-[#f5a018] to-[#df7905]
-                    px-6 text-[12px]
-                    font-bold text-white
+                    from-[#AC6005] to-[#C87508]
+                    px-4 py-3
+                    text-[14px] font-bold text-white
                     shadow-[0_7px_20px_rgba(201,121,11,0.16)]
                     transition-all
                     hover:brightness-95
+                    focus-visible:outline-2
+                    focus-visible:outline-offset-2
+                    focus-visible:outline-[#c9790b]
+                    touch-manipulation
+                    sm:w-auto sm:px-6
+                    lg:min-h-11.25 lg:text-[12px]
                   "
                 >
-                  <Globe2 size={17} />
+                  <Globe2
+                    size={17}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
 
                   Show Worldwide Events
                 </button>
@@ -962,28 +1022,41 @@ export default function UpcomingEvents() {
               <Link
                 to={eventsPageUrl}
                 className="
-                  inline-flex min-h-11.25
-                  items-center justify-center
-                  gap-2 rounded-full
+                  inline-flex min-h-12 w-full
+                  items-center justify-center gap-2
+                  rounded-full
                   border border-[#e7d9c5]
-                  bg-white px-6
-                  text-[12px] font-semibold
+                  bg-white px-6 py-3
+                  text-[14px] font-semibold
                   text-[#9b661d]
                   transition-all
                   hover:bg-[#fff3e3]
+                  focus-visible:outline-2
+                  focus-visible:outline-offset-2
+                  focus-visible:outline-[#c9790b]
+                  touch-manipulation
+                  sm:w-auto
+                  lg:min-h-11.25 lg:text-[12px]
                 "
               >
                 Browse Events
-                <ArrowRight size={16} />
+
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                />
               </Link>
             </div>
+
+            {/* LOCATION FILTER INFORMATION */}
 
             {!isWorldwide && (
               <p
                 className="
                   mt-5 max-w-110
-                  text-[10px] leading-relaxed
-                  text-[#a38e76]
+                  text-[13px] leading-relaxed
+                  text-[#807265]
+                  lg:text-[11px]
                 "
               >
                 Only events matching your selected

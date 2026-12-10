@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from "react";
 
 import {
@@ -19,21 +20,7 @@ import {
 } from "../../lib/customerSession";
 
 /* ==========================================================
-   VIZHATICKETS — CUSTOMER PROFILE DROPDOWN
-
-   React + Vite + TypeScript
-
-   FEATURES:
-   - Customer avatar and name
-   - Customer email
-   - My Profile navigation
-   - My Tickets navigation
-   - Active page indicator
-   - Log Out
-   - Close on outside click
-   - Close on Escape
-   - Mobile and desktop support
-   - Premium cream / gold styling
+   VIZHATICKETS — RESPONSIVE CUSTOMER MENU
    ========================================================== */
 
 interface CustomerMenuProps {
@@ -57,10 +44,6 @@ const customerLinks = [
   },
 ] as const;
 
-/* ==========================================================
-   CUSTOMER MENU COMPONENT
-   ========================================================== */
-
 export default function CustomerMenu({
   customer,
   mobile = false,
@@ -71,10 +54,6 @@ export default function CustomerMenu({
 
   const menuRef = useRef<HTMLDetailsElement>(null);
 
-  /* ========================================================
-     CUSTOMER INITIAL
-     ======================================================== */
-
   const customerName =
     customer.name?.trim() || "Customer";
 
@@ -84,9 +63,7 @@ export default function CustomerMenu({
   const initial =
     customerName.charAt(0).toUpperCase();
 
-  /* ========================================================
-     CLOSE DROPDOWN
-     ======================================================== */
+  /* CLOSE MENU */
 
   const closeMenu = () => {
     if (menuRef.current) {
@@ -94,25 +71,18 @@ export default function CustomerMenu({
     }
   };
 
-  /* ========================================================
-     HANDLE LINK NAVIGATION
-     ======================================================== */
-
   const handleMenuNavigation = () => {
     closeMenu();
     onNavigate?.();
   };
 
-  /* ========================================================
-     LOG OUT
-     ======================================================== */
+  /* LOGOUT */
 
   const handleLogout = () => {
     try {
       logoutCustomer();
 
       closeMenu();
-
       onNavigate?.();
 
       navigate("/", {
@@ -126,9 +96,7 @@ export default function CustomerMenu({
     }
   };
 
-  /* ========================================================
-     OUTSIDE CLICK AND ESCAPE
-     ======================================================== */
+  /* OUTSIDE CLICK AND ESCAPE */
 
   useEffect(() => {
     const handleOutsideClick = (
@@ -152,6 +120,9 @@ export default function CustomerMenu({
         event.key === "Escape" &&
         menuRef.current?.open
       ) {
+        event.preventDefault();
+        event.stopPropagation();
+
         menuRef.current.open = false;
 
         menuRef.current
@@ -183,19 +154,15 @@ export default function CustomerMenu({
     };
   }, []);
 
-  /* ========================================================
-     CLOSE AFTER ROUTE CHANGE
-     ======================================================== */
+  /* CLOSE AFTER NAVIGATION */
 
   useEffect(() => {
     if (menuRef.current) {
       menuRef.current.open = false;
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
-  /* ========================================================
-     ACTIVE ROUTE
-     ======================================================== */
+  /* ACTIVE ROUTE */
 
   const isActiveLink = (href: string) => {
     return (
@@ -204,55 +171,71 @@ export default function CustomerMenu({
     );
   };
 
-  /* ========================================================
-     RENDER
-     ======================================================== */
-
   return (
     <details
       ref={menuRef}
-      className={`group relative ${
-        mobile ? "w-full" : ""
-      }`}
+      className={`
+        group relative min-w-0
+        ${mobile ? "w-full" : ""}
+      `}
     >
-      {/* ================================================
-          CUSTOMER PROFILE TRIGGER
-          ================================================ */}
+      {/* CUSTOMER PROFILE TRIGGER */}
 
       <summary
         aria-label={`Customer account menu for ${customerName}`}
         className={`
-          flex cursor-pointer list-none items-center
-          gap-2 rounded-full border
-          border-[#efd9bc] bg-white
-          px-2 py-1.5 shadow-sm
+          flex min-w-0 cursor-pointer
+          list-none items-center
+          border border-[#efd9bc]
+          bg-white shadow-sm
           outline-none
+          touch-manipulation
+
           transition-all duration-300
+
           hover:border-[#e99a30]
           hover:bg-[#fff9ef]
           hover:shadow-md
+
           focus-visible:ring-2
           focus-visible:ring-[#e98912]
           focus-visible:ring-offset-2
+
           group-open:border-[#eda43e]
           group-open:bg-[#fff8ed]
+
           [&::-webkit-details-marker]:hidden
-          ${mobile ? "w-full" : ""}
+
+          ${
+            mobile
+              ? "min-h-16 w-full gap-3 rounded-2xl px-3 py-2.5"
+              : "min-h-11 gap-2 rounded-full px-2 py-1.5"
+          }
         `}
       >
         {/* AVATAR */}
 
         <span
-          className="
-            flex h-9 w-9 shrink-0
+          aria-hidden="true"
+          className={`
+            flex shrink-0
             items-center justify-center
             rounded-full
+
             bg-linear-to-br
-            from-[#ffedc8] to-[#ffda9a]
-            text-sm font-extrabold
+            from-[#ffedc8]
+            to-[#ffda9a]
+
+            font-extrabold
             text-[#a65a09]
             shadow-inner
-          "
+
+            ${
+              mobile
+                ? "h-11 w-11 text-lg"
+                : "h-9 w-9 text-sm"
+            }
+          `}
         >
           {initial}
         </span>
@@ -265,99 +248,146 @@ export default function CustomerMenu({
             ${mobile ? "flex-1" : "max-w-33.75"}
           `}
         >
-          <span className="block truncate text-xs font-bold text-[#292019]">
+          <span
+            className={`
+              block truncate font-bold
+              text-[#292019]
+              ${mobile ? "text-[15px]" : "text-xs"}
+            `}
+          >
             {customerName}
           </span>
 
-          <span className="block text-[10px] text-[#8a6c45]">
+          <span
+            className={`
+              mt-0.5 block
+              text-[#806344]
+              ${
+                mobile
+                  ? "text-[13px]"
+                  : "text-[10px]"
+              }
+            `}
+          >
             Customer Account
           </span>
         </span>
 
-        {/* DROPDOWN ARROW */}
-
         <ChevronDown
-          size={16}
+          size={mobile ? 20 : 16}
           strokeWidth={2}
           aria-hidden="true"
           className="
-            shrink-0 text-[#aa740f]
+            shrink-0
+            text-[#aa740f]
             transition-transform duration-200
             group-open:rotate-180
+            motion-reduce:transition-none
           "
         />
       </summary>
 
-      {/* ================================================
-          DROPDOWN PANEL
-          ================================================ */}
+      {/* CUSTOMER DROPDOWN PANEL */}
 
       <div
         className={`
-          z-100
+          z-100 min-w-0
           rounded-2xl
           border border-[#f0dfc7]
-          bg-white p-2
-          shadow-[0_16px_36px_rgba(57,32,8,0.18)]
+          bg-white
+
           ${
             mobile
-              ? "relative mt-2 w-full"
-              : "absolute right-0 top-[calc(100%+10px)] w-65"
+              ? "relative mt-2 w-full p-2 shadow-sm"
+              : "absolute right-0 top-[calc(100%+10px)] w-65 max-w-[calc(100vw-32px)] p-2 shadow-[0_16px_36px_rgba(57,32,8,0.18)]"
           }
         `}
       >
-        {/* ==============================================
-            CUSTOMER INFORMATION
-            ============================================== */}
+        {/* CUSTOMER INFORMATION */}
 
-        <div className="border-b border-[#f4e8db] px-3 pb-3 pt-2.5">
-          <div className="flex items-center gap-3">
-
-            {/* SMALL AVATAR */}
-
+        <div
+          className="
+            min-w-0
+            border-b border-[#f4e8db]
+            px-3 pb-3 pt-2.5
+          "
+        >
+          <div className="flex min-w-0 items-center gap-3">
             <div
-              className="
-                flex h-10 w-10 shrink-0
+              aria-hidden="true"
+              className={`
+                flex shrink-0
                 items-center justify-center
                 rounded-xl
                 bg-[#fff1dc]
-                font-extrabold text-[#b76b0d]
-              "
+                font-extrabold
+                text-[#b76b0d]
+
+                ${
+                  mobile
+                    ? "h-11 w-11 text-lg"
+                    : "h-10 w-10"
+                }
+              `}
             >
               {initial}
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold text-[#292019]">
+              <p
+                className={`
+                  font-bold text-[#292019]
+                  ${
+                    mobile
+                      ? "wrap-break-word text-[15px]"
+                      : "truncate text-[12px]"
+                  }
+                `}
+              >
                 {customerName}
               </p>
 
-              <p className="mt-0.5 text-[10px] font-medium text-[#ab741e]">
+              <p
+                className={`
+                  mt-0.5 font-medium
+                  text-[#98651b]
+                  ${
+                    mobile
+                      ? "text-[13px]"
+                      : "text-[10px]"
+                  }
+                `}
+              >
                 Customer Account
               </p>
             </div>
           </div>
 
-          {/* EMAIL */}
+          {customerEmail && (
+            <p
+              className={`
+                mt-3 min-w-0
+                wrap-anywhere
+                leading-relaxed
+                text-[#75685d]
 
-          <p
-            className="
-              mt-3 break-all
-              text-[11px] leading-normal
-              text-[#837569]
-            "
-          >
-            {customerEmail}
-          </p>
+                ${
+                  mobile
+                    ? "text-[14px]"
+                    : "text-[11px]"
+                }
+              `}
+            >
+              {customerEmail}
+            </p>
+          )}
         </div>
 
-        {/* ==============================================
-            CUSTOMER NAVIGATION LINKS
-            ============================================== */}
+        {/* CUSTOMER NAVIGATION */}
 
         <nav
           aria-label="Customer account navigation"
-          className="mt-1 space-y-0.5"
+          className="mt-1 space-y-1"
         >
           {customerLinks.map((item) => {
             const Icon = item.icon;
@@ -375,28 +405,44 @@ export default function CustomerMenu({
                   active ? "page" : undefined
                 }
                 className={`
-                  group/link flex w-full
+                  group/link flex
+                  w-full min-w-0
                   items-center gap-3
                   rounded-xl px-3 py-2.5
+
                   outline-none
-                  transition-all duration-200
+                  touch-manipulation
+                  transition-colors duration-200
+
                   focus-visible:ring-2
                   focus-visible:ring-[#ef8b16]
+
+                  ${
+                    mobile
+                      ? "min-h-15"
+                      : "min-h-11"
+                  }
+
                   ${
                     active
-                      ? "bg-[#fff1df] text-[#c46b0b]"
+                      ? "bg-[#fff1df] text-[#a85f08]"
                       : "text-[#4c4037] hover:bg-[#fff7ed] hover:text-[#d8780b]"
                   }
                 `}
               >
-                {/* ICON */}
-
                 <span
                   className={`
-                    flex h-8 w-8 shrink-0
+                    flex shrink-0
                     items-center justify-center
                     rounded-lg
                     transition-colors duration-200
+
+                    ${
+                      mobile
+                        ? "h-10 w-10"
+                        : "h-8 w-8"
+                    }
+
                     ${
                       active
                         ? "bg-[#ffe1b4] text-[#bd6d0e]"
@@ -405,18 +451,21 @@ export default function CustomerMenu({
                   `}
                 >
                   <Icon
-                    size={17}
+                    size={mobile ? 21 : 17}
                     strokeWidth={1.9}
                     aria-hidden="true"
                   />
                 </span>
 
-                {/* LINK TEXT */}
-
                 <span className="min-w-0 flex-1">
                   <span
                     className={`
-                      block text-[12px]
+                      block
+                      ${
+                        mobile
+                          ? "text-base"
+                          : "text-[12px]"
+                      }
                       ${
                         active
                           ? "font-bold"
@@ -428,23 +477,27 @@ export default function CustomerMenu({
                   </span>
 
                   <span
-                    className="
+                    className={`
                       mt-0.5 block
-                      text-[10px]
-                      text-[#988a7b]
-                    "
+                      leading-relaxed
+                      text-[#817467]
+
+                      ${
+                        mobile
+                          ? "text-[13px]"
+                          : "text-[10px]"
+                      }
+                    `}
                   >
                     {item.description}
                   </span>
                 </span>
 
-                {/* ACTIVE INDICATOR */}
-
                 {active && (
                   <span
                     aria-hidden="true"
                     className="
-                      h-1.5 w-1.5
+                      h-2 w-2 shrink-0
                       rounded-full
                       bg-[#e98c13]
                     "
@@ -455,44 +508,58 @@ export default function CustomerMenu({
           })}
         </nav>
 
-        {/* DIVIDER */}
-
         <div className="my-2 border-t border-[#f3e7dc]" />
 
-        {/* ==============================================
-            LOG OUT BUTTON
-            ============================================== */}
+        {/* LOGOUT BUTTON */}
 
         <button
           type="button"
           onClick={handleLogout}
-          className="
-            group/logout flex w-full
+          className={`
+            group/logout flex
+            w-full min-w-0
             cursor-pointer
             items-center gap-3
             rounded-xl px-3 py-2.5
-            text-left
-            text-[12px] font-bold
+
+            text-left font-bold
             text-[#b23727]
+
             outline-none
-            transition-all duration-200
+            touch-manipulation
+            transition-colors duration-200
+
             hover:bg-[#fff2f0]
             hover:text-[#962619]
+
             focus-visible:ring-2
             focus-visible:ring-[#d8584b]
-          "
+
+            ${
+              mobile
+                ? "min-h-14 text-[15px]"
+                : "min-h-11 text-[12px]"
+            }
+          `}
         >
           <span
-            className="
-              flex h-8 w-8
+            className={`
+              flex shrink-0
               items-center justify-center
               rounded-lg bg-[#fff1ef]
+
               transition-colors duration-200
               group-hover/logout:bg-[#ffe3df]
-            "
+
+              ${
+                mobile
+                  ? "h-10 w-10"
+                  : "h-8 w-8"
+              }
+            `}
           >
             <LogOut
-              size={17}
+              size={mobile ? 20 : 17}
               strokeWidth={1.9}
               aria-hidden="true"
             />

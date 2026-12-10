@@ -6,6 +6,20 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 
 import type { Event } from "@/types";
 
+/* ==========================================================
+   VIZHATICKETS — EVENT CARD
+
+   MOBILE RESPONSIVE UPGRADE
+
+   - Improved mobile typography
+   - Responsive card width
+   - Minimum 44px booking button
+   - Improved price readability
+   - Responsive narrow-screen layout
+   - Original desktop styling preserved
+   - Existing event routing preserved
+   ========================================================== */
+
 interface EventCardProps {
   event: Event;
   priority?: boolean;
@@ -20,6 +34,7 @@ export default function EventCard({
   const eventUrl = `/events/${event.slug}`;
 
   const dateParts = event.date.trim().split(/\s+/);
+
   const eventDay = dateParts[0] ?? "";
   const eventMonth = dateParts[1] ?? "";
 
@@ -30,34 +45,75 @@ export default function EventCard({
   return (
     <article
       className="
-        group relative flex h-full min-w-0 flex-col
-        overflow-hidden rounded-[20px]
-        border border-[#EEE4D9]
+        vizha-event-card
+
+        group
+        relative
+
+        flex
+        h-full
+        w-full
+        min-w-0
+        flex-col
+
+        overflow-hidden
+
+        rounded-2xl
+        border
+        border-[#EEE4D9]
+
         bg-white
+
         shadow-[0_5px_22px_rgba(82,52,18,0.055)]
+
         transition-[transform,box-shadow,border-color]
-        duration-300 ease-out
-        hover:-translate-y-1.25
-        hover:border-[#E8C9A3]
-        hover:shadow-[0_18px_42px_rgba(94,57,17,0.13)]
+        duration-300
+        ease-out
+
+        sm:rounded-[20px]
+
+        lg:hover:-translate-y-1.25
+        lg:hover:border-[#E8C9A3]
+        lg:hover:shadow-[0_18px_42px_rgba(94,57,17,0.13)]
+
         motion-reduce:transform-none
         motion-reduce:transition-none
       "
     >
-      {/* =========================================
+      {/* ====================================================
           EVENT IMAGE
-      ========================================= */}
+          ==================================================== */}
 
       <div
         className="
-          relative aspect-[1.72/1] w-full
-          shrink-0 overflow-hidden bg-[#F5F0EA]
+          relative
+
+          aspect-[1.6/1]
+          w-full
+
+          shrink-0
+
+          overflow-hidden
+
+          bg-[#F5F0EA]
+
+          sm:aspect-[1.72/1]
         "
       >
         <Link
           href={eventUrl}
           aria-label={`View details for ${event.title}`}
-          className="absolute inset-0 z-0 block"
+          className="
+            absolute
+            inset-0
+            z-0
+
+            block
+
+            focus-visible:outline-2
+            focus-visible:-outline-offset-4
+            focus-visible:outline-[#C9790B]
+          "
         >
           <Image
             src={event.image}
@@ -66,55 +122,95 @@ export default function EventCard({
             priority={priority}
             loading={priority ? undefined : loading ?? "lazy"}
             sizes="
-              (max-width: 639px) 100vw,
+              (max-width: 639px) 85vw,
               (max-width: 1023px) 50vw,
               25vw
             "
             className="
-              object-cover object-center
-              transition-transform duration-700 ease-out
-              group-hover:scale-[1.055]
+              object-cover
+              object-center
+
+              transition-transform
+              duration-700
+              ease-out
+
+              lg:group-hover:scale-[1.055]
+
               motion-reduce:transform-none
               motion-reduce:transition-none
             "
           />
 
-          {/* Subtle Image Depth */}
+          {/* SUBTLE IMAGE DEPTH */}
 
           <div
             aria-hidden="true"
             className="
-              absolute inset-0
+              pointer-events-none
+
+              absolute
+              inset-0
+
               bg-linear-to-t
-              from-black/15 via-transparent to-black/4
-              transition-opacity duration-300
+              from-black/15
+              via-transparent
+              to-black/4
+
+              transition-opacity
+              duration-300
+
               group-hover:opacity-70
             "
           />
         </Link>
 
-        {/* =========================================
+        {/* ==================================================
             DATE BADGE
-        ========================================= */}
+            ================================================== */}
 
         <div
           className="
-            pointer-events-none absolute
-            left-3 top-3 z-10
-            flex h-13.25 w-12.25
-            flex-col items-center justify-center
-            rounded-[13px]
-            border border-white/80
+            pointer-events-none
+
+            absolute
+            left-3
+            top-3
+            z-10
+
+            flex
+            h-14
+            w-13
+
+            flex-col
+            items-center
+            justify-center
+
+            rounded-xl
+            border
+            border-white/80
+
             bg-white/95
+
             shadow-[0_5px_16px_rgba(0,0,0,0.12)]
+
             backdrop-blur-md
+
+            lg:h-13.25
+            lg:w-12.25
+            lg:rounded-[13px]
           "
         >
           <span
             className="
-              text-[19px] font-extrabold
-              leading-none tracking-[-0.04em]
+              text-[21px]
+
+              font-extrabold
+              leading-none
+              tracking-[-0.04em]
+
               text-[#24201D]
+
+              lg:text-[19px]
             "
           >
             {eventDay}
@@ -122,10 +218,19 @@ export default function EventCard({
 
           <span
             className="
-              mt-1.25 text-[10px]
-              font-extrabold uppercase
-              tracking-[0.08em]
-              text-[#C9790B]
+              mt-1
+
+              text-[12px]
+              font-extrabold
+
+              uppercase
+              tracking-[0.06em]
+
+              text-[#A85F08]
+
+              lg:mt-1.25
+              lg:text-[10px]
+              lg:tracking-[0.08em]
             "
           >
             {eventMonth}
@@ -133,23 +238,40 @@ export default function EventCard({
         </div>
       </div>
 
-      {/* =========================================
+      {/* ====================================================
           EVENT CONTENT
-      ========================================= */}
+          ==================================================== */}
 
       <div
         className="
-          flex min-w-0 flex-1 flex-col
-          px-4.25 pb-4.25 pt-4
-          sm:px-4.5 sm:pb-4.5
+          flex
+          min-w-0
+          flex-1
+          flex-col
+
+          p-4
+
+          sm:px-4.5
+          sm:pb-4.5
+
+          lg:px-4.25
+          lg:pb-4.25
+          lg:pt-4
         "
       >
-        {/* Event Title */}
+        {/* EVENT TITLE */}
 
         <Link
           href={eventUrl}
           className="
-            group/title block rounded-sm
+            group/title
+
+            block
+
+            min-w-0
+
+            rounded-sm
+
             focus-visible:outline-2
             focus-visible:outline-offset-2
             focus-visible:outline-[#C9790B]
@@ -157,71 +279,167 @@ export default function EventCard({
         >
           <h3
             className="
-              line-clamp-2 min-h-10.5
-              text-[15px] font-bold
+              line-clamp-2
+
+              min-h-12.5
+
+              text-[18px]
+
+              font-bold
               leading-[1.4]
               tracking-[-0.015em]
+
               text-[#24211E]
-              transition-colors duration-200
+
+              wrap-break-word
+
+              transition-colors
+              duration-200
+
               group-hover/title:text-[#B76B09]
-              sm:text-[15.5px]
+
+              lg:min-h-10.5
+              lg:text-[15.5px]
             "
           >
             {event.title}
           </h3>
         </Link>
 
-        {/* Event Location */}
+        {/* EVENT LOCATION */}
 
         <div
           className="
-            mt-1.75 flex min-w-0 items-center
-            gap-1.5 text-[12px]
-            leading-5 text-[#827B74]
+            mt-2
+
+            flex
+            min-w-0
+            items-start
+
+            gap-2
+
+            text-[14px]
+            leading-normal
+
+            text-[#716960]
+
+            lg:mt-1.75
+            lg:items-center
+            lg:gap-1.5
+            lg:text-[12px]
+            lg:leading-5
+            lg:text-[#827B74]
           "
         >
           <MapPin
-            size={14}
+            size={16}
             strokeWidth={1.9}
-            className="shrink-0 text-[#D17A0B]"
             aria-hidden="true"
+            className="
+              mt-0.5
+              shrink-0
+
+              text-[#C9790B]
+
+              lg:mt-0
+              lg:h-3.5
+              lg:w-3.5
+            "
           />
 
-          <span className="truncate" title={event.location}>
+          <span
+            title={event.location}
+            className="
+              line-clamp-2
+
+              min-w-0
+
+              wrap-break-word
+
+              lg:line-clamp-1
+            "
+          >
             {event.location}
           </span>
         </div>
 
-        {/* Flexible Spacer */}
-
-        <div className="min-h-4.5 flex-1" />
-
-        {/* Subtle Divider */}
-
-        <div
-          aria-hidden="true"
-          className="mb-3.75 h-px w-full bg-[#F2EBE3]"
-        />
-
-        {/* =========================================
-            PRICE + BOOK NOW
-        ========================================= */}
+        {/* FLEXIBLE SPACER */}
 
         <div
           className="
-            flex items-end justify-between
-            gap-2
+            min-h-5
+            flex-1
+
+            lg:min-h-4.5
+          "
+        />
+
+        {/* DIVIDER */}
+
+        <div
+          aria-hidden="true"
+          className="
+            mb-4
+
+            h-px
+            w-full
+
+            bg-[#F2EBE3]
+
+            lg:mb-3.75
+          "
+        />
+
+        {/* ==================================================
+            PRICE + BOOKING BUTTON
+
+            Narrow mobile cards:
+            Price and button stack automatically.
+
+            Larger cards:
+            Price and button appear side by side.
+            ================================================== */}
+
+        <div
+          className="
+            flex
+            flex-wrap
+            items-end
+            justify-between
+
+            gap-x-3
+            gap-y-3
+
+            lg:flex-nowrap
+            lg:gap-2
           "
         >
-          {/* Starting Price */}
+          {/* STARTING PRICE */}
 
-          <div className="min-w-0 flex-1">
+          <div
+            className="
+              min-w-0
+              flex-[1_1_105px]
+
+              lg:flex-1
+            "
+          >
             <p
               className="
-                mb-0.75 text-[10px]
-                font-medium leading-none
-                tracking-[0.01em]
-                text-[#999087]
+                mb-1.5
+
+                text-[14px]
+
+                font-medium
+                leading-[1.4]
+
+                text-[#716960]
+
+                lg:mb-0.75
+                lg:text-[10px]
+                lg:leading-none
+                lg:tracking-[0.01em]
+                lg:text-[#999087]
               "
             >
               Starting from
@@ -229,15 +447,32 @@ export default function EventCard({
 
             <p
               className="
-                whitespace-nowrap
-                text-[16px] font-extrabold
+                text-[20px]
+
+                font-extrabold
                 leading-tight
                 tracking-tight
-                text-[#C9790B]
-                sm:text-[17px]
+
+                text-[#A85F08]
+
+                wrap-break-word
+
+                lg:whitespace-nowrap
+                lg:text-[17px]
+                lg:text-[#C9790B]
               "
             >
-              <span className="mr-0.75 text-[11px] font-bold">
+              <span
+                className="
+                  mr-1
+
+                  text-[13px]
+                  font-bold
+
+                  lg:mr-0.75
+                  lg:text-[11px]
+                "
+              >
                 {event.currency}
               </span>
 
@@ -245,45 +480,92 @@ export default function EventCard({
             </p>
           </div>
 
-          {/* Booking Button */}
+          {/* BOOK NOW BUTTON */}
 
           <Link
             href={eventUrl}
             aria-label={`Book tickets for ${event.title}`}
             className="
-              group/book inline-flex
-              min-h-9.75 shrink-0
-              items-center justify-center
-              gap-1.5 whitespace-nowrap
+              group/book
+
+              inline-flex
+
+              min-h-11
+              min-w-0
+              flex-[1_1_112px]
+
+              items-center
+              justify-center
+
+              gap-1.5
+
+              whitespace-nowrap
+
               rounded-[10px]
+
               bg-linear-to-r
-              from-[#D4810C] to-[#F18B00]
-              px-3.5 py-2.25
-              text-[11.5px] font-bold
+              from-[#AC6005]
+              to-[#C87508]
+
+              px-3.5
+              py-3
+
+              text-[14px]
+              font-bold
+
               text-white
+
               shadow-[0_4px_12px_rgba(209,122,11,0.17)]
-              transition-all duration-300
-              hover:from-[#BD6D05]
-              hover:to-[#DB7900]
+
+              transition-all
+              duration-300
+
+              hover:from-[#9D5504]
+              hover:to-[#B96A05]
+
               hover:shadow-[0_7px_18px_rgba(209,122,11,0.28)]
+
               focus-visible:outline-2
               focus-visible:outline-offset-2
               focus-visible:outline-[#C9790B]
+
               active:scale-[0.97]
+
+              touch-manipulation
+
+              lg:flex-none
+              lg:shrink-0
+              lg:from-[#D4810C]
+              lg:to-[#F18B00]
+              lg:px-3.75
+              lg:py-2.25
+              lg:text-[11.5px]
+
+              lg:hover:from-[#BD6D05]
+              lg:hover:to-[#DB7900]
+
               motion-reduce:transform-none
-              sm:px-3.75
+              motion-reduce:transition-none
             "
           >
             <span>Book Now</span>
 
             <ArrowUpRight
-              size={15}
+              size={17}
               strokeWidth={2}
               aria-hidden="true"
               className="
-                transition-transform duration-300
+                shrink-0
+
+                transition-transform
+                duration-300
+
                 group-hover/book:translate-x-0.5
                 group-hover/book:-translate-y-0.5
+
+                lg:h-3.75
+                lg:w-3.75
+
                 motion-reduce:transform-none
               "
             />

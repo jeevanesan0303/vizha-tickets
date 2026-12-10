@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -17,11 +18,28 @@ import {
 } from "lucide-react";
 
 /* ==========================================================
-   STATISTICS
+   VIZHATICKETS — STATISTICS SECTION
+
+   RESPONSIVE IMPROVEMENTS
+   ----------------------------------------------------------
+   - Mobile 2 x 2 grid
+   - Improved number typography
+   - Readable statistics labels
+   - Vertically centered mobile layout
+   - Consistent icon sizes
+   - Improved spacing and alignment
+   - No horizontal overflow
+   - Preserved desktop layout
+   - Preserved number animations
+   - Reduced motion accessibility
+   ========================================================== */
+
+/* ==========================================================
+   STATISTICS DATA
 
    These are placeholder marketing figures.
    Replace them with verified information before launch.
-========================================================== */
+   ========================================================== */
 
 const stats = [
   {
@@ -47,64 +65,104 @@ const stats = [
 ] as const;
 
 /* ==========================================================
+   ANIMATED VALUE PROPS
+   ========================================================== */
+
+interface AnimatedValueProps {
+  value: string;
+  reducedMotion: boolean;
+}
+
+/* ==========================================================
    ANIMATED NUMBER
-========================================================== */
+   ========================================================== */
 
 function AnimatedValue({
   value,
   reducedMotion,
-}: {
-  value: string;
-  reducedMotion: boolean;
-}) {
+}: AnimatedValueProps) {
   const ref = useRef<HTMLSpanElement>(null);
 
   const inView = useInView(ref, {
     once: true,
+    amount: 0.2,
   });
 
   const [display, setDisplay] = useState(value);
 
   useEffect(() => {
-    if (
-      !inView ||
-      reducedMotion ||
-      value === "24/7"
-    ) {
+    /* Respect reduced motion preferences */
+
+    if (reducedMotion || value === "24/7") {
       setDisplay(value);
       return;
     }
+
+    /* Wait until the number becomes visible */
+
+    if (!inView) {
+      return;
+    }
+
+    /* Extract the numeric value */
 
     const target = Number(
       value.replace(/[^0-9]/g, "")
     );
 
+    /* Prevent invalid number animations */
+
+    if (!Number.isFinite(target)) {
+      setDisplay(value);
+      return;
+    }
+
+    /* Preserve the original suffix */
+
     const suffix = value.endsWith("+")
       ? "+"
       : value.endsWith("%")
-      ? "%"
-      : "";
+        ? "%"
+        : "";
+
+    /* Start the counter animation */
 
     const controls = animate(0, target, {
       duration: 1.4,
       ease: "easeOut",
 
-      onUpdate: (current) =>
+      onUpdate: (current) => {
         setDisplay(
           Math.round(current).toLocaleString(
             "en-US"
           ) + suffix
-        ),
+        );
+      },
+
+      onComplete: () => {
+        setDisplay(value);
+      },
     });
 
-    return () => controls.stop();
+    /* Clean up animation on unmount */
+
+    return () => {
+      controls.stop();
+    };
   }, [inView, reducedMotion, value]);
 
   return (
-    <span ref={ref}>
+    <span
+      ref={ref}
+      className="inline-block tabular-nums"
+    >
+      {/* Accessible final value */}
+
       <span className="sr-only">
         {value}
       </span>
+
+      {/* Visual animated value */}
 
       <span aria-hidden="true">
         {display}
@@ -115,7 +173,7 @@ function AnimatedValue({
 
 /* ==========================================================
    STATISTICS SECTION
-========================================================== */
+   ========================================================== */
 
 export default function StatsSection() {
   const reducedMotion =
@@ -128,11 +186,19 @@ export default function StatsSection() {
         relative
         z-30
         mx-auto
-        w-full
-        py-1
+        min-w-0
+        py-2
+        sm:py-2
+        lg:py-1
       "
     >
+      {/* ================================================
+          STATISTICS GRID
+          ================================================ */}
+
       <motion.div
+        role="list"
+        aria-label="VizhaTickets platform statistics"
         initial={
           reducedMotion
             ? false
@@ -155,14 +221,20 @@ export default function StatsSection() {
         }}
         className="
           grid
+          w-full
+          min-w-0
           grid-cols-2
-          overflow-visible
-          rounded-2xl
+          overflow-hidden
+          rounded-[18px]
           border
-          border-[#42301b]
-          bg-[#17120c]
+          border-[#42301B]
+          bg-[#17120C]
           shadow-[0_8px_24px_rgba(32,20,9,0.13)]
+
+          sm:rounded-[20px]
+
           lg:grid-cols-4
+          lg:overflow-visible
           lg:rounded-[18px]
         "
       >
@@ -172,36 +244,48 @@ export default function StatsSection() {
           return (
             <div
               key={stat.label}
+              role="listitem"
               className={`
                 group
                 relative
                 flex
-                min-h-20.5
+                min-h-34
                 min-w-0
+                flex-col
                 items-center
                 justify-center
                 gap-2.5
-                rounded-[15px]
-                px-2.5
-                py-3
-                transition-all
+                px-2
+                py-4
+                text-center
+
+                transition-[background-color,box-shadow,transform]
                 duration-300
                 ease-out
 
-                hover:z-10
-                hover:bg-[#302217]
-                hover:shadow-[0_8px_20px_rgba(242,155,25,0.18)]
-                hover:ring-1
-                hover:ring-[#ffad26]/60
-
-                motion-safe:hover:-translate-y-1.5
-
-                sm:min-h-22.5
+                sm:min-h-36.25
                 sm:gap-3
                 sm:px-4
+                sm:py-5
 
                 lg:min-h-24
+                lg:flex-row
                 lg:gap-3.5
+                lg:rounded-[15px]
+                lg:px-4
+                lg:py-3
+                lg:text-left
+
+                lg:hover:z-10
+                lg:hover:bg-[#302217]
+                lg:hover:shadow-[0_8px_20px_rgba(242,155,25,0.18)]
+                lg:hover:ring-1
+                lg:hover:ring-[#FFAD26]/60
+
+                motion-safe:lg:hover:-translate-y-1.5
+
+                motion-reduce:transition-none
+                motion-reduce:transform-none
 
                 ${
                   index % 2 === 1
@@ -222,66 +306,100 @@ export default function StatsSection() {
                 }
               `}
             >
-              {/* STAT ICON */}
+              {/* ========================================
+                  STAT ICON
+                  ======================================== */}
 
               <div
                 className="
                   flex
-                  h-9
-                  w-9
+                  h-11
+                  w-11
                   shrink-0
                   items-center
                   justify-center
                   rounded-full
-                  bg-[#f29b19]/10
-                  transition-all
+                  bg-[#F29B19]/10
+
+                  transition-[background-color,box-shadow,transform]
                   duration-300
 
-                  group-hover:bg-[#f29b19]/25
-                  group-hover:shadow-[0_0_18px_rgba(242,155,25,0.30)]
-
-                  motion-safe:group-hover:scale-110
-
-                  sm:h-10
-                  sm:w-10
+                  sm:h-12
+                  sm:w-12
 
                   lg:h-10.5
                   lg:w-10.5
+
+                  lg:group-hover:bg-[#F29B19]/25
+                  lg:group-hover:shadow-[0_0_18px_rgba(242,155,25,0.30)]
+
+                  motion-safe:lg:group-hover:scale-110
+
+                  motion-reduce:transition-none
+                  motion-reduce:transform-none
                 "
               >
                 <Icon
-                  size={24}
-                  strokeWidth={1.8}
+                  size={25}
+                  strokeWidth={1.9}
                   aria-hidden="true"
                   className="
-                    text-[#ff9e12]
-                    sm:h-6.5
-                    sm:w-6.5
+                    shrink-0
+                    text-[#FF9E12]
+
+                    sm:h-7
+                    sm:w-7
+
+                    lg:h-6.5
+                    lg:w-6.5
                   "
                 />
               </div>
 
-              {/* STAT CONTENT */}
+              {/* ========================================
+                  STAT CONTENT
+                  ======================================== */}
 
-              <div className="min-w-0">
-                {/* ANIMATED NUMBER */}
+              <div
+                className="
+                  w-full
+                  min-w-0
+                  text-center
+
+                  lg:w-auto
+                  lg:text-left
+                "
+              >
+                {/* ======================================
+                    ANIMATED NUMBER
+                    ====================================== */}
 
                 <p
                   className="
-                    origin-left
-                    text-[19px]
+                    origin-center
+                    whitespace-nowrap
+                    text-[clamp(1.625rem,7vw,1.875rem)]
                     font-extrabold
-                    leading-tight
-                    tracking-[-0.03em]
-                    text-[#ffad26]
+                    leading-[1.15]
+                    tracking-[-0.035em]
+                    tabular-nums
+                    text-[#FFAD26]
+
                     transition-transform
                     duration-300
 
-                    motion-safe:group-hover:-translate-y-0.5
-                    motion-safe:group-hover:scale-105
+                    sm:text-[32px]
 
-                    sm:text-[24px]
+                    lg:origin-left
+                    lg:text-[24px]
+
                     xl:text-[28px]
+
+                    motion-safe:lg:group-hover:-translate-y-0.5
+                    motion-safe:lg:group-hover:scale-105
+
+                    motion-reduce:transition-none
+                    motion-reduce:transform-none
                   "
                 >
                   <AnimatedValue
@@ -290,16 +408,28 @@ export default function StatsSection() {
                   />
                 </p>
 
-                {/* STAT LABEL */}
+                {/* ======================================
+                    STAT LABEL
+                    ====================================== */}
 
                 <p
                   className="
-                    mt-0.5
-                    text-[10px]
+                    mx-auto
+                    mt-1.5
+                    max-w-40
+                    text-[13px]
                     font-medium
-                    leading-[1.4]
+                    leading-normal
                     text-white/90
-                    sm:text-[11px]
+
+                    sm:text-[14px]
+
+                    lg:mx-0
+                    lg:mt-0.5
+                    lg:max-w-none
+                    lg:text-[11px]
+                    lg:leading-[1.4]
+
                     xl:text-[12px]
                   "
                 >

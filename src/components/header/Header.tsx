@@ -3,73 +3,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  usePathname,
-  useRouter,
-} from "next/navigation";
+import { usePathname } from "next/navigation";
+
+import { useEffect, useRef, useState } from "react";
 
 import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-
-import {
-  ArrowRight,
   CalendarDays,
+  ChevronRight,
   Grid2X2,
   Headset,
   Home,
   Menu,
-  Search,
   UserRound,
   X,
 } from "lucide-react";
 
-import {
-  useCustomerSession,
-} from "../../lib/customerSession";
-
+import { useCustomerSession } from "../../lib/customerSession";
 import CustomerMenu from "./CustomerMenu";
-
-import {
-  useAuthModal,
-} from "../../contexts/AuthModalContext";
+import { useAuthModal } from "../../contexts/AuthModalContext";
 
 /* ==========================================================
    VIZHATICKETS — PREMIUM RESPONSIVE HEADER
-
-   React + Vite + React Router
-
-   Uses existing next/* compatibility aliases.
-
-   FEATURES
-   ----------------------------------------------------------
-   - Original Tamil VizhaTickets logo
-   - Desktop navigation
-   - Home / Events / Categories / About Us
-   - NEW: Contact Us
-   - Active navigation indicators
-   - Desktop / mobile search
-   - Mobile and tablet navigation
-   - Premium cream and orange design
-   - Existing customer profile dropdown
-   - Hover animations
-   - Sign In opens global login modal
-   - Sign Up opens global registration modal
-   - No navigation to separate auth pages
-   - Homepage remains visible behind auth popup
-   - Signed-in customers see their profile
-   - Responsive desktop navigation spacing
-   ========================================================== */
-
-/* ==========================================================
-   NAVIGATION ITEMS
-
-   Shared between desktop and mobile navigation.
-   Adding Contact Us here enables it in both menus.
-   ========================================================== */
+========================================================== */
 
 const navigation = [
   {
@@ -100,129 +55,96 @@ const navigation = [
 ] as const;
 
 /* ==========================================================
+   SHARED BUTTON STYLES
+========================================================== */
+
+const MOBILE_CONTROL_CLASS = `
+  inline-flex h-11 w-11 min-h-11 min-w-11
+  shrink-0 cursor-pointer
+  items-center justify-center
+  border outline-none
+  touch-manipulation
+  transition-colors duration-200
+  focus-visible:ring-2
+  focus-visible:ring-[#f58200]
+  focus-visible:ring-offset-2
+`;
+
+const SIGN_IN_CLASS = `
+  group inline-flex h-11.5 min-w-0
+  cursor-pointer items-center justify-center
+  gap-1.5 whitespace-nowrap rounded-full
+  border border-[#f1d2af]
+  bg-white px-3
+  font-semibold text-[#262626]
+  outline-none touch-manipulation
+  transition-all duration-300
+  hover:border-[#eb8e21]
+  hover:bg-[#fff8ef]
+  hover:shadow-[0_5px_15px_rgba(232,122,0,0.09)]
+  focus-visible:ring-2
+  focus-visible:ring-[#f58200]
+  focus-visible:ring-offset-2
+  motion-reduce:transform-none
+`;
+
+/* ==========================================================
    HEADER COMPONENT
-   ========================================================== */
+========================================================== */
 
 export default function Header() {
   const pathname = usePathname();
-  const router = useRouter();
 
-  /* ========================================================
-     CUSTOMER AUTHENTICATION
-     ======================================================== */
+  const { customer, isAuthenticated } =
+    useCustomerSession();
 
-  const {
-    customer,
-    isAuthenticated,
-  } = useCustomerSession();
+  const { openLogin } = useAuthModal();
 
-  /* ========================================================
-     GLOBAL AUTH MODAL
-     ======================================================== */
+  /* HEADER STATE */
 
-  const {
-    openLogin,
-    openRegister,
-  } = useAuthModal();
-
-  /* ========================================================
-     HEADER STATE
-     ======================================================== */
-
-  const [
-    mobilePanel,
-    setMobilePanel,
-  ] = useState({
+  const [mobilePanel, setMobilePanel] = useState({
     pathname,
     open: false,
   });
 
-  const [
-    searchPanel,
-    setSearchPanel,
-  ] = useState({
-    pathname,
-    open: false,
-  });
+  const [isScrolled, setIsScrolled] =
+    useState(false);
 
-  const [
-    searchQuery,
-    setSearchQuery,
-  ] = useState("");
-
-  const mobileSearchRef =
-    useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const mobileMenuButtonRef =
     useRef<HTMLButtonElement>(null);
 
-  const searchButtonRef =
-    useRef<HTMLButtonElement>(null);
-
-  /* ========================================================
-     ROUTE-AWARE PANEL STATE
-
-     When navigation changes, menus are considered closed
-     even before their stored state changes.
-     ======================================================== */
+  /* ROUTE-AWARE MENU STATE */
 
   const mobileOpen =
     mobilePanel.pathname === pathname &&
     mobilePanel.open;
-
-  const searchOpen =
-    searchPanel.pathname === pathname &&
-    searchPanel.open;
 
   const normalizedPath =
     pathname === "/"
       ? "/"
       : pathname.replace(/\/+$/, "");
 
-  /* ========================================================
-     AUTH BUTTON VISIBILITY
-
-     Signed in:
-       Customer profile
-
-     Signed out:
-       Sign In and Sign Up
-     ======================================================== */
-
   const showAuthButtons = !isAuthenticated;
 
-  /* ========================================================
-     ACTIVE NAVIGATION
+  /* ACTIVE NAVIGATION */
 
-     Supports nested event and category routes.
-     ======================================================== */
-
-  const isActive = (
-    href: string
-  ): boolean => {
+  const isActive = (href: string): boolean => {
     if (href === "/") {
       return normalizedPath === "/";
     }
 
     return (
       normalizedPath === href ||
-      normalizedPath.startsWith(
-        `${href}/`
-      )
+      normalizedPath.startsWith(`${href}/`)
     );
   };
 
-  /* ========================================================
-     CLOSE RESPONSIVE MENUS
-     ======================================================== */
+  /* CLOSE MOBILE MENU */
 
   const closeMenus = () => {
     setMobilePanel({
-      pathname,
-      open: false,
-    });
-
-    setSearchPanel({
       pathname,
       open: false,
     });
@@ -232,101 +154,111 @@ export default function Header() {
     closeMenus();
   };
 
-  /* ========================================================
-     SIGN IN POPUP
-     ======================================================== */
+  /* SIGN IN POPUP */
 
   const handleSignIn = () => {
     closeMenus();
 
-    if (isAuthenticated) {
-      return;
+    if (!isAuthenticated) {
+      openLogin();
     }
-
-    openLogin();
   };
 
-  /* ========================================================
-     SIGN UP POPUP
-     ======================================================== */
-
-  const handleSignUp = () => {
-    closeMenus();
-
-    if (isAuthenticated) {
-      return;
-    }
-
-    openRegister();
-  };
-
-  /* ========================================================
-     MOBILE SEARCH
-     ======================================================== */
-
-  const toggleSearch = () => {
-    setSearchPanel({
-      pathname,
-      open: !searchOpen,
-    });
-
-    setMobilePanel({
-      pathname,
-      open: false,
-    });
-  };
-
-  /* ========================================================
-     MOBILE MENU
-     ======================================================== */
+  /* TOGGLE MOBILE MENU */
 
   const toggleMobileMenu = () => {
     setMobilePanel({
       pathname,
       open: !mobileOpen,
     });
-
-    setSearchPanel({
-      pathname,
-      open: false,
-    });
   };
 
   /* ========================================================
-     ESCAPE KEY
-
-     Close responsive panels when Escape is pressed.
-     Restore keyboard focus to the previous toggle.
-     ======================================================== */
+     COMPACT HEADER ON SCROLL
+  ======================================================== */
 
   useEffect(() => {
-    if (!mobileOpen && !searchOpen) {
-      return;
-    }
+    let frame = 0;
 
-    const handleKeyDown = (
-      event: KeyboardEvent
-    ) => {
-      if (event.key !== "Escape") {
-        return;
+    const updateScrollState = () => {
+      setIsScrolled((previous) => {
+        const scrollY = window.scrollY;
+
+        if (previous) {
+          return scrollY > 12;
+        }
+
+        return scrollY > 48;
+      });
+    };
+
+    const handleScroll = () => {
+      if (frame) return;
+
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        updateScrollState();
+      });
+    };
+
+    updateScrollState();
+
+    window.addEventListener(
+      "scroll",
+      handleScroll,
+      { passive: true }
+    );
+
+    return () => {
+      window.removeEventListener(
+        "scroll",
+        handleScroll
+      );
+
+      if (frame) {
+        window.cancelAnimationFrame(frame);
       }
+    };
+  }, []);
 
-      const wasSearchOpen = searchOpen;
+  /* ========================================================
+     ESCAPE KEY AND OUTSIDE CLICK
+  ======================================================== */
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const closePanel = () => {
       setMobilePanel({
         pathname,
         open: false,
       });
+    };
 
-      setSearchPanel({
-        pathname,
-        open: false,
-      });
+    const handleKeyDown = (
+      event: KeyboardEvent
+    ) => {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented
+      ) {
+        return;
+      }
 
-      if (wasSearchOpen) {
-        searchButtonRef.current?.focus();
-      } else {
-        mobileMenuButtonRef.current?.focus();
+      closePanel();
+
+      mobileMenuButtonRef.current?.focus();
+    };
+
+    const handleOutsideClick = (
+      event: PointerEvent
+    ) => {
+      if (
+        event.target instanceof Node &&
+        headerRef.current &&
+        !headerRef.current.contains(event.target)
+      ) {
+        closePanel();
       }
     };
 
@@ -335,117 +267,135 @@ export default function Header() {
       handleKeyDown
     );
 
+    document.addEventListener(
+      "pointerdown",
+      handleOutsideClick
+    );
+
     return () => {
       window.removeEventListener(
         "keydown",
         handleKeyDown
       );
-    };
-  }, [
-    mobileOpen,
-    searchOpen,
-    pathname,
-  ]);
 
-  /* ========================================================
-     AUTO-FOCUS MOBILE SEARCH
-     ======================================================== */
+      document.removeEventListener(
+        "pointerdown",
+        handleOutsideClick
+      );
+    };
+  }, [mobileOpen, pathname]);
+
+  /* CLOSE MOBILE MENU AT DESKTOP WIDTH */
 
   useEffect(() => {
-    if (searchOpen) {
-      mobileSearchRef.current?.focus();
-    }
-  }, [searchOpen]);
+    const mediaQuery =
+      window.matchMedia("(min-width: 1280px)");
 
-  /* ========================================================
-     SEARCH SUBMISSION
-     ======================================================== */
+    const handleBreakpoint = () => {
+      if (mediaQuery.matches) {
+        setMobilePanel({
+          pathname,
+          open: false,
+        });
+      }
+    };
 
-  const handleSearchSubmit = (
-    event: FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
+    mediaQuery.addEventListener(
+      "change",
+      handleBreakpoint
+    );
 
-    const query = searchQuery.trim();
-
-    closeMenus();
-
-    if (query) {
-      router.push(
-        `/events?q=${encodeURIComponent(query)}`
+    return () => {
+      mediaQuery.removeEventListener(
+        "change",
+        handleBreakpoint
       );
-    } else {
-      router.push("/events");
-    }
-  };
+    };
+  }, [pathname]);
 
   /* ========================================================
-     MAIN HEADER RENDER
-     ======================================================== */
+     MAIN HEADER
+  ======================================================== */
 
   return (
     <header
-      className="
-        sticky top-0 z-50 w-full
-        bg-white/90 px-3 py-3
-        backdrop-blur-xl
-        sm:px-5
-        lg:px-6 lg:py-3.5
-      "
+      ref={headerRef}
+      className={`
+        sticky top-0 z-50
+        w-full min-w-0 max-w-full
+        bg-white/95 backdrop-blur-xl
+        px-3
+        transition-[padding,box-shadow]
+        duration-300
+        motion-reduce:transition-none
+        sm:px-5 lg:px-6
+        xl:bg-white/90 xl:py-3.5
+
+        ${
+          isScrolled
+            ? "py-1 shadow-[0_3px_15px_rgba(50,30,10,0.05)] xl:shadow-none"
+            : "py-2"
+        }
+      `}
     >
-      <div
-        className="
-          mx-auto w-full max-w-[1900px]
-        "
-      >
-        {/* ==================================================
-            HEADER CONTAINER
-            ================================================== */}
+      <div className="mx-auto w-full min-w-0 max-w-[1900px]">
+
+        {/* HEADER CONTAINER */}
 
         <div
           className="
-            relative overflow-visible
-            rounded-[20px]
+            relative w-full min-w-0 max-w-full
+            overflow-visible
+            rounded-2xl
             border border-[#f1e8dc]
             bg-white
-            shadow-[0_8px_35px_rgba(89,56,17,0.07)]
+            shadow-[0_4px_20px_rgba(89,56,17,0.05)]
             transition-shadow duration-300
-            hover:shadow-[0_12px_40px_rgba(89,56,17,0.09)]
-            lg:rounded-[22px]
+            xl:rounded-[22px]
+            xl:shadow-[0_8px_35px_rgba(89,56,17,0.07)]
+            xl:hover:shadow-[0_12px_40px_rgba(89,56,17,0.09)]
           "
         >
-          {/* ==================================================
-              MAIN HEADER ROW
-              ================================================== */}
+
+          {/* MAIN HEADER ROW */}
 
           <div
-            className="
-              flex min-h-17.5 w-full
-              min-w-0 items-center
-              justify-between gap-3
-              px-4
-              sm:min-h-19.5 sm:px-6
-              lg:min-h-21 lg:gap-3 lg:px-5
-              xl:gap-2 xl:px-5
+            className={`
+              flex w-full min-w-0 max-w-full
+              items-center justify-between
+              gap-3 px-2.5
+              transition-[min-height]
+              duration-300
+              motion-reduce:transition-none
+              sm:gap-3 sm:px-5
+              lg:gap-3 lg:px-5
+              xl:min-h-21 xl:gap-5 xl:px-5
               2xl:min-h-22.5
-              2xl:gap-5 2xl:px-8
-            "
+              2xl:gap-8 2xl:px-8
+
+              ${
+                isScrolled
+                  ? "min-h-13 sm:min-h-15"
+                  : "min-h-14 sm:min-h-17"
+              }
+            `}
           >
-            {/* ================================================
-                ORIGINAL TAMIL LOGO
-                ================================================ */}
+
+            {/* ORIGINAL TAMIL LOGO */}
 
             <Link
               href="/"
               aria-label="Vizha Tickets - Home"
               onClick={handleNavigation}
               className="
-                group relative flex shrink-0
-                items-center rounded-lg
-                outline-none
+                group relative flex
+                min-h-11 min-w-0
+                flex-1 items-center
+                rounded-lg outline-none
                 focus-visible:ring-2
                 focus-visible:ring-[#ef8500]
-                focus-visible:ring-offset-4
+                focus-visible:ring-offset-2
+                xl:flex-none xl:shrink-0
               "
             >
               <Image
@@ -455,46 +405,49 @@ export default function Header() {
                 height={82}
                 priority
                 sizes="
-                  (max-width: 640px) 170px,
-                  (max-width: 1280px) 195px,
-                  230px
+                  (max-width: 374px) 132px,
+                  (max-width: 640px) 155px,
+                  (max-width: 1535px) 185px,
+                  220px
                 "
-                className="
-                  h-auto w-38.75
+                className={`
+                  block h-auto max-w-full
                   object-contain
-                  transition-transform
+                  transition-[width,transform]
                   duration-300 ease-out
-                  group-hover:scale-[1.025]
+                  motion-reduce:transition-none
+                  motion-reduce:transform-none
                   sm:w-46.25
                   lg:w-47.5
                   xl:w-43.75
                   2xl:w-55
-                  motion-reduce:transform-none
-                "
+                  xl:group-hover:scale-[1.025]
+
+                  ${
+                    isScrolled
+                      ? "w-32.5 min-[375px]:w-35"
+                      : "w-33 min-[375px]:w-38.75"
+                  }
+                `}
               />
             </Link>
 
-            {/* ================================================
+            {/* ==================================================
                 DESKTOP NAVIGATION
-
-                Five navigation links including Contact Us.
-                ================================================ */}
+            ================================================== */}
 
             <nav
               aria-label="Main navigation"
               className="
-                hidden min-w-0
-                flex-1 items-stretch
-                justify-center self-stretch
+                hidden min-w-0 flex-1
+                items-stretch justify-center
+                self-stretch
                 xl:flex
               "
             >
               {navigation.map((item) => {
                 const Icon = item.icon;
-
-                const active = isActive(
-                  item.href
-                );
+                const active = isActive(item.href);
 
                 return (
                   <Link
@@ -515,8 +468,10 @@ export default function Header() {
                       focus-visible:ring-2
                       focus-visible:ring-inset
                       focus-visible:ring-[#ef8500]
-                      2xl:max-w-27.5
+                      xl:max-w-30
+                      2xl:max-w-35
                       2xl:px-2
+
                       ${
                         active
                           ? "text-[#df7500]"
@@ -524,8 +479,6 @@ export default function Header() {
                       }
                     `}
                   >
-                    {/* HOVER BACKGROUND */}
-
                     <span
                       aria-hidden="true"
                       className={`
@@ -536,8 +489,8 @@ export default function Header() {
                         bg-linear-to-b
                         from-[#fff8ee]
                         to-transparent
-                        transition-opacity
-                        duration-300
+                        transition-opacity duration-300
+
                         ${
                           active
                             ? "opacity-50"
@@ -546,24 +499,17 @@ export default function Header() {
                       `}
                     />
 
-                    {/* NAVIGATION ICON */}
-
                     <Icon
                       size={20}
-                      strokeWidth={
-                        active ? 2.2 : 1.8
-                      }
+                      strokeWidth={active ? 2.2 : 1.8}
                       aria-hidden="true"
                       className="
                         relative z-10 shrink-0
-                        transition-transform
-                        duration-300
+                        transition-transform duration-300
                         group-hover:-translate-y-0.5
                         motion-reduce:transform-none
                       "
                     />
-
-                    {/* NAVIGATION LABEL */}
 
                     <span
                       className={`
@@ -572,6 +518,7 @@ export default function Header() {
                         text-[11px]
                         tracking-[0.01em]
                         2xl:text-[12px]
+
                         ${
                           active
                             ? "font-bold"
@@ -582,21 +529,18 @@ export default function Header() {
                       {item.label}
                     </span>
 
-                    {/* ACTIVE / HOVER UNDERLINE */}
-
                     <span
                       aria-hidden="true"
                       className={`
-                        absolute bottom-0
-                        left-1/2 h-0.75
-                        -translate-x-1/2
+                        absolute bottom-0 left-1/2
+                        h-0.75 -translate-x-1/2
                         rounded-t-full
                         bg-linear-to-r
                         from-[#ff9d16]
                         via-[#ef8000]
                         to-[#e66800]
-                        transition-all
-                        duration-300
+                        transition-all duration-300
+
                         ${
                           active
                             ? "w-[60%] opacity-100"
@@ -609,104 +553,24 @@ export default function Header() {
               })}
             </nav>
 
-            {/* ================================================
-                DESKTOP SEARCH
-
-                Narrower at standard desktop widths
-                to allow five navigation items.
-                ================================================ */}
-
-            <form
-              role="search"
-              onSubmit={handleSearchSubmit}
-              className="
-                hidden min-w-0 flex-1
-                xl:block xl:max-w-45
-                2xl:max-w-77.5
-              "
-            >
-              <div
-                className="
-                  group relative
-                "
-              >
-                <Search
-                  size={19}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                  className="
-                    pointer-events-none
-                    absolute left-3
-                    top-1/2 z-10
-                    -translate-y-1/2
-                    text-[#e87a00]
-                    transition-colors
-                    duration-200
-                    group-focus-within:text-[#c95b00]
-                    2xl:left-4
-                  "
-                />
-
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) =>
-                    setSearchQuery(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Search events, cities..."
-                  aria-label="Search events, artists, or cities"
-                  className="
-                    h-11.5 w-full
-                    rounded-full border
-                    border-[#f0e6db]
-                    bg-[#faf8f5]
-                    pl-10 pr-3
-                    text-[11px] font-medium
-                    text-[#282828]
-                    outline-none
-                    transition-all
-                    duration-300
-                    placeholder:font-normal
-                    placeholder:text-[#909090]
-                    hover:border-[#e7c7a1]
-                    hover:bg-white
-                    focus:border-[#ed9a37]
-                    focus:bg-white
-                    focus:shadow-[0_0_0_4px_rgba(245,130,0,0.08)]
-                    2xl:h-12
-                    2xl:pl-11
-                    2xl:pr-4
-                    2xl:text-[13px]
-                  "
-                />
-              </div>
-            </form>
-
-            {/* ================================================
-                DESKTOP AUTHENTICATION
-                ================================================ */}
+            {/* ==================================================
+                DESKTOP AUTHENTICATION — SIGN IN ONLY
+            ================================================== */}
 
             <div
               className="
                 hidden shrink-0
-                items-center gap-2
+                items-center
                 xl:flex
-                2xl:gap-3
               "
             >
-              {/* LOGGED IN CUSTOMER */}
+              {/* AUTHENTICATED CUSTOMER */}
 
               {isAuthenticated && customer && (
-                <CustomerMenu
-                  customer={customer}
-                />
+                <CustomerMenu customer={customer} />
               )}
 
-              {/* ==============================================
-                  SIGN IN POPUP BUTTON
-                  ============================================== */}
+              {/* GUEST SIGN IN BUTTON */}
 
               {showAuthButtons && (
                 <button
@@ -714,191 +578,47 @@ export default function Header() {
                   onClick={handleSignIn}
                   aria-label="Open Sign In popup"
                   aria-haspopup="dialog"
-                  className="
-                    group inline-flex
-                    h-11.5 cursor-pointer
-                    items-center justify-center
-                    gap-1.5 whitespace-nowrap
-                    rounded-full border
-                    border-[#f1d2af]
-                    bg-white px-3
-                    text-[11px] font-semibold
-                    text-[#262626]
-                    outline-none
-                    transition-all duration-300
+                  className={`
+                    ${SIGN_IN_CLASS}
+                    min-w-30
+                    gap-2 px-5
+                    text-[13px]
                     hover:-translate-y-0.5
-                    hover:border-[#eb8e21]
-                    hover:bg-[#fff8ef]
-                    hover:shadow-[0_5px_15px_rgba(232,122,0,0.09)]
-                    focus-visible:ring-2
-                    focus-visible:ring-[#f58200]
-                    focus-visible:ring-offset-2
                     2xl:h-12
-                    2xl:gap-2
-                    2xl:px-5
-                    2xl:text-[13px]
-                    motion-reduce:transform-none
-                  "
+                    2xl:min-w-35
+                    2xl:px-6
+                    2xl:text-[14px]
+                  `}
                 >
                   <UserRound
-                    size={17}
+                    size={18}
                     strokeWidth={1.9}
                     aria-hidden="true"
                     className="
+                      shrink-0
                       text-[#ed7c00]
-                      transition-transform
-                      duration-300
+                      transition-transform duration-300
                       group-hover:scale-110
                       motion-reduce:transform-none
                     "
                   />
 
-                  <span>
-                    Sign In
-                  </span>
-                </button>
-              )}
-
-              {/* ==============================================
-                  SIGN UP POPUP BUTTON
-                  ============================================== */}
-
-              {showAuthButtons && (
-                <button
-                  type="button"
-                  onClick={handleSignUp}
-                  aria-label="Open Sign Up popup"
-                  aria-haspopup="dialog"
-                  className="
-                    group relative inline-flex
-                    h-11.5 cursor-pointer
-                    items-center justify-center
-                    gap-1.5 overflow-hidden
-                    whitespace-nowrap
-                    rounded-full
-                    bg-linear-to-r
-                    from-[#ff9500]
-                    via-[#f48200]
-                    to-[#e96c00]
-                    px-3.5
-                    text-[11px] font-bold
-                    text-white
-                    shadow-[0_5px_16px_rgba(242,124,0,0.17)]
-                    outline-none
-                    transition-all duration-300
-                    hover:-translate-y-0.5
-                    hover:shadow-[0_8px_22px_rgba(242,124,0,0.25)]
-                    focus-visible:ring-2
-                    focus-visible:ring-[#f58200]
-                    focus-visible:ring-offset-2
-                    2xl:h-12
-                    2xl:gap-2
-                    2xl:px-6
-                    2xl:text-[13px]
-                    motion-reduce:transform-none
-                  "
-                >
-                  {/* BUTTON SHINE */}
-
-                  <span
-                    aria-hidden="true"
-                    className="
-                      pointer-events-none
-                      absolute inset-0
-                      -translate-x-full
-                      bg-linear-to-r
-                      from-transparent
-                      via-white/25
-                      to-transparent
-                      transition-transform
-                      duration-700
-                      group-hover:translate-x-full
-                      motion-reduce:transform-none
-                    "
-                  />
-
-                  <span
-                    className="
-                      relative z-10
-                    "
-                  >
-                    Sign Up
-                  </span>
-
-                  <ArrowRight
-                    size={17}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                    className="
-                      relative z-10
-                      transition-transform
-                      duration-300
-                      group-hover:translate-x-1
-                      motion-reduce:transform-none
-                    "
-                  />
+                  <span>Sign In</span>
                 </button>
               )}
             </div>
 
-            {/* ================================================
-                MOBILE / TABLET CONTROLS
-                ================================================ */}
+            {/* ==================================================
+                MOBILE AND TABLET HAMBURGER MENU
+            ================================================== */}
 
             <div
               className="
-                flex shrink-0
-                items-center gap-2
+                ml-auto flex shrink-0
+                items-center
                 xl:hidden
               "
             >
-              {/* MOBILE SEARCH BUTTON */}
-
-              <button
-                ref={searchButtonRef}
-                type="button"
-                aria-label={
-                  searchOpen
-                    ? "Close search"
-                    : "Open search"
-                }
-                aria-expanded={searchOpen}
-                aria-controls="vizha-responsive-search"
-                onClick={toggleSearch}
-                className={`
-                  inline-flex
-                  h-10.5 w-10.5
-                  cursor-pointer
-                  items-center justify-center
-                  rounded-full border
-                  outline-none
-                  transition-all duration-300
-                  focus-visible:ring-2
-                  focus-visible:ring-[#f58200]
-                  ${
-                    searchOpen
-                      ? "border-[#f5d7b2] bg-[#fff0df] text-[#dc7300]"
-                      : "border-transparent bg-[#faf8f5] text-[#393939] hover:border-[#f4dfc6] hover:bg-[#fff3e6] hover:text-[#e67a00]"
-                  }
-                `}
-              >
-                {searchOpen ? (
-                  <X
-                    size={21}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Search
-                    size={21}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-
-              {/* MOBILE MENU BUTTON */}
-
               <button
                 ref={mobileMenuButtonRef}
                 type="button"
@@ -911,19 +631,13 @@ export default function Header() {
                 aria-controls="vizha-mobile-navigation"
                 onClick={toggleMobileMenu}
                 className={`
-                  inline-flex
-                  h-10.5 w-10.5
-                  cursor-pointer
-                  items-center justify-center
-                  rounded-xl border
-                  outline-none
-                  transition-all duration-300
-                  focus-visible:ring-2
-                  focus-visible:ring-[#f58200]
+                  ${MOBILE_CONTROL_CLASS}
+                  rounded-xl
+
                   ${
                     mobileOpen
-                      ? "border-[#f4d4ae] bg-[#fff0df] text-[#df7300]"
-                      : "border-[#f0e5d9] bg-white text-[#242424] hover:border-[#edaa5f] hover:bg-[#fff8ef]"
+                      ? "border-[#f4d4ae] bg-[#fff0df] text-[#b96808]"
+                      : "border-[#f0e5d9] bg-white text-[#242424] hover:bg-[#fff8ef]"
                   }
                 `}
               >
@@ -945,362 +659,204 @@ export default function Header() {
           </div>
 
           {/* ==================================================
-              MOBILE SEARCH PANEL
-              ================================================== */}
-
-          <div
-            id="vizha-responsive-search"
-            aria-hidden={!searchOpen}
-            className={`
-              grid
-              transition-[grid-template-rows]
-              duration-300 ease-in-out
-              xl:hidden
-              ${
-                searchOpen
-                  ? "grid-rows-[1fr]"
-                  : "grid-rows-[0fr]"
-              }
-            `}
-          >
-            <div
-              className="
-                min-h-0 overflow-hidden
-              "
-            >
-              {searchOpen && (
-                <div
-                  className="
-                    border-t
-                    border-[#f3e9de]
-                    bg-[#fffdfa]
-                    px-4 py-4
-                    sm:px-6
-                  "
-                >
-                  <form
-                    role="search"
-                    onSubmit={handleSearchSubmit}
-                    className="
-                      relative flex
-                      items-center rounded-full
-                      border border-[#eee2d5]
-                      bg-white p-1.5
-                      shadow-[0_3px_15px_rgba(50,30,10,0.04)]
-                      focus-within:border-[#ed9a37]
-                      focus-within:ring-4
-                      focus-within:ring-[#f58200]/10
-                    "
-                  >
-                    <Search
-                      size={20}
-                      aria-hidden="true"
-                      className="
-                        ml-3 shrink-0
-                        text-[#e87a00]
-                      "
-                    />
-
-                    <input
-                      ref={mobileSearchRef}
-                      type="search"
-                      value={searchQuery}
-                      onChange={(event) =>
-                        setSearchQuery(
-                          event.target.value
-                        )
-                      }
-                      aria-label="Search events, artists, or cities"
-                      placeholder="Search events, artists, cities..."
-                      className="
-                        h-10 min-w-0 flex-1
-                        bg-transparent px-3
-                        text-[13px] text-[#292929]
-                        outline-none
-                        placeholder:text-[#999]
-                      "
-                    />
-
-                    <button
-                      type="submit"
-                      className="
-                        inline-flex h-10
-                        shrink-0 cursor-pointer
-                        items-center justify-center
-                        rounded-full
-                        bg-linear-to-r
-                        from-[#fa9200]
-                        to-[#e87500]
-                        px-4 text-xs
-                        font-bold text-white
-                        transition-all duration-300
-                        hover:brightness-95
-                        focus-visible:outline-2
-                        focus-visible:outline-offset-2
-                        focus-visible:outline-[#e87500]
-                        sm:px-6
-                      "
-                    >
-                      Search
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ==================================================
-              MOBILE / TABLET NAVIGATION
-
-              Contact Us is included automatically.
-              ================================================== */}
+              MOBILE NAVIGATION PANEL
+          ================================================== */}
 
           <div
             id="vizha-mobile-navigation"
-            aria-hidden={!mobileOpen}
+            hidden={!mobileOpen}
             className={`
-              grid
-              transition-[grid-template-rows]
-              duration-300 ease-in-out
+              w-full min-w-0 max-w-full
+              ${mobileOpen ? "block" : "hidden"}
               xl:hidden
-              ${
-                mobileOpen
-                  ? "grid-rows-[1fr]"
-                  : "grid-rows-[0fr]"
-              }
             `}
           >
-            <div
-              className="
-                min-h-0 overflow-hidden
-              "
-            >
-              {mobileOpen && (
-                <div
+            {mobileOpen && (
+              <div
+                className="
+                  min-w-0 max-w-full
+                  max-h-[calc(100dvh-90px-env(safe-area-inset-bottom,0px))]
+                  overflow-x-hidden overflow-y-auto
+                  overscroll-contain
+                  rounded-b-2xl
+                  border-t border-[#f1e8dd]
+                  bg-linear-to-b
+                  from-white to-[#fffdf9]
+                  px-3 pb-4 pt-3
+                  sm:px-6 sm:pb-5
+                  vizha-visible-scrollbar
+                "
+              >
+
+                {/* MOBILE NAVIGATION HEADING */}
+
+                <p
                   className="
-                    border-t
-                    border-[#f1e8dd]
-                    bg-linear-to-b
-                    from-white to-[#fffdf9]
-                    px-4 pb-5 pt-4
-                    sm:px-6
+                    mb-2 px-2
+                    text-[12px]
+                    font-semibold uppercase
+                    tracking-[0.12em]
+                    text-[#8a7967]
                   "
                 >
-                  {/* MOBILE NAVIGATION LINKS */}
+                  Navigation
+                </p>
 
-                  <nav
-                    aria-label="Mobile navigation"
-                    className="
-                      grid grid-cols-2
-                      gap-2
-                      sm:grid-cols-3
-                    "
-                  >
-                    {navigation.map((item) => {
-                      const Icon = item.icon;
+                {/* MOBILE NAVIGATION LINKS */}
 
-                      const active = isActive(
-                        item.href
-                      );
+                <nav
+                  aria-label="Mobile navigation"
+                  className="
+                    grid min-w-0
+                    grid-cols-1 gap-1.5
+                    sm:grid-cols-2
+                  "
+                >
+                  {navigation.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
 
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={handleNavigation}
-                          aria-current={
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={handleNavigation}
+                        aria-current={
+                          active ? "page" : undefined
+                        }
+                        className={`
+                          group flex min-h-13 min-w-0
+                          items-center gap-3
+                          rounded-xl border
+                          px-3 py-2.5
+                          text-base outline-none
+                          touch-manipulation
+                          transition-colors duration-200
+                          focus-visible:ring-2
+                          focus-visible:ring-[#f58200]
+
+                          ${
                             active
-                              ? "page"
-                              : undefined
+                              ? "border-[#f6dfc1] bg-[#fff1df] font-bold text-[#a85f08]"
+                              : "border-transparent bg-[#faf8f5] font-medium text-[#333333] hover:border-[#f2dfc6] hover:bg-[#fff5e9]"
                           }
+                        `}
+                      >
+                        <span
                           className={`
-                            group flex
-                            min-h-13.5
-                            items-center gap-3
-                            rounded-xl border
-                            px-3 py-3
-                            text-[13px]
-                            outline-none
-                            transition-all duration-300
-                            focus-visible:ring-2
-                            focus-visible:ring-[#f58200]
+                            flex h-9 w-9 shrink-0
+                            items-center justify-center
+                            rounded-lg
+
                             ${
                               active
-                                ? "border-[#f6dfc1] bg-[#fff1df] font-bold text-[#df7600]"
-                                : "border-transparent bg-[#faf8f5] font-medium text-[#333] hover:border-[#f2dfc6] hover:bg-[#fff5e9] hover:text-[#e27700]"
+                                ? "bg-[#ffe2b9] text-[#b66b08]"
+                                : "bg-white text-[#766858]"
                             }
                           `}
                         >
                           <Icon
-                            size={19}
+                            size={20}
                             strokeWidth={
                               active ? 2.2 : 1.8
                             }
                             aria-hidden="true"
-                            className="
-                              shrink-0
-                              transition-transform
-                              duration-300
-                              group-hover:scale-110
-                              motion-reduce:transform-none
-                            "
                           />
-
-                          <span>
-                            {item.label}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </nav>
-
-                  {/* ==========================================
-                      MOBILE CUSTOMER PROFILE
-                      ========================================== */}
-
-                  {isAuthenticated && customer && (
-                    <div
-                      className="
-                        mt-5 border-t
-                        border-[#f0e7dc]
-                        pt-4
-                      "
-                    >
-                      <CustomerMenu
-                        customer={customer}
-                        mobile
-                        onNavigate={
-                          handleNavigation
-                        }
-                      />
-                    </div>
-                  )}
-
-                  {/* ==========================================
-                      MOBILE AUTH POPUP BUTTONS
-                      ========================================== */}
-
-                  {showAuthButtons && (
-                    <div
-                      className="
-                        mt-5 grid grid-cols-2
-                        gap-3 border-t
-                        border-[#f0e7dc]
-                        pt-5
-                      "
-                    >
-                      {/* MOBILE SIGN IN */}
-
-                      <button
-                        type="button"
-                        onClick={handleSignIn}
-                        aria-label="Open Sign In popup"
-                        aria-haspopup="dialog"
-                        className="
-                          group inline-flex
-                          h-11.5 cursor-pointer
-                          items-center justify-center
-                          gap-2 rounded-full
-                          border border-[#f1cda2]
-                          bg-white
-                          text-[13px] font-bold
-                          text-[#272727]
-                          outline-none
-                          transition-all duration-300
-                          hover:border-[#e88513]
-                          hover:bg-[#fff8ef]
-                          hover:shadow-[0_5px_15px_rgba(232,122,0,0.09)]
-                          focus-visible:ring-2
-                          focus-visible:ring-[#f58200]
-                        "
-                      >
-                        <UserRound
-                          size={18}
-                          aria-hidden="true"
-                          className="
-                            text-[#e98000]
-                          "
-                        />
-
-                        Sign In
-                      </button>
-
-                      {/* MOBILE SIGN UP */}
-
-                      <button
-                        type="button"
-                        onClick={handleSignUp}
-                        aria-label="Open Sign Up popup"
-                        aria-haspopup="dialog"
-                        className="
-                          group relative
-                          inline-flex h-11.5
-                          cursor-pointer
-                          items-center justify-center
-                          gap-2 overflow-hidden
-                          rounded-full
-                          bg-linear-to-r
-                          from-[#ff9500]
-                          to-[#e87500]
-                          text-[13px] font-bold
-                          text-white
-                          shadow-[0_5px_16px_rgba(242,124,0,0.16)]
-                          outline-none
-                          transition-all duration-300
-                          hover:-translate-y-0.5
-                          hover:shadow-[0_8px_22px_rgba(242,124,0,0.25)]
-                          focus-visible:ring-2
-                          focus-visible:ring-[#f58200]
-                          focus-visible:ring-offset-2
-                          motion-reduce:transform-none
-                        "
-                      >
-                        {/* SHINE */}
-
-                        <span
-                          aria-hidden="true"
-                          className="
-                            pointer-events-none
-                            absolute inset-0
-                            -translate-x-full
-                            bg-linear-to-r
-                            from-transparent
-                            via-white/25
-                            to-transparent
-                            transition-transform
-                            duration-700
-                            group-hover:translate-x-full
-                            motion-reduce:transform-none
-                          "
-                        />
-
-                        <span
-                          className="
-                            relative z-10
-                          "
-                        >
-                          Sign Up
                         </span>
 
-                        <ArrowRight
-                          size={17}
-                          aria-hidden="true"
-                          className="
-                            relative z-10
-                            transition-transform
-                            duration-300
-                            group-hover:translate-x-1
-                            motion-reduce:transform-none
-                          "
-                        />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+                        <span className="min-w-0 flex-1">
+                          {item.label}
+                        </span>
 
+                        <ChevronRight
+                          size={18}
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                          className={`
+                            shrink-0
+
+                            ${
+                              active
+                                ? "text-[#c9790b]"
+                                : "text-[#a99a88]"
+                            }
+                          `}
+                        />
+                      </Link>
+                    );
+                  })}
+                </nav>
+
+                {/* MOBILE CUSTOMER ACCOUNT */}
+
+                {isAuthenticated && customer && (
+                  <div
+                    className="
+                      mt-4 min-w-0
+                      border-t border-[#f0e7dc]
+                      pt-4
+                    "
+                  >
+                    <p
+                      className="
+                        mb-3 px-1
+                        text-[12px]
+                        font-semibold uppercase
+                        tracking-[0.12em]
+                        text-[#8a7967]
+                      "
+                    >
+                      Your Account
+                    </p>
+
+                    <CustomerMenu
+                      customer={customer}
+                      mobile
+                      onNavigate={handleNavigation}
+                    />
+                  </div>
+                )}
+
+                {/* ==================================================
+                    MOBILE AUTHENTICATION — SIGN IN ONLY
+                ================================================== */}
+
+                {showAuthButtons && (
+                  <div
+                    className="
+                      mt-4 w-full min-w-0
+                      border-t border-[#f0e7dc]
+                      pt-4
+                    "
+                  >
+                    <button
+                      type="button"
+                      onClick={handleSignIn}
+                      aria-label="Open Sign In popup"
+                      aria-haspopup="dialog"
+                      className={`
+                        ${SIGN_IN_CLASS}
+                        w-full min-h-12
+                        gap-2 px-4
+                        text-[15px] font-bold
+                      `}
+                    >
+                      <UserRound
+                        size={19}
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                        className="
+                          shrink-0 text-[#c9790b]
+                        "
+                      />
+
+                      <span>Sign In</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
