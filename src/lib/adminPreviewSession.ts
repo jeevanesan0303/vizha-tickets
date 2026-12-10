@@ -1,12 +1,16 @@
+import { DEMO_MODE } from "./demoMode";
 
 /* ==========================================================
-   VIZHATICKETS — DEVELOPMENT ADMIN PREVIEW SESSION
+   VIZHATICKETS — ADMIN DEMO SESSION
 
-   FRONTEND TESTING ONLY
+   FRONTEND DEMONSTRATION ONLY
 
-   No real admin credentials or permissions belong here.
-   This module must not authorize production operations.
-   ========================================================== */
+   - No session expiry
+   - Persistent browser session
+   - Supports localhost and Cloudflare demo deployments
+   - Manual logout
+   - Mock data only
+========================================================== */
 
 export const ADMIN_PREVIEW_SESSION_KEY =
   "vizha_admin_preview_session";
@@ -14,20 +18,19 @@ export const ADMIN_PREVIEW_SESSION_KEY =
 export const ADMIN_PREVIEW_EVENT =
   "vizha-admin-preview-changed";
 
-const PREVIEW_DURATION_MS = 4 * 60 * 60 * 1000;
+/* ==========================================================
+   DEMO CREDENTIALS
+========================================================== */
 
-/*
- * Fictional test account.
- * NEVER replace with a real administrator's credentials.
- *
- * import.meta.env.DEV ensures the credentials cannot
- * activate admin preview login in a production build.
- */
 const PREVIEW_EMAIL =
   "admin.preview@vizhatickets.test";
 
 const PREVIEW_PASSWORD =
   "PreviewOnly@2026";
+
+/* ==========================================================
+   SESSION TYPE
+========================================================== */
 
 export interface AdminPreviewSession {
   id: string;
@@ -37,11 +40,19 @@ export interface AdminPreviewSession {
   loginAt: string;
 }
 
+/* ==========================================================
+   READ ADMIN DEMO SESSION
+
+   No time-based session expiration.
+========================================================== */
+
 function readSession(): AdminPreviewSession | null {
-  if (!import.meta.env.DEV) return null;
+  if (!DEMO_MODE) return null;
+
+  if (typeof window === "undefined") return null;
 
   try {
-    const raw = sessionStorage.getItem(
+    const raw = localStorage.getItem(
       ADMIN_PREVIEW_SESSION_KEY
     );
 
@@ -69,47 +80,48 @@ function readSession(): AdminPreviewSession | null {
       return null;
     }
 
-    const startedAt = Date.parse(session.loginAt);
-
-    if (
-      !Number.isFinite(startedAt) ||
-      Date.now() < startedAt ||
-      Date.now() - startedAt >= PREVIEW_DURATION_MS
-    ) {
-      sessionStorage.removeItem(
-        ADMIN_PREVIEW_SESSION_KEY
-      );
-      return null;
-    }
-
     return session as unknown as AdminPreviewSession;
   } catch {
     return null;
   }
 }
 
+/* ==========================================================
+   VALIDATE ADMIN DEMO CREDENTIALS
+========================================================== */
+
 export function isAdminPreviewCredential(
   email: string,
   password: string
 ): boolean {
   return (
-    import.meta.env.DEV &&
+    DEMO_MODE &&
     email.trim().toLowerCase() === PREVIEW_EMAIL &&
     password === PREVIEW_PASSWORD
   );
 }
 
+/* ==========================================================
+   CHECK ADMIN DEMO EMAIL
+========================================================== */
+
 export function isAdminPreviewEmail(
   email: string
 ): boolean {
   return (
-    import.meta.env.DEV &&
+    DEMO_MODE &&
     email.trim().toLowerCase() === PREVIEW_EMAIL
   );
 }
 
+/* ==========================================================
+   START ADMIN DEMO SESSION
+========================================================== */
+
 export function startAdminPreviewSession(): boolean {
-  if (!import.meta.env.DEV) return false;
+  if (!DEMO_MODE) return false;
+
+  if (typeof window === "undefined") return false;
 
   const session: AdminPreviewSession = {
     id: "vizha-admin-preview-001",
@@ -120,7 +132,7 @@ export function startAdminPreviewSession(): boolean {
   };
 
   try {
-    sessionStorage.setItem(
+    localStorage.setItem(
       ADMIN_PREVIEW_SESSION_KEY,
       JSON.stringify(session)
     );
@@ -135,22 +147,42 @@ export function startAdminPreviewSession(): boolean {
   }
 }
 
+/* ==========================================================
+   GET CURRENT ADMIN DEMO SESSION
+========================================================== */
+
 export function getAdminPreviewSession():
   AdminPreviewSession | null {
   return readSession();
 }
 
+/* ==========================================================
+   CHECK ADMIN DEMO LOGIN STATUS
+========================================================== */
+
 export function isAdminPreviewLoggedIn(): boolean {
   return readSession() !== null;
 }
 
+/* ==========================================================
+   LOGOUT ADMIN DEMO SESSION
+========================================================== */
+
 export function logoutAdminPreview(): void {
+  try {
+    localStorage.removeItem(
+      ADMIN_PREVIEW_SESSION_KEY
+    );
+  } catch {
+    // Local storage may be unavailable.
+  }
+
   try {
     sessionStorage.removeItem(
       ADMIN_PREVIEW_SESSION_KEY
     );
   } catch {
-    // Storage may be unavailable.
+    // Remove any previous session storage data.
   }
 
   if (typeof window !== "undefined") {

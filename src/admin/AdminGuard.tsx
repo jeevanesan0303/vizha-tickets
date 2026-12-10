@@ -1,4 +1,3 @@
-
 import {
   type ReactNode,
 } from "react";
@@ -8,8 +7,22 @@ import {
 } from "react-router-dom";
 
 import {
+  DEMO_MODE,
+} from "../lib/demoMode";
+
+import {
   isAdminPreviewLoggedIn,
 } from "../lib/adminPreviewSession";
+
+/* ==========================================================
+   VIZHATICKETS — ADMIN DEMO ROUTE GUARD
+
+   - Localhost support
+   - Cloudflare demo support
+   - Persistent admin session
+   - No session time limit
+   - Frontend mock authentication only
+========================================================== */
 
 interface AdminGuardProps {
   children: ReactNode;
@@ -18,12 +31,13 @@ interface AdminGuardProps {
 export default function AdminGuard({
   children,
 }: AdminGuardProps) {
-  // Admin preview must never be enabled in production.
-  if (!import.meta.env.DEV) {
+
+  // Allow admin access only when demo mode is enabled.
+  if (!DEMO_MODE) {
     return <Navigate to="/" replace />;
   }
 
-  // This is a demo UI check, not real authorization.
+  // Check the persistent admin demo session.
   if (!isAdminPreviewLoggedIn()) {
     return <Navigate to="/" replace />;
   }

@@ -1,4 +1,3 @@
-
 import {
   lazy,
   Suspense,
@@ -16,7 +15,7 @@ import {
 
 /* ==========================================================
    PUBLIC WEBSITE PAGES
-   ========================================================== */
+========================================================== */
 
 import HomePage from "./pages/HomePage";
 import AboutPage from "./pages/AboutPage";
@@ -27,13 +26,13 @@ import CategoryDetailPage from "./pages/CategoryDetailPage";
 
 /* ==========================================================
    CONTACT AND ORGANIZER REQUEST
-   ========================================================== */
+========================================================== */
 
 import OrganizerRequestPage from "./pages/OrganizerRequestPage";
 
 /* ==========================================================
    CUSTOMER AUTHENTICATION PAGES
-   ========================================================== */
+========================================================== */
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -41,21 +40,27 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 /* ==========================================================
    CUSTOMER ACCOUNT PAGES
-   ========================================================== */
+========================================================== */
 
 import CustomerDashboard from "./pages/CustomerDashboard";
 import MyTicketsPage from "./pages/MyTicketsPage";
 
 /* ==========================================================
    BOOKING PAGES
-   ========================================================== */
+========================================================== */
 
 import CheckoutPage from "./pages/CheckoutPage";
 import BookingSuccessPage from "./pages/BookingSuccessPage";
 
 /* ==========================================================
+   SHARED DEMO MODE CONFIGURATION
+========================================================== */
+
+import { DEMO_MODE } from "./lib/demoMode";
+
+/* ==========================================================
    CUSTOMER SESSION
-   ========================================================== */
+========================================================== */
 
 import {
   useCustomerSession,
@@ -63,7 +68,7 @@ import {
 
 /* ==========================================================
    GLOBAL AUTHENTICATION MODAL
-   ========================================================== */
+========================================================== */
 
 import {
   AuthModalProvider,
@@ -73,27 +78,21 @@ import AuthModal from "./components/auth/AuthModal";
 
 /* ==========================================================
    GLOBAL LOCATION CONTEXT
-   ========================================================== */
+========================================================== */
 
 import {
   LocationProvider,
 } from "./contexts/LocationContext";
 
 /* ==========================================================
-   MOBILE BOTTOM NAVIGATION
-   ========================================================== */
-
-import MobileBottomNav from "./components/navigation/MobileBottomNav";
-
-/* ==========================================================
    ADMIN ROUTE GUARD
-   ========================================================== */
+========================================================== */
 
 import AdminGuard from "./admin/AdminGuard";
 
 /* ==========================================================
    LEGAL & POLICY PAGES
-   ========================================================== */
+========================================================== */
 
 const TermsPage = lazy(
   () => import("./pages/TermsPage")
@@ -104,16 +103,23 @@ const PrivacyPolicyPage = lazy(
 );
 
 /* ==========================================================
-   ADMIN DASHBOARD — DEVELOPMENT ONLY
-   ========================================================== */
+   ADMIN DASHBOARD — DEMO MODE
 
-const AdminApp = import.meta.env.DEV
+   Supports:
+   - Localhost development
+   - Explicitly enabled Cloudflare demo deployments
+
+   Mock data only.
+   Not real production authorization.
+========================================================== */
+
+const AdminApp = DEMO_MODE
   ? lazy(() => import("./admin/AdminApp"))
   : null;
 
 /* ==========================================================
    SHARED PAGE LOADING COMPONENT
-   ========================================================== */
+========================================================== */
 
 function PageLoading({
   title = "VizhaTickets",
@@ -172,7 +178,7 @@ function PageLoading({
 
 /* ==========================================================
    SCROLL TO TOP
-   ========================================================== */
+========================================================== */
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -191,8 +197,9 @@ function ScrollToTop() {
 /* ==========================================================
    CUSTOMER ROUTE GUARD
 
-   Existing frontend session protection.
-   ========================================================== */
+   Persistent demo customer sessions.
+   No time-based session expiration.
+========================================================== */
 
 interface CustomerRouteProps {
   children: ReactNode;
@@ -213,7 +220,7 @@ function CustomerRoute({
 
 /* ==========================================================
    CONTACT / ORGANIZER ENQUIRY ROUTE
-   ========================================================== */
+========================================================== */
 
 function EnquiryPageRoute() {
   const { pathname } = useLocation();
@@ -226,12 +233,14 @@ function EnquiryPageRoute() {
 }
 
 /* ==========================================================
-   ADMIN PREVIEW ROUTE
-   ========================================================== */
+   ADMIN DEMO ROUTE
+
+   AdminGuard validates the frontend demo session.
+========================================================== */
 
 function AdminPreviewRoute() {
   if (
-    !import.meta.env.DEV ||
+    !DEMO_MODE ||
     AdminApp === null
   ) {
     return <Navigate to="/" replace />;
@@ -252,44 +261,8 @@ function AdminPreviewRoute() {
 }
 
 /* ==========================================================
-   MOBILE NAVIGATION ROUTE CONFIGURATION
-
-   Bottom navigation is excluded from:
-   - Admin dashboard
-   - Checkout
-   - Booking success
-   - Standalone login
-   - Standalone registration
-   - Forgot password
-
-   Existing page functionality is not modified.
-   ========================================================== */
-
-const MOBILE_NAV_HIDDEN_ROUTES = [
-  "/admin",
-  "/checkout",
-  "/booking-success",
-  "/login",
-  "/register",
-  "/forgot-password",
-];
-
-function shouldShowMobileNavigation(
-  pathname: string
-): boolean {
-  const normalizedPath =
-    pathname.replace(/\/+$/, "") || "/";
-
-  return !MOBILE_NAV_HIDDEN_ROUTES.some(
-    (route) =>
-      normalizedPath === route ||
-      normalizedPath.startsWith(`${route}/`)
-  );
-}
-
-/* ==========================================================
    MAIN WEBSITE ROUTES
-   ========================================================== */
+========================================================== */
 
 function AppRoutes() {
   return (
@@ -498,9 +471,16 @@ function AppRoutes() {
         }
       />
 
-      {/* ADMIN DASHBOARD — DEVELOPMENT ONLY */}
+      {/* ====================================================
+          ADMIN DASHBOARD — DEMO MODE
 
-      {import.meta.env.DEV && (
+          Available on localhost and Cloudflare when
+          VITE_DEMO_MODE=true.
+
+          Requires a valid frontend admin demo session.
+          ==================================================== */}
+
+      {DEMO_MODE && (
         <Route
           path="/admin"
           element={
@@ -527,20 +507,12 @@ function AppRoutes() {
 }
 
 /* ==========================================================
-   RESPONSIVE APPLICATION CONTENT
+   APPLICATION CONTENT
 
-   Adds bottom spacing only on pages where
-   mobile navigation is enabled.
-
-   Desktop pages remain unaffected.
-   ========================================================== */
+   Mobile bottom navigation remains removed.
+========================================================== */
 
 function AppContent() {
-  const { pathname } = useLocation();
-
-  const showMobileNavigation =
-    shouldShowMobileNavigation(pathname);
-
   return (
     <>
       {/* AUTOMATIC SCROLL RESTORATION */}
@@ -549,26 +521,9 @@ function AppContent() {
 
       {/* APPLICATION ROUTES */}
 
-      {showMobileNavigation ? (
-        <div
-          className="
-            vizha-has-bottom-nav
-            w-full min-w-0
-          "
-        >
-          <AppRoutes />
-        </div>
-      ) : (
-        <AppRoutes />
-      )}
+      <AppRoutes />
 
-      {/* MOBILE BOTTOM NAVIGATION */}
-
-      {showMobileNavigation && (
-        <MobileBottomNav />
-      )}
-
-      {/* EXISTING GLOBAL AUTHENTICATION MODAL */}
+      {/* GLOBAL AUTHENTICATION MODAL */}
 
       <AuthModal />
     </>
@@ -584,10 +539,8 @@ function AppContent() {
                └── AppContent
                     ├── ScrollToTop
                     ├── AppRoutes
-                    ├── MobileBottomNav
                     └── AuthModal
-
-   ========================================================== */
+========================================================== */
 
 export default function App() {
   return (

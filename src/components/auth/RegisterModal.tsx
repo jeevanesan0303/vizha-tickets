@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { useAuthModal } from "../../contexts/AuthModalContext";
+import { DEMO_MODE } from "../../lib/demoMode";
 
 import {
   saveCustomerSession,
@@ -581,6 +582,11 @@ export default function RegisterModal() {
 
     setError("");
 
+    if (!DEMO_MODE) {
+      setError("Registration is unavailable outside demo mode.");
+      return;
+    }
+
     if (!validate()) return;
 
     setIsSubmitting(true);
@@ -635,6 +641,11 @@ export default function RegisterModal() {
     if (isSubmitting) return;
 
     setError("");
+
+    if (!DEMO_MODE) {
+      setError("Google demo registration is unavailable outside demo mode.");
+      return;
+    }
 
     if (!validatePhone()) return;
 
@@ -1414,7 +1425,7 @@ export default function RegisterModal() {
               aria-hidden="true"
             />
 
-            Demo registration only
+            {DEMO_MODE ? "Demo registration only — use fictional details" : "Registration is not available yet"}
 
           </div>
 

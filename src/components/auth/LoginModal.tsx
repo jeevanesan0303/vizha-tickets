@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { useAuthModal } from "../../contexts/AuthModalContext";
+import { DEMO_MODE } from "../../lib/demoMode";
 
 import {
   saveCustomerSession,
@@ -639,11 +640,11 @@ export default function LoginModal() {
 
     try {
       /* ====================================================
-         DEVELOPMENT ADMIN PREVIEW LOGIN
+         DEMO ADMIN PREVIEW LOGIN
          ==================================================== */
 
       if (
-        import.meta.env.DEV &&
+        DEMO_MODE &&
         isAdminPreviewEmail(normalizedEmail)
       ) {
         if (
@@ -683,11 +684,11 @@ export default function LoginModal() {
       }
 
       /* ====================================================
-         DEVELOPMENT DEMO CUSTOMER LOGIN
+         DEMO CUSTOMER LOGIN
          ==================================================== */
 
       if (
-        import.meta.env.DEV &&
+        DEMO_MODE &&
         normalizedEmail === DEMO_CUSTOMER_EMAIL &&
         password === DEMO_CUSTOMER_PASSWORD
       ) {
@@ -726,6 +727,10 @@ export default function LoginModal() {
       /* ====================================================
          REAL BACKEND ACCOUNT LOGIN
          ==================================================== */
+
+      if (DEMO_MODE) {
+        throw new Error("Incorrect demo email address or password.");
+      }
 
       const user =
         await signInWithBackend(
@@ -792,7 +797,7 @@ export default function LoginModal() {
     setIsSubmitting(true);
 
     try {
-      if (!import.meta.env.DEV) {
+      if (!DEMO_MODE) {
         throw new Error(
           "Google sign-in is not configured yet."
         );
@@ -979,7 +984,9 @@ export default function LoginModal() {
                 sm:text-[14px]
               "
             >
-              Sign in to continue to VizhaTickets
+              {DEMO_MODE
+                ? "Demo mode — use demonstration accounts only."
+                : "Sign in to continue to VizhaTickets"}
             </p>
 
             {/* GOLDEN HEADING ACCENT */}
@@ -1387,11 +1394,11 @@ export default function LoginModal() {
             type="button"
             disabled={
               isSubmitting ||
-              !import.meta.env.DEV
+              !DEMO_MODE
             }
             onClick={googleDemoLogin}
             title={
-              import.meta.env.DEV
+              DEMO_MODE
                 ? "Google demo customer sign-in"
                 : "Google sign-in is not configured yet"
             }
@@ -1435,7 +1442,7 @@ export default function LoginModal() {
 
             Continue with Google
 
-            {import.meta.env.DEV && (
+            {DEMO_MODE && (
               <span
                 className="
                   text-[10px]
@@ -1448,7 +1455,7 @@ export default function LoginModal() {
             )}
           </button>
 
-          {!import.meta.env.DEV && (
+          {!DEMO_MODE && (
             <p
               className="
                 mt-1.5

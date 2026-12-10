@@ -1,9 +1,17 @@
+import {
+  useState,
+  type FormEvent,
+} from "react";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  Link,
+  useNavigate,
+} from "react-router-dom";
+
+import {
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 
 import {
   AlertCircle,
@@ -18,42 +26,46 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import Header from "@/components/header/Header";
+import Header from "../components/header/Header";
+
+import { DEMO_MODE } from "../lib/demoMode";
 
 import {
-  notifyCustomerSessionChanged,
+  saveCustomerSession,
+  type Customer,
+  type CustomerAuthProvider,
 } from "../lib/customerSession";
+
+import {
+  logoutAdminPreview,
+} from "../lib/adminPreviewSession";
 
 /* ==========================================================
    VIZHATICKETS — PREMIUM CUSTOMER LOGIN
 
-   Project: React + Vite + TypeScript
+   React + Vite + TypeScript
 
-   Preserves:
-   - Original Tamil logo through Header
-   - Golden-wave background
-   - Microphone / headphones / ticket image
-   - Compact split-screen layout
-   - Responsive styling
+   FEATURES:
+   ----------------------------------------------------------
+   - Localhost and Cloudflare demo authentication
+   - Unlimited customer session duration
+   - Persistent localStorage authentication
+   - Google demo authentication
+   - Shared customer session management
+   - React Router navigation
+   - Original premium design preserved
+   - Responsive layout
    - Password visibility
+   - Form validation
    - Premium hover animations
 
-   Fixes:
-   - Correct sessionStorage.setItem() arguments
-   - Notify Header after successful authentication
-   - Redirect without unnecessary browser refresh
-   - Prevent duplicate form submissions
-   - Consistent demo customer session
-
-   Authentication remains frontend-only.
-   ========================================================== */
-
-const SESSION_KEY = "vizha_mock_session";
-const USER_KEY = "vizha_mock_user";
+   FRONTEND DEMONSTRATION ONLY
+   No database or backend authentication is required.
+========================================================== */
 
 /* ==========================================================
    DEMO CUSTOMER
-   ========================================================== */
+========================================================== */
 
 const DEMO_USER = {
   id: "vizha-demo-customer-001",
@@ -63,25 +75,20 @@ const DEMO_USER = {
   role: "customer",
 } as const;
 
-const GOOGLE_DEMO_USER = {
+/* ==========================================================
+   GOOGLE DEMO CUSTOMER
+========================================================== */
+
+const GOOGLE_DEMO_USER: Customer = {
   id: "vizha-google-demo-001",
   name: "Google Demo Customer",
   email: "google.demo@vizhatickets.lk",
   role: "customer",
-} as const;
-
-type DemoUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: "customer";
 };
-
-type DemoProvider = "email" | "google-demo";
 
 /* ==========================================================
    IMAGE PATHS
-   ========================================================== */
+========================================================== */
 
 const LOGIN_BACKGROUND =
   "/images/login/vizha-login-waves.png";
@@ -90,8 +97,8 @@ const LOGIN_STAGE_IMAGE =
   "/images/login/vizha-login-stage.png";
 
 /* ==========================================================
-   BENEFITS
-   ========================================================== */
+   CUSTOMER BENEFITS
+========================================================== */
 
 const BENEFITS = [
   "Discover unforgettable experiences",
@@ -100,8 +107,8 @@ const BENEFITS = [
 ];
 
 /* ==========================================================
-   VALIDATION
-   ========================================================== */
+   EMAIL VALIDATION
+========================================================== */
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -109,7 +116,7 @@ function isValidEmail(value: string): boolean {
 
 /* ==========================================================
    GOOGLE ICON
-   ========================================================== */
+========================================================== */
 
 function GoogleIcon() {
   return (
@@ -146,19 +153,23 @@ function GoogleIcon() {
 
 /* ==========================================================
    LOGIN PAGE
-   ========================================================== */
+========================================================== */
 
 export default function LoginPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
 
-  const reducedMotion = useReducedMotion() === true;
+  const reducedMotion =
+    useReducedMotion() === true;
 
   /* ========================================================
      STATE
-     ======================================================== */
+  ======================================================== */
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
 
   const [showPassword, setShowPassword] =
     useState(false);
@@ -166,61 +177,61 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] =
     useState(false);
 
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
 
   /* ========================================================
-     CREATE CUSTOMER SESSION
+     CREATE CUSTOMER DEMO SESSION
 
-     Correct order:
-     1. Prepare customer profile
-     2. Save session to sessionStorage
-     3. Notify shared authentication hook
-     4. Redirect to homepage
-     ======================================================== */
+     All session management is handled by customerSession.ts.
+
+     - No session expiry
+     - Persistent localStorage
+     - Immediate Header updates
+     - Browser restart support
+     - Manual logout
+  ======================================================== */
 
   const createMockSession = (
-    user: DemoUser,
-    provider: DemoProvider
+    user: Customer,
+    provider: CustomerAuthProvider
   ): boolean => {
-    try {
-      /* CUSTOMER PROFILE */
+    if (!DEMO_MODE) {
+      setError(
+        "Demo authentication is currently disabled."
+      );
 
-      const customer = {
+      return false;
+    }
+
+    try {
+      const customer: Customer = {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
+        role: "customer",
+        phone: user.phone ?? "",
       };
 
-      /* SESSION OBJECT */
+      /* SAVE PERSISTENT CUSTOMER SESSION */
 
-      const session = {
-        user: customer,
-        isAuthenticated: true,
-        loginAt: new Date().toISOString(),
-        provider,
-        mode: "demo",
-      };
-
-      /* SAVE SESSION */
-
-      window.sessionStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify(session)
+      const saved = saveCustomerSession(
+        customer,
+        provider
       );
 
-      /* OPTIONAL CUSTOMER PROFILE STORAGE */
+      if (!saved) {
+        throw new Error(
+          "Unable to save customer session."
+        );
+      }
 
-      window.sessionStorage.setItem(
-        USER_KEY,
-        JSON.stringify(customer)
-      );
+      /* CLEAR ANY PREVIOUS ADMIN DEMO SESSION */
 
-      /* NOTIFY HEADER AND OTHER COMPONENTS */
-
-      notifyCustomerSessionChanged();
+      logoutAdminPreview();
 
       return true;
+
     } catch (sessionError) {
       console.error(
         "VizhaTickets demo session error:",
@@ -231,26 +242,23 @@ export default function LoginPage() {
         "Unable to start your demo session. Please check your browser settings."
       );
 
-      setIsSubmitting(false);
-
       return false;
     }
   };
 
   /* ========================================================
-     REDIRECT AFTER LOGIN
-
-     Do not call router.refresh().
-     The customer session store updates the header.
-     ======================================================== */
+     REDIRECT AFTER SUCCESSFUL LOGIN
+  ======================================================== */
 
   const finishLogin = () => {
-    router.push("/");
+    navigate("/", {
+      replace: true,
+    });
   };
 
   /* ========================================================
      EMAIL AND PASSWORD LOGIN
-     ======================================================== */
+  ======================================================== */
 
   const handleSubmit = (
     event: FormEvent<HTMLFormElement>
@@ -261,6 +269,16 @@ export default function LoginPage() {
 
     setError("");
 
+    /* CHECK DEMO MODE */
+
+    if (!DEMO_MODE) {
+      setError(
+        "Demo authentication is currently disabled."
+      );
+
+      return;
+    }
+
     const normalizedEmail =
       email.trim().toLowerCase();
 
@@ -270,6 +288,7 @@ export default function LoginPage() {
       setError(
         "Please enter your email address."
       );
+
       return;
     }
 
@@ -277,6 +296,7 @@ export default function LoginPage() {
       setError(
         "Please enter a valid email address."
       );
+
       return;
     }
 
@@ -286,6 +306,7 @@ export default function LoginPage() {
       setError(
         "Please enter your password."
       );
+
       return;
     }
 
@@ -299,20 +320,33 @@ export default function LoginPage() {
       setError(
         "Incorrect email address or password."
       );
+
       return;
     }
 
     setIsSubmitting(true);
 
-    /* CREATE SESSION AND REDIRECT */
+    try {
+      const customer: Customer = {
+        id: DEMO_USER.id,
+        name: DEMO_USER.name,
+        email: DEMO_USER.email,
+        role: "customer",
+      };
 
-    if (
-      createMockSession(
-        DEMO_USER,
+      const loggedIn = createMockSession(
+        customer,
         "email"
-      )
-    ) {
-      finishLogin();
+      );
+
+      if (loggedIn) {
+        setPassword("");
+
+        finishLogin();
+      }
+
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -320,63 +354,106 @@ export default function LoginPage() {
      GOOGLE DEMO LOGIN
 
      This simulates Google authentication.
+
      It does not access a real Google account.
-     ======================================================== */
+     The resulting demo session has no time limit.
+  ======================================================== */
 
   const handleGoogleDemoLogin = () => {
     if (isSubmitting) return;
 
     setError("");
+
+    if (!DEMO_MODE) {
+      setError(
+        "Google demo authentication is currently disabled."
+      );
+
+      return;
+    }
+
     setIsSubmitting(true);
 
-    if (
-      createMockSession(
+    try {
+      const loggedIn = createMockSession(
         GOOGLE_DEMO_USER,
         "google-demo"
-      )
-    ) {
-      finishLogin();
+      );
+
+      if (loggedIn) {
+        setPassword("");
+
+        finishLogin();
+      }
+
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   /* ========================================================
-     RENDER
-     ======================================================== */
+     RENDER LOGIN PAGE
+  ======================================================== */
 
   return (
-    <div className="vizha-login-page relative flex min-h-dvh min-w-0 flex-col overflow-x-clip bg-[#fff8f2] text-[#171717]">
+    <div
+      className="
+        vizha-login-page
+        relative flex min-h-dvh min-w-0
+        flex-col overflow-x-clip
+        bg-[#fff8f2]
+        text-[#171717]
+      "
+    >
 
-      {/* ================================================
+      {/* ====================================================
           PAGE BACKGROUND
-          ================================================ */}
+      ==================================================== */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
+        className="
+          pointer-events-none
+          absolute inset-0 z-0
+        "
       >
-        <Image
+        <img
           src={LOGIN_BACKGROUND}
           alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
+          loading="eager"
+          decoding="async"
+          draggable={false}
+          className="
+            absolute inset-0
+            h-full w-full
+            object-cover object-center
+          "
         />
       </div>
 
-      {/* ================================================
+      {/* ====================================================
           ORIGINAL VIZHATICKETS HEADER
-          ================================================ */}
+      ==================================================== */}
 
       <div className="relative z-30 w-full shrink-0">
         <Header />
       </div>
 
-      {/* ================================================
+      {/* ====================================================
           LOGIN MAIN CONTENT
-          ================================================ */}
+      ==================================================== */}
 
-      <main className="vizha-login-main relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 py-2 sm:px-6 lg:px-8">
+      <main
+        className="
+          vizha-login-main
+          relative z-10 flex
+          min-h-0 min-w-0 flex-1
+          items-center justify-center
+          px-4 py-2
+          sm:px-6
+          lg:px-8
+        "
+      >
 
         {/* LOGIN CARD */}
 
@@ -398,46 +475,102 @@ export default function LoginPage() {
             duration: reducedMotion ? 0 : 0.4,
             ease: [0.22, 1, 0.36, 1],
           }}
-          className="vizha-login-card relative grid w-full max-w-255 min-w-0 overflow-hidden rounded-[26px] border border-[#f1e8df] bg-white shadow-[0_20px_50px_rgba(103,48,9,0.16)] lg:grid-cols-[52%_48%]"
+          className="
+            vizha-login-card
+            relative grid w-full max-w-255 min-w-0
+            overflow-hidden
+            rounded-[26px]
+            border border-[#f1e8df]
+            bg-white
+            shadow-[0_20px_50px_rgba(103,48,9,0.16)]
+            lg:grid-cols-[52%_48%]
+          "
         >
 
-          {/* ==============================================
+          {/* ==================================================
               LEFT CINEMATIC PANEL
-              ============================================== */}
+          ================================================== */}
 
-          <div className="group/visual relative isolate hidden min-h-0 overflow-hidden bg-[#120906] lg:flex lg:flex-col lg:justify-between">
+          <div
+            className="
+              group/visual
+              relative isolate hidden
+              min-h-0 overflow-hidden
+              bg-[#120906]
+              lg:flex lg:flex-col
+              lg:justify-between
+            "
+          >
 
             {/* STAGE IMAGE */}
 
-            <Image
+            <img
               src={LOGIN_STAGE_IMAGE}
               alt="Concert stage with microphone, headphones, and event tickets"
-              fill
-              priority
-              sizes="(min-width: 1024px) 540px, 0px"
-              className="object-cover object-[58%_center] transition-transform duration-1000 ease-out group-hover/visual:scale-[1.025] motion-reduce:transform-none"
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="
+                absolute inset-0
+                h-full w-full
+                object-cover object-[58%_center]
+                transition-transform
+                duration-1000 ease-out
+                group-hover/visual:scale-[1.025]
+                motion-reduce:transform-none
+              "
             />
 
             {/* TEXT CONTRAST OVERLAY */}
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#100805]/70 via-[#100805]/25 to-transparent"
+              className="
+                pointer-events-none
+                absolute inset-0
+                bg-linear-to-r
+                from-[#100805]/70
+                via-[#100805]/25
+                to-transparent
+              "
             />
 
             {/* PREMIUM BADGE */}
 
-            <div className="relative z-10 px-7 pt-6 xl:px-9">
-
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#f5b937] bg-[#130b08]/70 px-3.5 py-1.5 text-white shadow-[0_0_17px_rgba(245,174,36,0.18)] backdrop-blur-md transition-all duration-300 group-hover/visual:border-[#ffe084]">
-
+            <div
+              className="
+                relative z-10
+                px-7 pt-6
+                xl:px-9
+              "
+            >
+              <div
+                className="
+                  inline-flex items-center gap-2
+                  rounded-full
+                  border border-[#f5b937]
+                  bg-[#130b08]/70
+                  px-3.5 py-1.5
+                  text-white
+                  shadow-[0_0_17px_rgba(245,174,36,0.18)]
+                  backdrop-blur-md
+                  transition-all duration-300
+                  group-hover/visual:border-[#ffe084]
+                "
+              >
                 <Crown
                   size={16}
                   aria-hidden="true"
                   className="text-[#ffcc45]"
                 />
 
-                <span className="text-[10px] font-bold uppercase tracking-[0.06em]">
+                <span
+                  className="
+                    text-[10px]
+                    font-bold uppercase
+                    tracking-[0.06em]
+                  "
+                >
                   Premium Event Experiences
                 </span>
               </div>
@@ -445,17 +578,43 @@ export default function LoginPage() {
 
             {/* LEFT CONTENT */}
 
-            <div className="relative z-10 px-7 pb-7 pt-5 xl:px-9">
-
-              <h2 className="font-serif text-[clamp(2rem,2.65vw,2.85rem)] font-bold italic leading-[1.1] tracking-[-0.035em] text-white">
+            <div
+              className="
+                relative z-10
+                px-7 pb-7 pt-5
+                xl:px-9
+              "
+            >
+              <h2
+                className="
+                  font-serif
+                  text-[clamp(2rem,2.65vw,2.85rem)]
+                  font-bold italic
+                  leading-[1.1]
+                  tracking-[-0.035em]
+                  text-white
+                "
+              >
                 Every Event.
 
-                <span className="block whitespace-nowrap text-[#ffc43e]">
+                <span
+                  className="
+                    block whitespace-nowrap
+                    text-[#ffc43e]
+                  "
+                >
                   Every Moment.
                 </span>
               </h2>
 
-              <p className="mt-3 text-[13px] font-medium text-white">
+              <p
+                className="
+                  mt-3
+                  text-[13px]
+                  font-medium
+                  text-white
+                "
+              >
                 Discover • Book • Experience
               </p>
 
@@ -464,29 +623,51 @@ export default function LoginPage() {
                 {BENEFITS.map((item) => (
                   <div
                     key={item}
-                    className="flex items-center gap-2.5"
+                    className="
+                      flex items-center gap-2.5
+                    "
                   >
-
                     <CheckCircle2
                       size={17}
                       aria-hidden="true"
-                      className="shrink-0 text-[#ffd04f]"
+                      className="
+                        shrink-0
+                        text-[#ffd04f]
+                      "
                     />
 
-                    <span className="text-[11px] font-medium text-white">
+                    <span
+                      className="
+                        text-[11px]
+                        font-medium
+                        text-white
+                      "
+                    >
                       {item}
                     </span>
                   </div>
                 ))}
+
               </div>
             </div>
           </div>
 
-          {/* ==============================================
+          {/* ==================================================
               RIGHT LOGIN PANEL
-              ============================================== */}
+          ================================================== */}
 
-          <div className="vizha-login-form-panel flex min-w-0 flex-col justify-center bg-white px-6 py-5 sm:px-9 lg:px-8 lg:py-3 xl:px-10">
+          <div
+            className="
+              vizha-login-form-panel
+              flex min-w-0 flex-col
+              justify-center
+              bg-white
+              px-6 py-5
+              sm:px-9
+              lg:px-8 lg:py-3
+              xl:px-10
+            "
+          >
 
             <div className="mx-auto w-full max-w-85">
 
@@ -494,49 +675,98 @@ export default function LoginPage() {
 
               <div className="mb-3 text-center">
 
-                <div className="mb-2 flex items-center justify-center gap-3">
+                <div
+                  className="
+                    mb-2 flex
+                    items-center justify-center
+                    gap-3
+                  "
+                >
+                  <span
+                    className="
+                      h-px w-8
+                      bg-linear-to-r
+                      from-transparent
+                      to-[#f68b27]
+                    "
+                  />
 
-                  <span className="h-px w-8 bg-linear-to-r from-transparent to-[#f68b27]" />
-
-                  <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#87300a]">
+                  <span
+                    className="
+                      shrink-0
+                      text-[10px]
+                      font-extrabold uppercase
+                      tracking-[0.16em]
+                      text-[#87300a]
+                    "
+                  >
                     Member Sign In
                   </span>
 
-                  <span className="h-px w-8 bg-linear-to-l from-transparent to-[#f68b27]" />
+                  <span
+                    className="
+                      h-px w-8
+                      bg-linear-to-l
+                      from-transparent
+                      to-[#f68b27]
+                    "
+                  />
                 </div>
 
                 <h1
                   id="vizha-login-title"
-                  className="font-serif text-[clamp(2rem,2.65vw,2.55rem)] font-bold leading-[1.08] tracking-[-0.045em] text-[#16100c]"
+                  className="
+                    font-serif
+                    text-[clamp(2rem,2.65vw,2.55rem)]
+                    font-bold
+                    leading-[1.08]
+                    tracking-[-0.045em]
+                    text-[#16100c]
+                  "
                 >
                   Welcome Back
+
                   <span className="text-[#e66d09]">
                     !
                   </span>
                 </h1>
 
-                <p className="mx-auto mt-1.5 max-w-77.5 text-[11px] leading-[1.55] text-[#625b55]">
+                <p
+                  className="
+                    mx-auto mt-1.5 max-w-77.5
+                    text-[11px]
+                    leading-[1.55]
+                    text-[#625b55]
+                  "
+                >
                   Sign in to access your tickets, manage bookings,
                   and discover new experiences.
                 </p>
               </div>
 
-              {/* ========================================
+              {/* ==============================================
                   EMAIL LOGIN FORM
-                  ======================================== */}
+              ============================================== */}
 
               <form
                 onSubmit={handleSubmit}
                 noValidate
+                aria-busy={isSubmitting}
                 className="space-y-2.5"
               >
 
-                {/* EMAIL */}
+                {/* EMAIL ADDRESS */}
 
                 <div>
+
                   <label
                     htmlFor="vizha-login-email"
-                    className="mb-1 block text-[11px] font-bold text-[#221c17]"
+                    className="
+                      mb-1 block
+                      text-[11px]
+                      font-bold
+                      text-[#221c17]
+                    "
                   >
                     Email Address
                   </label>
@@ -546,7 +776,14 @@ export default function LoginPage() {
                     <Mail
                       size={17}
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#ee760d] transition-colors group-focus-within/field:text-[#b84907]"
+                      className="
+                        pointer-events-none
+                        absolute left-4 top-1/2
+                        -translate-y-1/2
+                        text-[#ee760d]
+                        transition-colors
+                        group-focus-within/field:text-[#b84907]
+                      "
                     />
 
                     <input
@@ -570,34 +807,80 @@ export default function LoginPage() {
                           ? "vizha-login-error"
                           : undefined
                       }
-                      className="h-10.25 w-full rounded-full border border-[#f0ddd0] bg-[#fdfaf7] pl-11 pr-4 text-[12px] text-[#29221c] outline-none transition-all duration-300 placeholder:text-[#898078] hover:border-[#efad74] hover:bg-white focus:border-[#e77808] focus:bg-white focus:ring-4 focus:ring-[#f9aa50]/15 disabled:opacity-60"
+                      className="
+                        h-10.25 w-full
+                        rounded-full
+                        border border-[#f0ddd0]
+                        bg-[#fdfaf7]
+                        pl-11 pr-4
+                        text-[12px]
+                        text-[#29221c]
+                        outline-none
+                        transition-all duration-300
+                        placeholder:text-[#898078]
+                        hover:border-[#efad74]
+                        hover:bg-white
+                        focus:border-[#e77808]
+                        focus:bg-white
+                        focus:ring-4
+                        focus:ring-[#f9aa50]/15
+                        disabled:opacity-60
+                      "
                     />
+
                   </div>
                 </div>
 
                 {/* PASSWORD */}
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between gap-2">
+
+                  <div
+                    className="
+                      mb-1 flex
+                      items-center justify-between
+                      gap-2
+                    "
+                  >
 
                     <label
                       htmlFor="vizha-login-password"
-                      className="text-[11px] font-bold text-[#221c17]"
+                      className="
+                        text-[11px]
+                        font-bold
+                        text-[#221c17]
+                      "
                     >
                       Password
                     </label>
 
                     <Link
-                      href="/forgot-password"
-                      className="group/forgot relative text-[10px] font-semibold text-[#d65c09] transition-colors duration-300 hover:text-[#963805] focus-visible:outline-2 focus-visible:outline-[#e8790b]"
+                      to="/forgot-password"
+                      className="
+                        group/forgot relative
+                        text-[10px]
+                        font-semibold
+                        text-[#d65c09]
+                        transition-colors duration-300
+                        hover:text-[#963805]
+                        focus-visible:outline-2
+                        focus-visible:outline-[#e8790b]
+                      "
                     >
                       Forgot password?
 
                       <span
                         aria-hidden="true"
-                        className="absolute -bottom-0.5 left-0 h-px w-0 bg-[#d65c09] transition-all duration-300 group-hover/forgot:w-full"
+                        className="
+                          absolute -bottom-0.5 left-0
+                          h-px w-0
+                          bg-[#d65c09]
+                          transition-all duration-300
+                          group-hover/forgot:w-full
+                        "
                       />
                     </Link>
+
                   </div>
 
                   <div className="group/field relative">
@@ -605,7 +888,14 @@ export default function LoginPage() {
                     <LockKeyhole
                       size={17}
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#ee760d] transition-colors group-focus-within/field:text-[#b84907]"
+                      className="
+                        pointer-events-none
+                        absolute left-4 top-1/2
+                        -translate-y-1/2
+                        text-[#ee760d]
+                        transition-colors
+                        group-focus-within/field:text-[#b84907]
+                      "
                     />
 
                     <input
@@ -631,7 +921,25 @@ export default function LoginPage() {
                           ? "vizha-login-error"
                           : undefined
                       }
-                      className="h-10.25 w-full rounded-full border border-[#f0ddd0] bg-[#fdfaf7] pl-11 pr-11 text-[12px] text-[#29221c] outline-none transition-all duration-300 placeholder:text-[#898078] hover:border-[#efad74] hover:bg-white focus:border-[#e77808] focus:bg-white focus:ring-4 focus:ring-[#f9aa50]/15 disabled:opacity-60"
+                      className="
+                        h-10.25 w-full
+                        rounded-full
+                        border border-[#f0ddd0]
+                        bg-[#fdfaf7]
+                        pl-11 pr-11
+                        text-[12px]
+                        text-[#29221c]
+                        outline-none
+                        transition-all duration-300
+                        placeholder:text-[#898078]
+                        hover:border-[#efad74]
+                        hover:bg-white
+                        focus:border-[#e77808]
+                        focus:bg-white
+                        focus:ring-4
+                        focus:ring-[#f9aa50]/15
+                        disabled:opacity-60
+                      "
                     />
 
                     {/* PASSWORD VISIBILITY */}
@@ -650,7 +958,21 @@ export default function LoginPage() {
                           : "Show password"
                       }
                       aria-pressed={showPassword}
-                      className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#973b0a] transition-all duration-300 hover:scale-110 hover:bg-[#fff0e0] hover:text-[#e6780a] focus-visible:outline-2 focus-visible:outline-[#e8790b]"
+                      className="
+                        absolute right-1.5 top-1/2
+                        flex h-8 w-8
+                        -translate-y-1/2
+                        cursor-pointer
+                        items-center justify-center
+                        rounded-full
+                        text-[#973b0a]
+                        transition-all duration-300
+                        hover:scale-110
+                        hover:bg-[#fff0e0]
+                        hover:text-[#e6780a]
+                        focus-visible:outline-2
+                        focus-visible:outline-[#e8790b]
+                      "
                     >
                       {showPassword ? (
                         <EyeOff
@@ -664,6 +986,7 @@ export default function LoginPage() {
                         />
                       )}
                     </button>
+
                   </div>
                 </div>
 
@@ -673,7 +996,16 @@ export default function LoginPage() {
                   <div
                     id="vizha-login-error"
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-[#f0c0b8] bg-[#fff5f2] px-3 py-2 text-[11px] leading-[1.4] text-[#ae3e2e]"
+                    className="
+                      flex items-start gap-2
+                      rounded-xl
+                      border border-[#f0c0b8]
+                      bg-[#fff5f2]
+                      px-3 py-2
+                      text-[11px]
+                      leading-[1.4]
+                      text-[#ae3e2e]
+                    "
                   >
                     <AlertCircle
                       size={15}
@@ -690,19 +1022,59 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="group/signin relative flex h-10.75 w-full cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-full bg-linear-to-r from-[#ffb51b] via-[#fa8907] to-[#dc5405] px-4 text-[14px] font-bold text-white shadow-[0_6px_15px_rgba(213,92,5,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(213,92,5,0.32)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e77a0b] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none"
+                  className="
+                    group/signin relative
+                    flex h-10.75 w-full
+                    cursor-pointer
+                    items-center justify-center
+                    gap-2.5
+                    overflow-hidden rounded-full
+                    bg-linear-to-r
+                    from-[#ffb51b]
+                    via-[#fa8907]
+                    to-[#dc5405]
+                    px-4
+                    text-[14px]
+                    font-bold text-white
+                    shadow-[0_6px_15px_rgba(213,92,5,0.24)]
+                    transition-all duration-300
+                    hover:-translate-y-0.5
+                    hover:shadow-[0_10px_22px_rgba(213,92,5,0.32)]
+                    active:scale-[0.98]
+                    focus-visible:outline-2
+                    focus-visible:outline-offset-2
+                    focus-visible:outline-[#e77a0b]
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+                    motion-reduce:transform-none
+                  "
                 >
 
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover/signin:translate-x-full motion-reduce:transform-none"
+                    className="
+                      pointer-events-none
+                      absolute inset-0
+                      -translate-x-full
+                      bg-linear-to-r
+                      from-transparent
+                      via-white/30
+                      to-transparent
+                      transition-transform
+                      duration-700
+                      group-hover/signin:translate-x-full
+                      motion-reduce:transform-none
+                    "
                   />
 
                   {isSubmitting ? (
                     <>
                       <LoaderCircle
                         size={17}
-                        className="relative z-10 animate-spin"
+                        className="
+                          relative z-10
+                          animate-spin
+                        "
                         aria-hidden="true"
                       />
 
@@ -718,85 +1090,214 @@ export default function LoginPage() {
 
                       <ArrowRight
                         size={18}
-                        className="relative z-10 transition-transform duration-300 group-hover/signin:translate-x-1.5"
+                        className="
+                          relative z-10
+                          transition-transform
+                          duration-300
+                          group-hover/signin:translate-x-1.5
+                        "
                         aria-hidden="true"
                       />
                     </>
                   )}
+
                 </button>
+
               </form>
 
-              {/* SOCIAL DIVIDER */}
+              {/* ==============================================
+                  SOCIAL LOGIN DIVIDER
+              ============================================== */}
 
-              <div className="my-3 flex items-center gap-3">
+              <div
+                className="
+                  my-3 flex
+                  items-center gap-3
+                "
+              >
 
-                <div className="h-px flex-1 bg-linear-to-r from-transparent to-[#e99a62]" />
+                <div
+                  className="
+                    h-px flex-1
+                    bg-linear-to-r
+                    from-transparent
+                    to-[#e99a62]
+                  "
+                />
 
-                <span className="shrink-0 text-[9px] font-bold uppercase tracking-[0.12em] text-[#68605a]">
+                <span
+                  className="
+                    shrink-0
+                    text-[9px]
+                    font-bold uppercase
+                    tracking-[0.12em]
+                    text-[#68605a]
+                  "
+                >
                   Or Continue With
                 </span>
 
-                <div className="h-px flex-1 bg-linear-to-l from-transparent to-[#e99a62]" />
+                <div
+                  className="
+                    h-px flex-1
+                    bg-linear-to-l
+                    from-transparent
+                    to-[#e99a62]
+                  "
+                />
+
               </div>
 
-              {/* GOOGLE DEMO LOGIN */}
+              {/* ==============================================
+                  GOOGLE DEMO LOGIN
+              ============================================== */}
 
               <button
                 type="button"
                 onClick={handleGoogleDemoLogin}
                 disabled={isSubmitting}
                 aria-label="Continue with Google demo account"
-                className="group/google flex h-10.5 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#e7dfd9] bg-linear-to-b from-white to-[#faf9f8] px-3 text-[12px] font-semibold text-[#242424] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#e8ad76] hover:shadow-[0_7px_17px_rgba(201,121,11,0.12)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e77a0b] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none"
+                className="
+                  group/google
+                  flex h-10.5 w-full
+                  cursor-pointer
+                  items-center justify-center
+                  gap-2.5
+                  rounded-full
+                  border border-[#e7dfd9]
+                  bg-linear-to-b
+                  from-white
+                  to-[#faf9f8]
+                  px-3
+                  text-[12px]
+                  font-semibold
+                  text-[#242424]
+                  shadow-sm
+                  transition-all duration-300
+                  hover:-translate-y-0.5
+                  hover:border-[#e8ad76]
+                  hover:shadow-[0_7px_17px_rgba(201,121,11,0.12)]
+                  active:scale-[0.98]
+                  focus-visible:outline-2
+                  focus-visible:outline-offset-2
+                  focus-visible:outline-[#e77a0b]
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                  motion-reduce:transform-none
+                "
               >
                 <GoogleIcon />
 
-                <span>Continue with Google</span>
+                <span>
+                  Continue with Google
+                </span>
 
-                <span className="rounded-full bg-[#fff0dd] px-2 py-0.5 text-[9px] font-bold text-[#a56613]">
+                <span
+                  className="
+                    rounded-full
+                    bg-[#fff0dd]
+                    px-2 py-0.5
+                    text-[9px]
+                    font-bold
+                    text-[#a56613]
+                  "
+                >
                   Demo
                 </span>
+
               </button>
 
-              {/* CREATE ACCOUNT LINK */}
+              {/* ==============================================
+                  CREATE ACCOUNT LINK
+              ============================================== */}
 
               <div className="mt-3 text-center">
 
-                <p className="text-[11px] text-[#514943]">
+                <p
+                  className="
+                    text-[11px]
+                    text-[#514943]
+                  "
+                >
                   New to VizhaTickets?{" "}
 
                   <Link
-                    href="/register"
-                    className="group/register inline-flex items-center gap-1 font-bold text-[#d75b06] transition-colors duration-300 hover:text-[#a74405] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e77a0b]"
+                    to="/register"
+                    className="
+                      group/register
+                      inline-flex items-center
+                      gap-1
+                      font-bold
+                      text-[#d75b06]
+                      transition-colors duration-300
+                      hover:text-[#a74405]
+                      focus-visible:outline-2
+                      focus-visible:outline-offset-2
+                      focus-visible:outline-[#e77a0b]
+                    "
                   >
                     Create an Account
 
                     <ArrowRight
                       size={14}
-                      className="transition-transform duration-300 group-hover/register:translate-x-1.5"
+                      className="
+                        transition-transform
+                        duration-300
+                        group-hover/register:translate-x-1.5
+                      "
                       aria-hidden="true"
                     />
+
                   </Link>
+
                 </p>
+
               </div>
 
-              {/* FOOTNOTE */}
+              {/* ==============================================
+                  FOOTNOTE
+              ============================================== */}
 
-              <div className="mt-3 flex items-center justify-center gap-2 rounded-full bg-[#fff0e1] px-3 py-2">
+              <div
+                className="
+                  mt-3 flex
+                  items-center justify-center
+                  gap-2
+                  rounded-full
+                  bg-[#fff0e1]
+                  px-3 py-2
+                "
+              >
 
                 <ShieldCheck
                   size={16}
-                  className="shrink-0 text-[#e8790b]"
+                  className="
+                    shrink-0
+                    text-[#e8790b]
+                  "
                   aria-hidden="true"
                 />
 
-                <p className="text-[10px] font-semibold text-[#3d332a]">
+                <p
+                  className="
+                    text-[10px]
+                    font-semibold
+                    text-[#3d332a]
+                  "
+                >
                   Your ticketing experience, made simple.
                 </p>
+
               </div>
+
             </div>
+
           </div>
+
         </motion.section>
+
       </main>
+
     </div>
   );
 }

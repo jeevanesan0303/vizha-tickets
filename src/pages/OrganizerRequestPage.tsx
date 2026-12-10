@@ -1,6 +1,9 @@
 
 import {
   useState,
+  useEffect,
+  useRef,
+  useId,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -12,6 +15,7 @@ import {
 
 import PhoneInput, {
   getCountries,
+  getCountryCallingCode,
   isValidPhoneNumber,
   type Country,
   type Value,
@@ -41,11 +45,14 @@ import {
   Sparkles,
   Ticket,
   UsersRound,
+  Check,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
+import { DEMO_MODE } from "../lib/demoMode";
 
 /* ==========================================================
    VIZHATICKETS — CONTACT & ORGANIZER REQUEST PAGE
@@ -176,20 +183,599 @@ interface AdminRequest {
 const COUNTRY_LABELS =
   countryLabels as Record<string, string>;
 
-interface CountryOption {
-  code: Country;
-  name: string;
+const COUNTRY_OPTIONS = getCountries()
+  .map((code) => ({ code, name: getCountryName(code) }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+/* ==========================================================
+   SEARCHABLE COUNTRY DROPDOWN
+   ========================================================== */
+
+interface SearchableCountryOption {
+  value: string;
+  label: string;
+  callingCode?: string;
 }
 
-const COUNTRY_OPTIONS: CountryOption[] =
-  getCountries()
-    .map((code) => ({
-      code,
-      name: COUNTRY_LABELS[code] ?? code,
-    }))
-    .sort((a, b) =>
-      a.name.localeCompare(b.name)
+interface SearchableCountryDropdownProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: SearchableCountryOption[];
+  disabled?: boolean;
+  phoneMode?: boolean;
+  ariaLabel?: string;
+}
+
+function getCountryFlag(code: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) {
+    return "🌐";
+  }
+
+  return String.fromCodePoint(
+    ...code
+      .split("")
+      .map((character) => 127397 + character.charCodeAt(0))
+  );
+}
+
+function SearchableCountryDropdown({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  phoneMode = false,
+  ariaLabel = "Select country",
+}: SearchableCountryDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const listId = useId();
+
+  const selected = options.find(
+    (option) => option.value === value
+  );
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const filteredOptions = options.filter((option) => {
+    const searchableText = [
+      option.label,
+      option.value,
+      option.callingCode ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return searchableText.includes(normalizedQuery);
+  });
+
+  useEffect(() => {
+    if (!open) return;
+
+    searchRef.current?.focus();
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+
+    document.addEventListener(
+      "pointerdown",
+      handleOutsideClick
     );
+
+    return () => {
+      document.removeEventListener(
+        "pointerdown",
+        handleOutsideClick
+      );
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const activeOption =
+      listRef.current?.children[activeIndex];
+
+    activeOption?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [activeIndex, open]);
+
+  function closeDropdown(restoreFocus = false) {
+    setOpen(false);
+    setQuery("");
+    setActiveIndex(0);
+
+    if (restoreFocus) {
+      triggerRef.current?.focus();
+    }
+  }
+
+  function selectCountry(country: string) {
+    onChange(country);
+    closeDropdown(true);
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={
+        phoneMode
+          ? "static shrink-0"
+          : "relative mt-2 w-full min-w-0"
+      }
+      onBlur={(event) => {
+        if (
+          !event.currentTarget.contains(
+            event.relatedTarget as Node
+          )
+        ) {
+          closeDropdown();
+        }
+      }}
+    >
+      {/* DROPDOWN TRIGGER */}
+
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        aria-label={`${ariaLabel}: ${
+          selected?.label ?? "Not selected"
+        }`}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-controls={open ? listId : undefined}
+        onClick={() => {
+          if (open) {
+            closeDropdown();
+          } else {
+            setQuery("");
+            setActiveIndex(0);
+            setOpen(true);
+          }
+        }}
+        className={
+          phoneMode
+            ? `
+              flex min-h-11 shrink-0
+              items-center gap-1.5
+              rounded-lg px-1
+              outline-none
+              focus-visible:ring-2
+              focus-visible:ring-[#c9790b]
+              disabled:opacity-50
+            `
+            : `
+              flex min-h-12 w-full min-w-0
+              items-center gap-3
+              rounded-xl border
+              border-[#e9dfd2]
+              bg-[#fffdfa] px-4
+              text-left text-[16px]
+              text-[#30251b]
+              outline-none transition-colors
+              hover:border-[#dcba8a]
+              focus-visible:border-[#c9790b]
+              focus-visible:ring-4
+              focus-visible:ring-[#c9790b]/10
+              disabled:cursor-not-allowed
+              disabled:opacity-60
+              sm:text-[13px]
+              ${
+                open
+                  ? "border-[#c9790b] bg-white"
+                  : ""
+              }
+            `
+        }
+      >
+        <span
+          aria-hidden="true"
+          className="shrink-0 text-[22px] leading-none"
+        >
+          {getCountryFlag(value)}
+        </span>
+
+        {!phoneMode && (
+          <span className="min-w-0 flex-1 truncate">
+            {selected?.label ?? "Select your country"}
+          </span>
+        )}
+
+        <ChevronDown
+          size={phoneMode ? 14 : 18}
+          className={`
+            shrink-0 text-[#aa782d]
+            transition-transform duration-200
+            ${open ? "rotate-180" : ""}
+          `}
+        />
+      </button>
+
+      {/* SEARCHABLE DROPDOWN PANEL */}
+
+      {open && (
+        <div
+          className="
+            absolute left-0 right-0 top-full
+            z-60 mt-2
+            min-w-0 max-w-full
+            overflow-hidden rounded-xl
+            border border-[#e7d6bf]
+            bg-white
+            shadow-[0_12px_35px_rgba(80,49,13,0.16)]
+          "
+        >
+          {/* SEARCH FIELD */}
+
+          <div className="border-b border-[#f0e7dc] p-3">
+            <div
+              className="
+                flex min-h-11 min-w-0
+                items-center gap-2
+                rounded-lg border
+                border-[#e9dfd2]
+                bg-[#fffaf3] px-3
+                focus-within:border-[#c9790b]
+              "
+            >
+              <Search
+                size={17}
+                className="shrink-0 text-[#b77b27]"
+              />
+
+              <input
+                ref={searchRef}
+                type="text"
+                role="combobox"
+                aria-label={
+                  phoneMode
+                    ? "Search country or calling code"
+                    : "Search country"
+                }
+                aria-autocomplete="list"
+                aria-expanded={true}
+                aria-controls={listId}
+                aria-activedescendant={
+                  filteredOptions[activeIndex]
+                    ? `${listId}-${activeIndex}`
+                    : undefined
+                }
+                autoComplete="off"
+                value={query}
+                placeholder={
+                  phoneMode
+                    ? "Country or code..."
+                    : "Search country..."
+                }
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActiveIndex(0);
+
+                  if (listRef.current) {
+                    listRef.current.scrollTop = 0;
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeDropdown(true);
+                  }
+
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+
+                    setActiveIndex((index) =>
+                      Math.min(
+                        index + 1,
+                        Math.max(
+                          0,
+                          filteredOptions.length - 1
+                        )
+                      )
+                    );
+                  }
+
+                  if (event.key === "ArrowUp") {
+                    event.preventDefault();
+
+                    setActiveIndex((index) =>
+                      Math.max(0, index - 1)
+                    );
+                  }
+
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+
+                    const option =
+                      filteredOptions[activeIndex];
+
+                    if (option) {
+                      selectCountry(option.value);
+                    }
+                  }
+                }}
+                className="
+                  w-full min-w-0 flex-1
+                  border-0 bg-transparent
+                  text-[16px] text-[#30251b]
+                  outline-none
+                  placeholder:text-[#a29484]
+                  sm:text-[14px]
+                "
+              />
+            </div>
+          </div>
+
+          {/* COUNTRY RESULTS */}
+
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={ariaLabel}
+            className="
+              vizha-visible-scrollbar
+              max-h-60
+              overflow-x-hidden
+              overflow-y-auto
+              overscroll-contain
+              p-1.5
+            "
+          >
+            {filteredOptions.map((option, index) => {
+              const isSelected = option.value === value;
+
+              return (
+                <div
+                  key={option.value}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    selectCountry(option.value);
+                  }}
+                  className={`
+                    flex min-h-11 w-full min-w-0
+                    cursor-pointer items-center
+                    gap-2.5 rounded-lg
+                    px-3 py-2 text-left
+                    transition-colors
+                    ${
+                      isSelected
+                        ? "bg-[#fff0d9] text-[#a56510]"
+                        : index === activeIndex
+                          ? "bg-[#fff8ed] text-[#30251b]"
+                          : "text-[#30251b] hover:bg-[#fff8ed]"
+                    }
+                  `}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 text-[21px]"
+                  >
+                    {getCountryFlag(option.value)}
+                  </span>
+
+                  <span
+                    className="
+                      min-w-0 flex-1
+                      wrap-break-word text-[14px]
+                      leading-relaxed
+                    "
+                  >
+                    {option.label}
+                  </span>
+
+                  {phoneMode && option.callingCode && (
+                    <span
+                      className="
+                        shrink-0 text-[13px]
+                        font-semibold text-[#a86b15]
+                      "
+                    >
+                      {option.callingCode}
+                    </span>
+                  )}
+
+                  {isSelected && (
+                    <Check
+                      size={16}
+                      className="shrink-0 text-[#c9790b]"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {filteredOptions.length === 0 && (
+            <div
+              role="status"
+              className="
+                px-4 py-7 text-center
+                text-[14px] text-[#958473]
+              "
+            >
+              No countries found.
+            </div>
+          )}
+
+          <div
+            className="
+              border-t border-[#f0e7dc]
+              bg-[#fffdfa] px-4 py-2
+              text-[12px] text-[#958473]
+            "
+          >
+            {filteredOptions.length} countries available
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==========================================================
+   COUNTRY / REGION AND EVENT COUNTRY
+   ========================================================== */
+
+function CountrySelect({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const options = COUNTRY_OPTIONS.map((country) => ({
+    value: country.code,
+    label: country.name,
+  }));
+
+  return (
+    <SearchableCountryDropdown
+      value={value}
+      onChange={onChange}
+      options={options}
+      disabled={disabled}
+      ariaLabel="Select country or region"
+    />
+  );
+}
+
+/* ==========================================================
+   SEARCHABLE PHONE COUNTRY SELECTOR
+   ========================================================== */
+
+interface PhoneCountrySelectProps {
+  value?: Country;
+  onChange: (country?: Country) => void;
+  options: {
+    value?: Country;
+    label: string;
+    divider?: boolean;
+  }[];
+  disabled?: boolean;
+  readOnly?: boolean;
+}
+
+function PhoneCountrySelect({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  readOnly = false,
+}: PhoneCountrySelectProps) {
+  const searchableOptions = options
+    .filter((option) => !option.divider)
+    .map((option) => ({
+      value: option.value ?? "",
+      label: option.value
+        ? getCountryName(option.value)
+        : "International",
+      callingCode: option.value
+        ? `+${getCountryCallingCode(option.value)}`
+        : "",
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  return (
+    <SearchableCountryDropdown
+      value={value ?? ""}
+      onChange={(country) => {
+        onChange(
+          country ? (country as Country) : undefined
+        );
+      }}
+      options={searchableOptions}
+      disabled={disabled || readOnly}
+      phoneMode
+      ariaLabel="Select phone country and calling code"
+    />
+  );
+}
+
+/* ==========================================================
+   INTERNATIONAL PHONE INPUT
+   ========================================================== */
+
+function InternationalPhoneInput({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: Value | undefined;
+  onChange: (value: Value | undefined) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <PhoneInput
+      international
+      defaultCountry="LK"
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      countrySelectComponent={PhoneCountrySelect}
+      countrySelectProps={{
+        "aria-label":
+          "Select phone country and calling code",
+      }}
+      numberInputProps={{
+        autoComplete: "tel",
+        inputMode: "tel",
+        placeholder: "77 123 4567",
+        maxLength: 30,
+        "aria-label": "International mobile number",
+        className:
+          "PhoneInputInput min-w-0 w-full flex-1 " +
+          "border-0 bg-transparent px-2 " +
+          "text-[16px] sm:text-[13px] " +
+          "text-[#30251b] outline-none " +
+          "placeholder:text-[#a29484] " +
+          "focus:ring-0 disabled:cursor-not-allowed",
+      }}
+      className="
+        vizha-international-phone
+        relative mt-2 flex min-h-12
+        w-full min-w-0 items-center
+        rounded-xl border border-[#e9dfd2]
+        bg-[#fffdfa] px-3
+        transition-colors
+        hover:border-[#dcba8a]
+        focus-within:border-[#c9790b]
+        focus-within:bg-white
+        focus-within:ring-4
+        focus-within:ring-[#c9790b]/10
+      "
+    />
+  );
+}
 
 /* ==========================================================
    COUNTRY HELPER
@@ -380,123 +966,6 @@ function FormField({
 }
 
 /* ==========================================================
-   REUSABLE COUNTRY SELECT
-
-   Used for:
-   - Organizer Country
-   - Event Country
-
-   ========================================================== */
-
-function CountrySelect({
-  value,
-  onChange,
-  disabled = false,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(event) =>
-          onChange(event.target.value)
-        }
-        disabled={disabled}
-        required
-        className={`${INPUT_CLASS} appearance-none pr-11 cursor-pointer`}
-      >
-        <option value="">
-          Select your country
-        </option>
-
-        {COUNTRY_OPTIONS.map((country) => (
-          <option
-            key={country.code}
-            value={country.code}
-          >
-            {country.name}
-          </option>
-        ))}
-      </select>
-
-      <ChevronDown
-        size={18}
-        className="
-          pointer-events-none
-          absolute right-4 top-6
-          text-[#aa782d]
-        "
-      />
-    </div>
-  );
-}
-
-/* ==========================================================
-   INTERNATIONAL PHONE INPUT
-
-   Users can:
-   - Select any supported country.
-   - Select the corresponding calling code.
-   - Enter their local mobile number.
-   - Automatically get the international number.
-
-   Example:
-   Sri Lanka: +94 77 123 4567
-   UK:        +44 77 1234 5678
-   Switzerland: +41 79 123 45 67
-
-   ========================================================== */
-
-function InternationalPhoneInput({
-  value,
-  onChange,
-  disabled = false,
-}: {
-  value: Value | undefined;
-  onChange: (value: Value | undefined) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <PhoneInput
-      international
-      defaultCountry="LK"
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      countrySelectProps={{
-        "aria-label": "Select phone country and calling code",
-      }}
-      numberInputProps={{
-        autoComplete: "tel-national",
-        placeholder: "77 123 4567",
-        maxLength: 30,
-        className:
-          "PhoneInputInput min-w-0 flex-1 " +
-          "border-0 bg-transparent px-2 " +
-          "text-[13px] text-[#30251b] " +
-          "outline-none placeholder:text-[#a29484] " +
-          "focus:ring-0 disabled:cursor-not-allowed",
-      }}
-      className="
-        vizha-international-phone
-        mt-2 flex h-12 w-full items-center
-        rounded-xl border border-[#e9dfd2]
-        bg-[#fffdfa] px-3
-        transition-all duration-300
-        hover:border-[#dcba8a]
-        focus-within:border-[#c9790b]
-        focus-within:bg-white
-        focus-within:ring-4
-        focus-within:ring-[#c9790b]/10
-      "
-    />
-  );
-}
-
-/* ==========================================================
    SECTION TITLE
    ========================================================== */
 
@@ -645,14 +1114,14 @@ function readAdminRequests(): AdminRequest[] {
 /* ==========================================================
    SAVE REQUEST
 
-   Development mode only.
+   Frontend demo mode only.
 
    ========================================================== */
 
 function saveRequestToAdminPreview(
   request: AdminRequest
 ): void {
-  if (!import.meta.env.DEV) {
+  if (!DEMO_MODE) {
     throw new Error(
       "Online enquiry submission is not available yet."
     );
@@ -1062,8 +1531,8 @@ export default function OrganizerRequestPage() {
       return;
     }
 
-    // Production submission requires a backend.
-    if (!import.meta.env.DEV) {
+    // Outside demo mode, submission requires a backend.
+    if (!DEMO_MODE) {
       setError(
         "Online enquiry submission is not available yet. " +
         "Please contact the VizhaTickets team through " +
@@ -1176,8 +1645,8 @@ export default function OrganizerRequestPage() {
               "
             >
               Your request has been saved in this
-              browser's local development inbox.
-              You can review it in the
+              browser's local demo inbox.
+              On this same browser and website, you can review it in the
               VizhaTickets Admin Dashboard under
               the Requests section.
             </p>
@@ -2162,8 +2631,8 @@ export default function OrganizerRequestPage() {
                       text-[#94816d]
                     "
                   >
-                    {import.meta.env.DEV
-                      ? "Frontend preview: submissions are stored locally in this browser for admin testing."
+                    {DEMO_MODE
+                      ? "Demo only: use sample information. Requests stay in this browser and are not sent to the team."
                       : "Live enquiry submission will be enabled when our submission service is connected."}
                   </p>
                 </section>

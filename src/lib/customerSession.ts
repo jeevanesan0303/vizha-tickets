@@ -1,54 +1,29 @@
-
-import {
-  useSyncExternalStore,
-} from "react";
+import { useSyncExternalStore } from "react";
+import { DEMO_MODE } from "./demoMode";
 
 /* ==========================================================
    VIZHATICKETS — CUSTOMER SESSION MANAGEMENT
 
-   React + Vite + TypeScript
+   FRONTEND DEMONSTRATION ONLY
 
-   UPDATED:
-   ----------------------------------------------------------
-   - Preserves existing customer authentication API
-   - Compatible with LoginModal and RegisterModal
-   - Compatible with CustomerMenu and Header
-   - React 19 useSyncExternalStore compatible
-   - Immediate customer login/logout updates
-   - Session restoration after page refresh
-   - Demo customer session expiration
-   - Stronger session validation
-   - Customer profile editing preserved
-   - International telephone number validation
-   - Admin roles rejected from demo customer sessions
-   - Ready for future server-side authentication
-   - No administrator permissions stored here
+   - No session expiration
+   - Persistent localStorage sessions
+   - Customer and Google demo login
+   - Automatic session restoration
+   - Immediate login/logout updates
+   - Customer profile editing
+   - International telephone validation
+   - Future backend integration preserved
 
    SECURITY:
-   ----------------------------------------------------------
-   This file manages DEMO customer sessions only.
-
-   sessionStorage is controlled by the browser user.
-
-   Never use this file alone to authorize:
-   - Admin dashboard access
-   - Event publishing
-   - Ticket issuance
-   - Payment processing
-   - Refunds
-   - Organizer settlements
-
-   The backend must verify real authenticated users.
-
-   ========================================================== */
+   Browser storage is not secure authentication.
+   Never use demo sessions to authorize real payments,
+   ticket issuance or administrative operations.
+========================================================== */
 
 /* ==========================================================
    STORAGE KEYS
-
-   KEEP THESE NAMES UNCHANGED.
-
-   Existing LoginModal and RegisterModal use them.
-   ========================================================== */
+========================================================== */
 
 export const CUSTOMER_SESSION_KEY =
   "vizha_mock_session";
@@ -60,20 +35,8 @@ export const CUSTOMER_SESSION_EVENT =
   "vizha-customer-session-changed";
 
 /* ==========================================================
-   DEMO SESSION CONFIGURATION
-
-   Maximum demo session: 4 hours
-
-   This is a frontend convenience, not a production
-   authentication security boundary.
-   ========================================================== */
-
-const DEMO_SESSION_DURATION_MS =
-  4 * 60 * 60 * 1000;
-
-/* ==========================================================
-   TYPES
-   ========================================================== */
+   CUSTOMER TYPES
+========================================================== */
 
 export interface Customer {
   id: string;
@@ -108,13 +71,7 @@ export interface UpdateCustomerProfileInput {
 
 /* ==========================================================
    FUTURE BACKEND AUTHENTICATION TYPES
-
-   The backend will eventually verify both customers
-   and administrators using a secure session cookie.
-
-   These types describe possible verified accounts.
-   They DO NOT grant any permissions.
-   ========================================================== */
+========================================================== */
 
 export type AccountRole =
   | "customer"
@@ -137,16 +94,27 @@ export interface VerifiedAuthResponse {
 }
 
 /* ==========================================================
-   SAFE BROWSER STORAGE
-   ========================================================== */
+   SAFE PERSISTENT BROWSER STORAGE
+
+   localStorage keeps the customer logged in after:
+   - Page refresh
+   - Browser restart
+   - Computer restart
+
+   No time-based expiration.
+========================================================== */
 
 function getStorage(): Storage | null {
+  if (!DEMO_MODE) {
+    return null;
+  }
+
   if (typeof window === "undefined") {
     return null;
   }
 
   try {
-    return window.sessionStorage;
+    return window.localStorage;
   } catch {
     return null;
   }
@@ -154,7 +122,7 @@ function getStorage(): Storage | null {
 
 /* ==========================================================
    TYPE GUARDS
-   ========================================================== */
+========================================================== */
 
 function isRecord(
   value: unknown
@@ -178,13 +146,8 @@ function isNonEmptyString(
 /* ==========================================================
    CUSTOMER VALIDATION
 
-   Only customer role is permitted.
-
-   If anyone changes the browser's sessionStorage
-   role to admin, this parser will reject the session.
-
-   This does not replace server authorization.
-   ========================================================== */
+   Only customer roles are accepted.
+========================================================== */
 
 function isValidCustomer(
   value: unknown
@@ -209,51 +172,18 @@ function isValidCustomer(
 }
 
 /* ==========================================================
-   SESSION EXPIRATION
-
-   Existing LoginModal creates loginAt when signing in.
-
-   Older demo sessions without loginAt are invalidated
-   and the user can sign in again.
-
-   ========================================================== */
-
-function isSessionExpired(
-  loginAt: unknown
-): boolean {
-  if (
-    typeof loginAt !== "string" ||
-    !loginAt.trim()
-  ) {
-    return true;
-  }
-
-  const loginTime =
-    Date.parse(loginAt);
-
-  if (!Number.isFinite(loginTime)) {
-    return true;
-  }
-
-  const elapsed =
-    Date.now() - loginTime;
-
-  if (elapsed < 0) {
-    return true;
-  }
-
-  return elapsed >=
-    DEMO_SESSION_DURATION_MS;
-}
-
-/* ==========================================================
    PARSE CUSTOMER SESSION
-   ========================================================== */
+
+   NO SESSION TIME LIMIT
+
+   loginAt is retained for informational purposes only.
+   It does not determine session validity.
+========================================================== */
 
 function parseSession(
   raw: string | null
 ): CustomerSession | null {
-  if (!raw) {
+  if (!DEMO_MODE || !raw) {
     return null;
   }
 
@@ -272,37 +202,25 @@ function parseSession(
       return null;
     }
 
-    /* ================================================
-       DO NOT ACCEPT ADMIN ROLE
-       ================================================ */
+    /* Reject administrator roles */
 
-    if (
-      parsed.user.role !== "customer"
-    ) {
+    if (parsed.user.role !== "customer") {
       return null;
     }
 
-    /* ================================================
-       CHECK SESSION AGE
-       ================================================ */
-
-    if (
-      isSessionExpired(parsed.loginAt)
-    ) {
-      return null;
-    }
-
-    /* ================================================
-       SANITIZE CUSTOMER DATA
-       ================================================ */
+    /* Sanitize customer data */
 
     const customer: Customer = {
       id: parsed.user.id.trim(),
+
       name: parsed.user.name.trim(),
+
       email: parsed.user.email
         .trim()
         .toLowerCase(),
+
       role: "customer",
+
       phone:
         typeof parsed.user.phone === "string"
           ? parsed.user.phone
@@ -312,8 +230,18 @@ function parseSession(
     const session: CustomerSession = {
       isAuthenticated: true,
       user: customer,
-      loginAt: parsed.loginAt as string,
     };
+
+    /*
+     * Retain login timestamp when available.
+     * Never expire the session based on this timestamp.
+     */
+
+    if (
+      typeof parsed.loginAt === "string"
+    ) {
+      session.loginAt = parsed.loginAt;
+    }
 
     if (
       typeof parsed.provider === "string"
@@ -325,7 +253,8 @@ function parseSession(
     if (
       typeof parsed.mode === "string"
     ) {
-      session.mode = parsed.mode;
+      session.mode =
+        parsed.mode;
     }
 
     return session;
@@ -337,11 +266,11 @@ function parseSession(
 /* ==========================================================
    REACT EXTERNAL STORE
 
-   Important:
-   useSyncExternalStore snapshots must remain stable.
+   Compatible with React useSyncExternalStore.
 
-   We use the raw sessionStorage string.
-   ========================================================== */
+   Uses stable raw localStorage snapshots.
+   Supports session updates across browser tabs.
+========================================================== */
 
 function subscribe(
   callback: () => void
@@ -364,12 +293,6 @@ function subscribe(
     handleChange
   );
 
-  /*
-   * Browser sessionStorage is tab-scoped.
-   * The storage event is retained for compatibility
-   * with related same-origin contexts.
-   */
-
   return () => {
     window.removeEventListener(
       CUSTOMER_SESSION_EVENT,
@@ -382,6 +305,10 @@ function subscribe(
     );
   };
 }
+
+/* ==========================================================
+   GET SESSION SNAPSHOT
+========================================================== */
 
 function getSnapshot(): string | null {
   const storage = getStorage();
@@ -405,12 +332,7 @@ function getServerSnapshot(): null {
 
 /* ==========================================================
    NOTIFY CUSTOMER SESSION CHANGED
-
-   KEEP THIS FUNCTION NAME.
-
-   Existing components call:
-   notifyCustomerSessionChanged()
-   ========================================================== */
+========================================================== */
 
 export function notifyCustomerSessionChanged(): void {
   if (typeof window === "undefined") {
@@ -425,8 +347,8 @@ export function notifyCustomerSessionChanged(): void {
 }
 
 /* ==========================================================
-   CURRENT SESSION
-   ========================================================== */
+   GET CURRENT CUSTOMER SESSION
+========================================================== */
 
 export function getCustomerSession():
   CustomerSession | null {
@@ -436,8 +358,8 @@ export function getCustomerSession():
 }
 
 /* ==========================================================
-   CURRENT CUSTOMER
-   ========================================================== */
+   GET CURRENT CUSTOMER
+========================================================== */
 
 export function getCurrentCustomer():
   Customer | null {
@@ -448,26 +370,30 @@ export function getCurrentCustomer():
 }
 
 /* ==========================================================
-   IS CUSTOMER LOGGED IN?
-   ========================================================== */
+   CHECK CUSTOMER LOGIN STATUS
+========================================================== */
 
 export function isCustomerLoggedIn(): boolean {
   return getCurrentCustomer() !== null;
 }
 
 /* ==========================================================
-   SAVE DEMO CUSTOMER SESSION
+   SAVE CUSTOMER DEMO SESSION
 
-   Centralized helper for future LoginModal and
-   RegisterModal improvements.
+   Sessions remain active indefinitely until logout
+   or browser storage is cleared.
 
-   This function NEVER creates an admin session.
-   ========================================================== */
+   This function never creates an administrator session.
+========================================================== */
 
 export function saveCustomerSession(
   customer: Customer,
   provider: CustomerAuthProvider = "email"
 ): boolean {
+  if (!DEMO_MODE) {
+    return false;
+  }
+
   const storage = getStorage();
 
   if (!storage) {
@@ -480,21 +406,29 @@ export function saveCustomerSession(
 
   const sanitizedCustomer: Customer = {
     id: customer.id.trim(),
+
     name: customer.name.trim(),
+
     email: customer.email
       .trim()
       .toLowerCase(),
+
     role: "customer",
+
     phone:
       customer.phone?.trim() ?? "",
   };
 
   const session: CustomerSession = {
     user: sanitizedCustomer,
+
     isAuthenticated: true,
+
     loginAt:
       new Date().toISOString(),
+
     provider,
+
     mode: "demo",
   };
 
@@ -527,15 +461,14 @@ export function saveCustomerSession(
 }
 
 /* ==========================================================
-   PROFILE UPDATE
+   UPDATE CUSTOMER PROFILE
 
    Supported fields:
    - Customer name
-   - International phone number
+   - International telephone number
 
-   Email cannot be edited here.
-
-   ========================================================== */
+   Customer email cannot be edited here.
+========================================================== */
 
 export function updateCustomerProfile(
   updates: UpdateCustomerProfileInput
@@ -556,9 +489,9 @@ export function updateCustomerProfile(
   const currentCustomer =
     existingSession.user;
 
-  /* ================================================
-     VALIDATE NAME
-     ================================================ */
+  /* ========================================================
+     VALIDATE CUSTOMER NAME
+  ======================================================== */
 
   const nextName =
     updates.name !== undefined
@@ -569,9 +502,9 @@ export function updateCustomerProfile(
     return false;
   }
 
-  /* ================================================
-     VALIDATE PHONE
-     ================================================ */
+  /* ========================================================
+     VALIDATE CUSTOMER PHONE NUMBER
+  ======================================================== */
 
   const nextPhone =
     updates.phone !== undefined
@@ -594,19 +527,23 @@ export function updateCustomerProfile(
     }
   }
 
-  /* ================================================
-     UPDATE CUSTOMER
-     ================================================ */
+  /* ========================================================
+     UPDATE CUSTOMER INFORMATION
+  ======================================================== */
 
   const updatedCustomer: Customer = {
     ...currentCustomer,
+
     name: nextName,
+
     phone: nextPhone,
+
     role: "customer",
   };
 
   const updatedSession: CustomerSession = {
     ...existingSession,
+
     user: updatedCustomer,
   };
 
@@ -639,25 +576,41 @@ export function updateCustomerProfile(
 }
 
 /* ==========================================================
-   CLEAR DEMO CUSTOMER SESSION
+   CLEAR CUSTOMER DEMO SESSION
 
-   Only removes VizhaTickets customer demo keys.
-   Other application session data remains untouched.
-   ========================================================== */
+   Removes current persistent sessions and any older
+   sessionStorage-based customer sessions.
+
+   Other application storage remains untouched.
+========================================================== */
 
 function clearDemoCustomerSession(): void {
-  const storage = getStorage();
-
-  if (!storage) {
+  if (typeof window === "undefined") {
     return;
   }
 
+  /* Clear persistent customer session */
+
   try {
-    storage.removeItem(
+    window.localStorage.removeItem(
       CUSTOMER_SESSION_KEY
     );
 
-    storage.removeItem(
+    window.localStorage.removeItem(
+      CUSTOMER_USER_KEY
+    );
+  } catch {
+    // Browser storage might be unavailable.
+  }
+
+  /* Clear previous sessionStorage data */
+
+  try {
+    window.sessionStorage.removeItem(
+      CUSTOMER_SESSION_KEY
+    );
+
+    window.sessionStorage.removeItem(
       CUSTOMER_USER_KEY
     );
   } catch {
@@ -667,16 +620,7 @@ function clearDemoCustomerSession(): void {
 
 /* ==========================================================
    CUSTOMER LOGOUT
-
-   Existing CustomerMenu calls:
-   logoutCustomer()
-
-   This function does not terminate a future
-   server-side administrator session.
-
-   That will require a separate authenticated
-   backend logout endpoint.
-   ========================================================== */
+========================================================== */
 
 export function logoutCustomer(): void {
   clearDemoCustomerSession();
@@ -685,43 +629,41 @@ export function logoutCustomer(): void {
 }
 
 /* ==========================================================
-   FUTURE VERIFIED AUTHENTICATION
+   FUTURE VERIFIED BACKEND AUTHENTICATION
 
-   This function checks the backend's authenticated
-   session rather than trusting sessionStorage.
-
-   Expected backend endpoint:
+   Backend endpoint:
    GET /api/auth/me
 
-   Example response:
+   Not called by this function in demo mode.
 
-   {
-     "authenticated": true,
-     "user": {
-       "id": "123",
-       "name": "Staff",
-       "email": "staff@example.com",
-       "role": "admin"
-     }
-   }
-
-   The endpoint MUST validate an HTTP-only session
-   cookie and retrieve role permissions server-side.
-
-   This frontend function cannot authenticate users
-   or authorize dashboard API access by itself.
-
-   ========================================================== */
+   Retained for future real authentication integration.
+========================================================== */
 
 export async function getVerifiedAccount():
   Promise<VerifiedAccount | null> {
+
+  /*
+   * No backend currently exists.
+   * Prevent unnecessary API requests in demo mode.
+   *
+   * Demo accounts must not be treated as
+   * server-verified accounts.
+   */
+
+  if (DEMO_MODE) {
+    return null;
+  }
+
   try {
     const response = await fetch(
       "/api/auth/me",
       {
         method: "GET",
+
         credentials: "include",
+
         cache: "no-store",
+
         headers: {
           Accept: "application/json",
         },
@@ -776,8 +718,11 @@ export async function getVerifiedAccount():
 
     return {
       id: user.id,
+
       name: user.name,
+
       email: user.email,
+
       role: user.role as AccountRole,
     };
   } catch {
@@ -788,11 +733,9 @@ export async function getVerifiedAccount():
 /* ==========================================================
    ADMIN ROLE HELPERS
 
-   These helpers classify a role that was returned
-   by the authenticated backend.
-
-   They DO NOT independently verify authentication.
-   ========================================================== */
+   Role classification only.
+   These functions do not authorize administrative access.
+========================================================== */
 
 export function isAdminRole(
   role: string | null | undefined
@@ -802,6 +745,10 @@ export function isAdminRole(
     role === "super_admin"
   );
 }
+
+/* ==========================================================
+   STAFF ROLE HELPER
+========================================================== */
 
 export function isStaffRole(
   role: string | null | undefined
@@ -817,25 +764,14 @@ export function isStaffRole(
 /* ==========================================================
    REACT CUSTOMER SESSION HOOK
 
-   Preserves the existing public API.
-
-   Example:
-
-   const {
-     customer,
-     isAuthenticated,
-     session,
-     provider,
-     loginAt,
-   } = useCustomerSession();
-
-   NOTE:
-   This reads DEMO customer authentication only.
-
-   Administrator authentication must use the
-   verified backend session.
-
-   ========================================================== */
+   Compatible with:
+   - LoginModal
+   - RegisterModal
+   - Header
+   - CustomerMenu
+   - Customer profile
+   - My Tickets
+========================================================== */
 
 export function useCustomerSession() {
   const raw =
@@ -853,11 +789,15 @@ export function useCustomerSession() {
 
   return {
     customer,
+
     isAuthenticated:
       customer !== null,
+
     session,
+
     provider:
       session?.provider ?? null,
+
     loginAt:
       session?.loginAt ?? null,
   };

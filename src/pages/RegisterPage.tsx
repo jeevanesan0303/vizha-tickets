@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 
 import {
@@ -19,9 +19,9 @@ import {
 } from "lucide-react";
 
 import Header from "../components/header/Header";
-import {
-  notifyCustomerSessionChanged,
-} from "../lib/customerSession";
+import { DEMO_MODE } from "../lib/demoMode";
+import { saveCustomerSession } from "../lib/customerSession";
+import { logoutAdminPreview } from "../lib/adminPreviewSession";
 
 /* ==========================================================
    VIZHATICKETS — CUSTOMER REGISTRATION PAGE
@@ -42,10 +42,10 @@ import {
 
    Authentication corrections:
    - Consistent customer session structure
-   - Save sessionStorage using correct arguments
+   - Save persistent sessions through the shared customer store
    - Notify Header after successful registration
    - Customer profile displayed after registration
-   - No password stored in sessionStorage
+   - No password stored in browser storage
    - Redirect without page reload
 
    IMPORTANT:
@@ -62,13 +62,6 @@ const REGISTER_BACKGROUND =
 
 const REGISTER_PANEL_IMAGE =
   "/images/register/register-panel.png";
-
-/* ==========================================================
-   SESSION STORAGE KEYS
-   ========================================================== */
-
-const SESSION_KEY = "vizha_mock_session";
-const USER_KEY = "vizha_mock_user";
 
 /* ==========================================================
    TYPES
@@ -404,59 +397,31 @@ export default function RegisterPage() {
     user: DemoUser,
     provider: DemoProvider
   ): boolean => {
+    if (!DEMO_MODE) {
+      setError("Demo registration is currently disabled.");
+      return false;
+    }
+
     try {
-      /* CUSTOMER PROFILE */
+      const saved = saveCustomerSession(user, provider);
 
-      const profile = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone ?? "",
-        role: user.role,
-      };
+      if (!saved) {
+        throw new Error("Unable to save customer session.");
+      }
 
-      /* CUSTOMER SESSION */
-
-      const session = {
-        user: profile,
-        isAuthenticated: true,
-        loginAt: new Date().toISOString(),
-        provider,
-        mode: "demo",
-      };
-
-      /* SAVE PROFILE */
-
-      window.sessionStorage.setItem(
-        USER_KEY,
-        JSON.stringify(profile)
-      );
-
-      /* SAVE AUTHENTICATION SESSION */
-
-      window.sessionStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify(session)
-      );
-
-      /* NOTIFY SHARED AUTHENTICATION STORE */
-
-      notifyCustomerSessionChanged();
-
+      logoutAdminPreview();
       return true;
     } catch (sessionError) {
       console.error(
         "VizhaTickets registration session error:",
         sessionError
       );
-
       setError(
         "Unable to create your demo session. Please check your browser settings."
       );
-
-      setIsSubmitting(false);
-
       return false;
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -472,6 +437,11 @@ export default function RegisterPage() {
     if (isSubmitting) return;
 
     setError("");
+
+    if (!DEMO_MODE) {
+      setError("Demo registration is currently disabled.");
+      return;
+    }
 
     if (!validateForm()) {
       return;
@@ -519,6 +489,12 @@ export default function RegisterPage() {
     if (isSubmitting) return;
 
     setError("");
+
+    if (!DEMO_MODE) {
+      setError("Google demo registration is currently disabled.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     const created = createMockSession(
