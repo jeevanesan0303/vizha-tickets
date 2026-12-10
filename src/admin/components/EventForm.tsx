@@ -51,12 +51,20 @@ export interface EventTicketTier {
   enabled: boolean;
 }
 
+export interface EventArtist {
+  id: string;
+  name: string;
+  role?: string;
+  imageUrl?: string;
+}
+
 export interface AdvancedEvent {
   id: string;
   title: string;
   category: string;
   description: string;
   organizerId: string;
+  artists?: EventArtist[];
 
   country: string;
   city: string;
@@ -103,8 +111,8 @@ interface EventFormProps {
 
 type EventDraft = Omit<
   AdvancedEvent,
-  "id" | "createdAt" | "price" | "capacity"
->;
+  "id" | "createdAt" | "price" | "capacity" | "artists"
+> & { artists: EventArtist[] };
 
 /* ==========================================================
    OPTIONS
@@ -380,6 +388,7 @@ function makeDraft(
     category: initial?.category ?? "Concerts",
     description: initial?.description ?? "",
     organizerId: initial?.organizerId ?? "",
+    artists: (initial?.artists ?? []).map((artist) => ({ ...artist })),
 
     country: initial?.country ?? "Sri Lanka",
     city: initial?.city ?? "",
@@ -615,6 +624,38 @@ export default function EventForm({
     setError("");
   };
 
+  const addArtist = () => {
+    setDraft((current) => ({ ...current, artists: [...current.artists, { id: newId("ARTIST"), name: "", role: "", imageUrl: "" }] }));
+    setError("");
+  };
+
+  const updateArtist = (id: string, patch: Partial<EventArtist>) => {
+    setDraft((current) => ({ ...current, artists: current.artists.map((artist) => artist.id === id ? { ...artist, ...patch } : artist) }));
+    setError("");
+  };
+
+  const removeArtist = (id: string) => {
+    setDraft((current) => ({ ...current, artists: current.artists.filter((artist) => artist.id !== id) }));
+    setError("");
+  };
+
+  const uploadArtistImage = async (event: ChangeEvent<HTMLInputElement>, id: string) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      validateImage(file);
+      updateArtist(id, { imageUrl: await readImage(file) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Artist image upload failed.");
+    } finally {
+      setUploading(false);
+      input.value = "";
+    }
+  };
+
   const uploadImage = async (
     event: ChangeEvent<HTMLInputElement>,
     field: "imageUrl" | "venueLayoutImage"
@@ -673,6 +714,10 @@ export default function EventForm({
 
       if (!draft.organizerId) {
         return "Select an organizer.";
+      }
+
+      if (draft.artists.some((artist) => !artist.name.trim())) {
+        return "Enter a name for every artist or remove the empty artist.";
       }
 
       if (!draft.description.trim()) {
@@ -840,6 +885,7 @@ export default function EventForm({
           initialEvent?.createdAt ?? new Date().toISOString(),
         price: minimumPrice,
         capacity: totalCapacity,
+        artists: draft.artists.map((artist) => ({ ...artist, name: artist.name.trim(), role: artist.role?.trim() ?? "" })),
         ticketTiers: draft.ticketTiers.map((tier) => ({
           ...tier,
           name: tier.name.trim(),
@@ -972,6 +1018,35 @@ export default function EventForm({
                 </div>
               )}
             </div>
+            <div className="vef-wide vef-tickets">
+              <div className="vef-section-head" style={{ flexWrap: "wrap", gap: 12 }}>
+                <div><h3>Artists &amp; Performers</h3><p>Add optional artist photos, names and roles.</p></div>
+                <button type="button" className="vef-add-btn" onClick={addArtist} disabled={uploading || saving}><Plus size={16} /> Add Artist</button>
+              </div>
+              {!draft.artists.length && <p>No artists added yet.</p>}
+              {draft.artists.map((artist, index) => (
+                <div className="vef-tier" key={artist.id}>
+                  <div className="vef-tier-head">
+                    <strong>Artist {index + 1}</strong>
+                    <button type="button" className="vef-remove" disabled={uploading || saving} onClick={() => removeArtist(artist.id)} aria-label={`Remove artist ${index + 1}`}><Trash2 size={17} /></button>
+                  </div>
+                  <div className="vef-grid">
+                    <Field label="Artist Name" required><input value={artist.name} maxLength={120} onChange={(e) => updateArtist(artist.id, { name: e.target.value })} placeholder="Artist name" /></Field>
+                    <Field label="Role / Designation"><input value={artist.role ?? ""} maxLength={120} onChange={(e) => updateArtist(artist.id, { role: e.target.value })} placeholder="Singer, Music Director..." /></Field>
+                    <div className="vef-wide">
+                      <label className="vef-upload">
+                        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || saving} onChange={(e) => void uploadArtistImage(e, artist.id)} aria-label={`Upload photo for artist ${index + 1}`} />
+                        <ImagePlus size={27} /><strong>{artist.imageUrl ? "Replace Artist Photo" : "Choose Artist Photo"}</strong><small>JPG, PNG, WebP — maximum 1 MB</small>
+                      </label>
+                      {artist.imageUrl && <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12, marginTop: 12 }}>
+                        <img src={artist.imageUrl} alt={artist.name || "Artist preview"} style={{ width: 88, height: 88, borderRadius: "50%", objectFit: "cover" }} />
+                        <button type="button" className="vef-btn vef-btn-outline" disabled={uploading || saving} onClick={() => updateArtist(artist.id, { imageUrl: "" })}><Trash2 size={15} /> Remove Photo</button>
+                      </div>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         );
 
@@ -1039,7 +1114,7 @@ export default function EventForm({
               />
             </Field>
 
-            <Field label="End Date">
+            <Field label="Event End Date">
               <input
                 type="date"
                 value={draft.endDate}
@@ -1520,6 +1595,16 @@ export default function EventForm({
               </div>
             </div>
 
+            {draft.artists.length > 0 && <section style={{ marginBlock: 16 }}>
+              <h4>Artists &amp; Performers</h4>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 12 }}>
+                {draft.artists.map((artist) => <div key={artist.id} style={{ width: 120, textAlign: "center", overflowWrap: "anywhere" }}>
+                  {artist.imageUrl && <img src={artist.imageUrl} alt={artist.name || "Artist"} style={{ width: 76, height: 76, objectFit: "cover", borderRadius: "50%", margin: "0 auto 8px" }} />}
+                  <strong style={{ display: "block" }}>{artist.name || "Unnamed artist"}</strong>
+                  {artist.role && <small>{artist.role}</small>}
+                </div>)}
+              </div>
+            </section>}
             <div className="vef-review-tiers">
               <h4>Ticket Categories</h4>
 

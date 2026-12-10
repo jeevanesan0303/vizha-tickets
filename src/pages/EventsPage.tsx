@@ -23,7 +23,6 @@ import {
   type LucideIcon,
   Ellipsis,
   Globe2,
-  Headset,
   Landmark,
   LayoutGrid,
   List,
@@ -478,9 +477,11 @@ function PremiumDropdown({ value, options, onChange, label, icon: Icon, searchab
     const update = () => {
       const rect = trigger.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = rect.width;
+      const mobile = window.innerWidth < 768;
+      const width = mobile ? Math.min(window.innerWidth - 24, Math.max(rect.width, 220)) : rect.width;
+      const left = mobile ? Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) : rect.left;
       const maxHeight = 320;
-      setPosition({ left: rect.left + window.scrollX, top: rect.bottom + window.scrollY + 8, width, maxHeight });
+      setPosition({ left: left + window.scrollX, top: rect.bottom + window.scrollY + 8, width, maxHeight });
     };
     update();
     const outside = (event: PointerEvent) => {
@@ -497,10 +498,10 @@ function PremiumDropdown({ value, options, onChange, label, icon: Icon, searchab
     <button ref={trigger} type="button" aria-label={`${label}: ${selected?.label ?? value}`} aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={() => { setTerm(""); setOpen(!open); }}
       onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); if (!open) { setTerm(""); setOpen(true); } else panel.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}
-      className={`flex min-w-0 items-center gap-3 border transition-colors focus-visible:outline-2 focus-visible:outline-[#e87500] ${compact ? "min-h-9 rounded-xl bg-[#fff7eb] px-3 text-[12px] font-semibold text-[#bd700a]" : "min-h-13.75 w-full rounded-[14px] bg-[#fffdfb] px-4 text-[13px]"} ${open ? "border-[#e9a25c]" : "border-[#eee5dc] hover:border-[#e9a25c]"}`}>
-      <Icon size={compact ? 15 : 19} className="shrink-0 text-[#e87500]" />
+      className={`flex min-w-0 items-center gap-1.5 md:gap-3 border transition-colors focus-visible:outline-2 focus-visible:outline-[#e87500] ${compact ? "min-h-9 rounded-xl bg-[#fff7eb] px-3 text-[12px] font-semibold text-[#bd700a]" : "min-h-11 md:min-h-13.75 w-full rounded-[14px] bg-[#fffdfb] px-2 md:px-4 text-[13px]"} ${open ? "border-[#e9a25c]" : "border-[#eee5dc] hover:border-[#e9a25c]"}`}>
+      <Icon size={compact ? 15 : 19} className="shrink-0 text-[#e87500] max-md:h-4 max-md:w-4" />
       <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? value}</span>
-      <ChevronDown size={16} className={`shrink-0 text-[#e87500] transition-transform ${open ? "rotate-180" : ""}`} />
+      <ChevronDown size={16} className={`shrink-0 text-[#e87500] max-md:h-3 max-md:w-3 transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
     {open && createPortal(<motion.div ref={panel} id={id} role="group" aria-label={label} initial={reduced ? false : { opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.15 }}
       style={{ position: "absolute", ...position, zIndex: 9999 }}
@@ -957,8 +958,8 @@ function EventsContent() {
         >
           <div
             className="
-              grid min-h-97.5 items-center gap-8 py-12
-              sm:min-h-105
+              grid min-h-0 items-center gap-4 py-7 md:gap-8 md:py-12
+              md:min-h-105
               lg:min-h-107.5
               lg:grid-cols-[1.1fr_0.9fr]
               lg:py-10
@@ -984,7 +985,7 @@ function EventsContent() {
             >
               <div
                 className="
-                  mb-5 flex items-center gap-2.5
+                  mb-3 flex items-center gap-2.5 md:mb-5
                   text-[11px] font-extrabold uppercase
                   tracking-[0.14em] text-[#d84a0a]
                   sm:text-[12px]
@@ -1001,7 +1002,7 @@ function EventsContent() {
               <h1
                 id="events-page-title"
                 className="
-                  text-[clamp(2.7rem,4.3vw,4rem)]
+                  text-[clamp(1.9rem,8vw,2.7rem)] md:text-[clamp(2.7rem,4.3vw,4rem)]
                   font-extrabold leading-[1.12]
                   tracking-[-0.045em] text-[#171717]
                 "
@@ -1014,7 +1015,7 @@ function EventsContent() {
 
               <p
                 className="
-                  mt-5 max-w-132.5
+                  mt-3 max-w-132.5 md:mt-5
                   text-[14px] leading-[1.8]
                   text-[#555d67]
                   sm:text-[16px]
@@ -1030,26 +1031,26 @@ function EventsContent() {
 
               <div
                 className="
-                  mt-8 grid max-w-152.5
+                  mt-8 hidden max-w-107.5 md:grid
                   grid-cols-1 gap-4
-                  min-[480px]:grid-cols-3
-                  min-[480px]:gap-3
+                  min-[480px]:grid-cols-2
+                  min-[480px]:gap-5
                 "
               >
                 <div className="flex items-center gap-3">
                   <Ticket
-                    size={27}
+                    size={28}
                     className="
                       shrink-0 text-[#e45d0b]
                     "
                   />
 
                   <div>
-                    <p className="text-[12px] font-bold">
+                    <p className="text-[15px] font-bold text-[#171717]">
                       Easy Booking
                     </p>
 
-                    <p className="mt-1 text-[11px] text-[#707070]">
+                    <p className="mt-1 text-[14px] font-medium leading-snug text-[#51453a]">
                       Get tickets in minutes
                     </p>
                   </div>
@@ -1060,52 +1061,27 @@ function EventsContent() {
                     flex items-center gap-3
                     min-[480px]:border-l
                     min-[480px]:border-[#ead7c3]
-                    min-[480px]:pl-3
+                    min-[480px]:pl-5
                   "
                 >
                   <ShieldCheck
-                    size={27}
+                    size={28}
                     className="
                       shrink-0 text-[#e45d0b]
                     "
                   />
 
                   <div>
-                    <p className="text-[12px] font-bold">
+                    <p className="text-[15px] font-bold text-[#171717]">
                       Secure Payments
                     </p>
 
-                    <p className="mt-1 text-[11px] text-[#707070]">
+                    <p className="mt-1 text-[14px] font-medium leading-snug text-[#51453a]">
                       Safe transactions
                     </p>
                   </div>
                 </div>
 
-                <div
-                  className="
-                    flex items-center gap-3
-                    min-[480px]:border-l
-                    min-[480px]:border-[#ead7c3]
-                    min-[480px]:pl-3
-                  "
-                >
-                  <Headset
-                    size={27}
-                    className="
-                      shrink-0 text-[#e45d0b]
-                    "
-                  />
-
-                  <div>
-                    <p className="text-[12px] font-bold">
-                      Customer Support
-                    </p>
-
-                    <p className="mt-1 text-[11px] text-[#707070]">
-                      Here to help
-                    </p>
-                  </div>
-                </div>
               </div>
             </motion.div>
 
@@ -1123,23 +1099,23 @@ function EventsContent() {
         <div
           className="
             vizha-container relative z-20
-            mx-auto w-full pb-6
+            mx-auto w-full pb-4 md:pb-6
           "
         >
           <form
             role="search"
             onSubmit={handleSearch}
             className="
-              rounded-[22px]
+              rounded-2xl md:rounded-[22px]
               border border-[#f1e6db]
-              bg-white/95 p-3
+              bg-white/95 p-2.5 md:p-3
               shadow-[0_12px_38px_rgba(95,57,19,0.11)]
               backdrop-blur-xl
             "
           >
             <div
               className="
-                grid gap-3 md:grid-cols-2
+                grid grid-cols-2 gap-2 md:gap-3
                 xl:grid-cols-[1.35fr_1fr_1fr_1fr_auto]
               "
             >
@@ -1147,8 +1123,8 @@ function EventsContent() {
 
               <label
                 className="
-                  flex min-h-13.75 min-w-0
-                  items-center gap-3
+                  col-span-2 md:col-span-1 flex min-h-11 md:min-h-13.75 min-w-0
+                  items-center gap-2 md:gap-3
                   rounded-[14px]
                   border border-[#eee5dc]
                   bg-[#fffdfb] px-4
@@ -1172,7 +1148,7 @@ function EventsContent() {
                   aria-label="Search events"
                   className="
                     w-full min-w-0
-                    bg-transparent text-[13px]
+                    bg-transparent text-[14px] md:text-[13px]
                     outline-none
                     placeholder:text-[#909090]
                   "
@@ -1188,12 +1164,17 @@ function EventsContent() {
               {/* SORT SELECT */}
               <PremiumDropdown label="Sort events" icon={CalendarDays} value={sortBy} onChange={value => setSortBy(value as SortOption)} options={[{value:"date",label:"Date: Earliest First"},{value:"date-desc",label:"Date: Latest First"},{value:"price-asc",label:"Price: Low to High"},{value:"price-desc",label:"Price: High to Low"},{value:"title",label:"Name: A to Z"}]} />
 
+              {/* MOBILE DATE FILTER */}
+              <div className="min-w-0 md:hidden">
+                <PremiumDropdown label="Filter events by date" icon={CalendarDays} value={dateFilter} onChange={value => setDateFilter(value as DateFilter)} options={dateFilterOptions} />
+              </div>
+
               {/* SEARCH BUTTON */}
 
               <button
                 type="submit"
                 className="
-                  group flex min-h-13.75
+                  col-span-2 md:col-span-1 group flex min-h-11 md:min-h-13.75
                   items-center justify-center gap-2.5
                   rounded-[14px]
                   bg-linear-to-r
@@ -1221,7 +1202,7 @@ function EventsContent() {
 
             <div
               className="
-                mt-3 flex flex-wrap
+                mt-3 hidden md:flex flex-wrap
                 items-center gap-2 px-1
               "
             >
@@ -1280,7 +1261,7 @@ function EventsContent() {
         aria-labelledby="events-results-title"
         className="
           scroll-mt-27.5 bg-[#fffaf4]
-          py-8 sm:py-10
+          py-5 md:py-10
         "
       >
         <div
@@ -1290,7 +1271,7 @@ function EventsContent() {
         >
           {/* CATEGORY CHIPS */}
 
-          <div className="mb-8 overflow-x-auto pb-3">
+          <div className="mb-4 md:mb-8 overflow-x-auto pb-3">
             <div
               className="
                 flex min-w-max
@@ -1436,14 +1417,16 @@ function EventsContent() {
 
             {/* VIEW SWITCHER */}
 
-            <div
-              role="group"
-              aria-label="Event display mode"
-              className="
-                flex items-center gap-1
-                rounded-xl bg-[#f0eeeb] p-1
-              "
-            >
+           {/* VIEW SWITCHER — TABLET AND DESKTOP ONLY */}
+
+<div
+  role="group"
+  aria-label="Event display mode"
+  className="
+    hidden md:flex items-center gap-1
+    rounded-xl bg-[#f0eeeb] p-1
+  "
+>
               <button
                 type="button"
                 onClick={() =>
@@ -1496,8 +1479,8 @@ function EventsContent() {
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  : "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2"
+                  ? "grid grid-cols-2 items-stretch gap-3 md:gap-5 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid grid-cols-2 items-stretch gap-3 md:gap-5 lg:grid-cols-2"
               }
             >
               {filteredEvents.map((event, index) => {
@@ -1547,6 +1530,7 @@ function EventsContent() {
                   >
                     <EventCard
                       event={event}
+                      compactOnMobile
                       priority={index === 0}
                       loading={
                         index < 4

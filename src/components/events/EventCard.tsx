@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, MapPin } from "lucide-react";
 
 import type { Event } from "@/types";
@@ -24,12 +23,14 @@ interface EventCardProps {
   event: Event;
   priority?: boolean;
   loading?: "eager" | "lazy";
+  compactOnMobile?: boolean;
 }
 
 export default function EventCard({
   event,
   priority = false,
   loading,
+  compactOnMobile = false,
 }: EventCardProps) {
   const eventUrl = `/events/${event.slug}`;
 
@@ -44,6 +45,7 @@ export default function EventCard({
 
   return (
     <article
+      data-compact-mobile={compactOnMobile ? "true" : undefined}
       className="
         vizha-event-card
 
@@ -86,7 +88,7 @@ export default function EventCard({
 
       <div
         className="
-          relative
+          relative vizha-card-image
 
           aspect-[1.6/1]
           w-full
@@ -101,7 +103,7 @@ export default function EventCard({
         "
       >
         <Link
-          href={eventUrl}
+          to={eventUrl}
           aria-label={`View details for ${event.title}`}
           className="
             absolute
@@ -115,19 +117,14 @@ export default function EventCard({
             focus-visible:outline-[#C9790B]
           "
         >
-          <Image
+          <img
             src={event.image}
             alt={event.title}
-            fill
-            priority={priority}
-            loading={priority ? undefined : loading ?? "lazy"}
-            sizes="
-              (max-width: 639px) 85vw,
-              (max-width: 1023px) 50vw,
-              25vw
-            "
+            loading={priority ? "eager" : loading ?? "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+            decoding="async"
             className="
-              object-cover
+              absolute inset-0 h-full w-full object-cover
               object-center
 
               transition-transform
@@ -170,7 +167,7 @@ export default function EventCard({
 
         <div
           className="
-            pointer-events-none
+            pointer-events-none vizha-card-date
 
             absolute
             left-3
@@ -244,7 +241,7 @@ export default function EventCard({
 
       <div
         className="
-          flex
+          flex vizha-card-content
           min-w-0
           flex-1
           flex-col
@@ -262,7 +259,7 @@ export default function EventCard({
         {/* EVENT TITLE */}
 
         <Link
-          href={eventUrl}
+          to={eventUrl}
           className="
             group/title
 
@@ -279,7 +276,7 @@ export default function EventCard({
         >
           <h3
             className="
-              line-clamp-2
+              line-clamp-2 vizha-card-title
 
               min-h-12.5
 
@@ -310,7 +307,7 @@ export default function EventCard({
 
         <div
           className="
-            mt-2
+            mt-2 vizha-card-location
 
             flex
             min-w-0
@@ -367,7 +364,7 @@ export default function EventCard({
 
         <div
           className="
-            min-h-5
+            min-h-5 vizha-card-spacer
             flex-1
 
             lg:min-h-4.5
@@ -379,7 +376,7 @@ export default function EventCard({
         <div
           aria-hidden="true"
           className="
-            mb-4
+            mb-4 vizha-card-divider
 
             h-px
             w-full
@@ -402,7 +399,7 @@ export default function EventCard({
 
         <div
           className="
-            flex
+            flex vizha-card-actions
             flex-wrap
             items-end
             justify-between
@@ -418,7 +415,7 @@ export default function EventCard({
 
           <div
             className="
-              min-w-0
+              min-w-0 vizha-card-price
               flex-[1_1_105px]
 
               lg:flex-1
@@ -483,10 +480,10 @@ export default function EventCard({
           {/* BOOK NOW BUTTON */}
 
           <Link
-            href={eventUrl}
+            to={eventUrl}
             aria-label={`Book tickets for ${event.title}`}
             className="
-              group/book
+              group/book vizha-card-book
 
               inline-flex
 
@@ -572,6 +569,27 @@ export default function EventCard({
           </Link>
         </div>
       </div>
+      {compactOnMobile && <style>{`
+        @media (max-width: 767px) {
+          .vizha-event-card[data-compact-mobile="true"] { border-radius: 12px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-image { aspect-ratio: 1.4 / 1; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-date { top: 8px; left: 8px; width: 38px; height: 42px; border-radius: 9px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-date span:first-child { font-size: 16px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-date span:last-child { font-size: 10px; margin-top: 3px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-content { padding: 10px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-title { font-size: 14px; line-height: 1.4; min-height: 2.8em; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-location { font-size: 12px; color: #514940; gap: 4px; margin-top: 6px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-location svg { width: 13px; height: 13px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-spacer { min-height: 10px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-divider { margin-bottom: 8px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-price { flex: none; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-price p:first-child { font-size: 12px; margin-bottom: 3px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-price p:last-child { font-size: 17px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-book { flex: none; width: 100%; min-height: 44px; padding: 8px 4px; font-size: 12px; color: white; gap: 4px; }
+          .vizha-event-card[data-compact-mobile="true"] .vizha-card-book svg { width: 14px; height: 14px; }
+        }
+      `}</style>}
     </article>
   );
 }

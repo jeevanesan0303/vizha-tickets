@@ -1,6 +1,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,13 +14,13 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   BadgeCheck,
   Building2,
   CalendarClock,
   CalendarDays,
   Check,
   Clock3,
-  CreditCard,
   FileText,
   Heart,
   Hourglass,
@@ -350,7 +351,7 @@ function SectionHeading({
   subtitle?: string;
 }) {
   return (
-    <div className="mb-6 flex items-start gap-3">
+    <div className="mb-3 flex items-start gap-3 md:mb-6">
       <div
         className="
           flex h-10 w-10 shrink-0
@@ -365,7 +366,7 @@ function SectionHeading({
       <div>
         <h2
           className="
-            font-serif text-[23px]
+            font-serif text-[20px] md:text-[23px]
             font-bold tracking-tight
             text-[#252018]
             sm:text-[26px]
@@ -487,15 +488,6 @@ function TicketTierCard({
           border-t border-[#f0e5d6] pt-3
         "
       >
-        {typeof tier.capacity === "number" && (
-          <span className="text-[11px] text-[#817466]">
-            Configured capacity:{" "}
-            <strong className="text-[#342b20]">
-              {tier.capacity.toLocaleString()}
-            </strong>
-          </span>
-        )}
-
         {typeof tier.maxQuantity === "number" && (
           <span className="text-[11px] text-[#817466]">
             Max per booking:{" "}
@@ -517,7 +509,7 @@ function TicketTierCard({
           `}
         >
           {isAvailable
-            ? "Category Enabled"
+            ? "Available category"
             : "Unavailable"}
         </span>
       </div>
@@ -609,6 +601,34 @@ function EventNotFound() {
    after an admin event changed.
    ========================================================== */
 
+function PolicyDialog({ title, content, onClose }: { title: string; content: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    const previous = document.body.style.overflow;
+    dialog?.showModal();
+    document.body.style.overflow = "hidden";
+    return () => { dialog?.close(); document.body.style.overflow = previous; };
+  }, []);
+  return (
+    <dialog ref={ref} aria-labelledby="event-policy-title"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none max-h-[88dvh] overflow-hidden rounded-t-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-black/60 md:inset-0 md:m-auto md:max-w-2xl md:rounded-2xl">
+      <div className="flex max-h-[88dvh] flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#eee3d6] px-5 py-4">
+          <h2 id="event-policy-title" className="font-serif text-xl font-bold text-[#30251b]">{title}</h2>
+          <button type="button" autoFocus aria-label="Close policy" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fff1df] text-[#a66b19]"><X size={22}/></button>
+        </header>
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-break-word px-5 py-5 text-sm leading-7 text-[#655a4f] md:px-7">{content}</div>
+        <footer className="shrink-0 border-t border-[#eee3d6] bg-white px-5 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+          <button type="button" onClick={onClose} className="min-h-12 w-full rounded-xl bg-[#a96309] px-5 font-bold text-white hover:bg-[#8e5105]">Okay, Got It</button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
+
 export default function EventDetailsPage() {
   const { slug } = useParams<{
     slug: string;
@@ -618,6 +638,8 @@ export default function EventDetailsPage() {
 
   const [interestedOverrides, setInterestedOverrides] =
     useState<Record<string, boolean>>({});
+
+  const [policy, setPolicy] = useState<{ title: string; content: string } | null>(null);
 
   const [shareStatus, setShareStatus] =
     useState("");
@@ -631,6 +653,7 @@ export default function EventDetailsPage() {
 
   useEffect(() => {
     setShareStatus("");
+    setPolicy(null);
     setLayoutPreviewOpen(false);
   }, [slug]);
 
@@ -767,8 +790,15 @@ export default function EventDetailsPage() {
         text-[#211b15]
       "
     >
-      <Header />
-
+      <div className="hidden md:contents"><Header /></div>
+      <div className="sticky top-0 z-50 border-b border-[#eadbc8] bg-white md:hidden">
+        <div className="flex min-h-14 items-center gap-2 px-3">
+          <Link to="/events" aria-label="Back to events" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft size={22} /></Link>
+          <h1 className="min-w-0 flex-1 wrap-break-word text-[17px] font-bold leading-tight">{event.title}</h1>
+          <button type="button" onClick={() => void handleShare()} aria-label="Share event" className="flex h-11 w-11 shrink-0 items-center justify-center"><Share2 size={21} /></button>
+        </div>
+        {shareStatus && <p role="status" className="px-4 pb-2 text-xs text-[#8a6b43]">{shareStatus}</p>}
+      </div>
       <main>
         {/* ==================================================
             BREADCRUMB
@@ -776,8 +806,8 @@ export default function EventDetailsPage() {
 
         <div
           className="
-            border-b border-[#f0e7db]
-            bg-white
+            hidden border-b border-[#f0e7db]
+            bg-white md:block
           "
         >
           <div
@@ -818,14 +848,14 @@ export default function EventDetailsPage() {
             EVENT DETAILS
             ================================================== */}
 
-        <section className="py-8 sm:py-10 lg:py-12">
+        <section className="py-4 md:py-10 lg:py-12">
           <div className="vizha-container">
 
             {/* EVENT HEADING */}
 
             <div
               className="
-                mb-7 flex flex-wrap
+                mb-7 hidden flex-wrap md:flex
                 items-start justify-between gap-4
               "
             >
@@ -910,7 +940,7 @@ export default function EventDetailsPage() {
 
             <div
               className="
-                grid items-start gap-7
+                grid items-start gap-4 md:gap-7
                 lg:grid-cols-[minmax(0,1fr)_370px]
                 xl:gap-9
               "
@@ -926,7 +956,7 @@ export default function EventDetailsPage() {
                 <div
                   className="
                     relative aspect-video
-                    overflow-hidden rounded-[23px]
+                    overflow-hidden rounded-xl md:rounded-[23px]
                     border border-[#eee2d4]
                     bg-[#181512]
                     shadow-[0_14px_35px_rgba(74,43,13,0.1)]
@@ -936,7 +966,7 @@ export default function EventDetailsPage() {
                     src={event.image}
                     alt={event.title}
                     className="
-                      h-full w-full object-cover
+                      h-full w-full object-contain
                     "
                   />
 
@@ -954,7 +984,7 @@ export default function EventDetailsPage() {
 
                 <div
                   className="
-                    mt-5 flex flex-wrap
+                    mt-3 flex flex-wrap md:mt-5
                     items-center justify-between gap-4
                   "
                 >
@@ -1048,17 +1078,61 @@ export default function EventDetailsPage() {
                   </div>
                 </div>
 
+                <section aria-label="Event information" className="mt-4 space-y-4 border-y border-[#eee3d6] py-5 md:hidden">
+                  {[
+                    { icon: CalendarDays, label: "Date", value: eventDate },
+                    { icon: Clock3, label: "Time", value: event.time || "To be announced" },
+                    ...(endDate ? [{ icon: CalendarClock, label: "End date", value: endDate }] : []),
+                    ...(event.endTime ? [{ icon: Clock3, label: "End time", value: event.endTime }] : []),
+                    { icon: Hourglass, label: "Duration", value: event.duration || "To be announced" },
+                    { icon: UsersRound, label: "Age limit", value: event.ageLimit || "To be announced" },
+                    { icon: Languages, label: "Language", value: event.language || "To be announced" },
+                    { icon: Ticket, label: "Event type", value: event.eventType || event.category },
+                    { icon: MapPin, label: "Venue", value: venueLabel || "To be announced" },
+                  ].map(({ icon: Icon, label, value }) => (
+                    <div key={label} className="flex items-start gap-3">
+                      <Icon size={20} className="mt-0.5 shrink-0 text-[#b97817]" />
+                      <div className="min-w-0 text-[14px] leading-relaxed">
+                        <span className="text-[#77685b]">{label}: </span>
+                        <span className="font-semibold wrap-break-word">{value}</span>
+                      </div>
+                    </div>
+                  ))}
+                </section>
+
+                {/* ARTISTS & PERFORMERS */}
+                {!!event.artists?.some((artist) => artist.name?.trim()) && (
+                  <section className="mt-4 rounded-xl border border-[#eee3d6] bg-white p-4 md:mt-5 md:rounded-[22px] md:p-6 sm:p-5">
+                    <SectionHeading icon={UsersRound} title="Artists & Performers" />
+                    <div className="flex gap-4 overflow-x-auto pb-2 md:gap-6">
+                      {event.artists.filter((artist) => artist.name?.trim()).map((artist) => (
+                        <div key={artist.id} className="w-25 shrink-0 text-center md:w-29">
+                          <div className="mx-auto flex aspect-square w-full max-w-28 items-center justify-center overflow-hidden rounded-full border border-[#eadbc8] bg-[#fff0dc] text-[#b97817]">
+                            {artist.imageUrl ? (
+                              <img src={artist.imageUrl} alt={artist.name} loading="lazy" className="h-full w-full object-cover" />
+                            ) : (
+                              <UsersRound size={32} aria-hidden="true" />
+                            )}
+                          </div>
+                          <h3 className="mt-2 wrap-break-word text-[13px] font-bold leading-snug text-[#30251b] md:text-sm">{artist.name}</h3>
+                          {artist.role && <p className="mt-1 wrap-break-word text-xs text-[#77685b]">{artist.role}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
                 {/* ================================================
                     ABOUT EVENT
                     ================================================ */}
 
                 <article
                   className="
-                    mt-9 rounded-[22px]
+                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
                     border border-[#eee3d6]
-                    bg-white p-6
+                    bg-white p-4 md:p-6
                     shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-8
+                    sm:p-5
                   "
                 >
                   <SectionHeading
@@ -1132,11 +1206,11 @@ export default function EventDetailsPage() {
                 <section
                   id="event-ticket-categories"
                   className="
-                    mt-6 rounded-[22px]
+                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
                     border border-[#eee3d6]
-                    bg-white p-6
+                    bg-white p-4 md:p-6
                     shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-8
+                    sm:p-5
                   "
                 >
                   <div
@@ -1191,36 +1265,6 @@ export default function EventDetailsPage() {
                     </p>
                   )}
 
-                  <div
-                    className="
-                      mt-5 flex items-start
-                      gap-2 rounded-xl
-                      bg-[#fff7ed] p-4
-                    "
-                  >
-                    <Info
-                      size={17}
-                      className="
-                        mt-0.5 shrink-0
-                        text-[#c17d1e]
-                      "
-                    />
-
-                    <p
-                      className="
-                        text-[11px]
-                        leading-[1.75]
-                        text-[#846e53]
-                      "
-                    >
-                      Ticket capacities shown here are
-                      configured event limits, not
-                      real-time remaining quantities.
-                      Final availability and payment
-                      must be verified by the booking
-                      backend.
-                    </p>
-                  </div>
                 </section>
 
                 {/* ================================================
@@ -1229,11 +1273,11 @@ export default function EventDetailsPage() {
 
                 <section
                   className="
-                    mt-6 rounded-[22px]
+                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
                     border border-[#eee3d6]
-                    bg-white p-6
+                    bg-white p-4 md:p-6
                     shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-8
+                    sm:p-5
                   "
                 >
                   <SectionHeading
@@ -1248,17 +1292,21 @@ export default function EventDetailsPage() {
                       sm:grid-cols-2
                     "
                   >
+                    <div className="hidden md:block">
                     <InfoItem
                       icon={MapPin}
                       label="Venue"
                       value={event.venue}
                     />
+                    </div>
 
+                    <div className="hidden md:block">
                     <InfoItem
                       icon={Map}
                       label="Location"
                       value={event.location}
                     />
+                    </div>
 
                     <InfoItem
                       icon={LayoutGrid}
@@ -1321,11 +1369,11 @@ export default function EventDetailsPage() {
                 {venueLayoutImage && (
                   <section
                     className="
-                      mt-6 rounded-[22px]
+                      mt-4 rounded-xl md:mt-5 md:rounded-[22px]
                       border border-[#eee3d6]
-                      bg-white p-6
+                      bg-white p-4 md:p-6
                       shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                      sm:p-8
+                      sm:p-5
                     "
                   >
                     <SectionHeading
@@ -1391,99 +1439,24 @@ export default function EventDetailsPage() {
                     REFUND POLICY
                     ================================================ */}
 
-                {event.refundPolicy && (
-                  <section
-                    className="
-                      mt-6 rounded-[22px]
-                      border border-[#eee3d6]
-                      bg-white p-6
-                      shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                      sm:p-8
-                    "
-                  >
-                    <SectionHeading
-                      icon={ShieldCheck}
-                      title="Refund & Cancellation Policy"
-                    />
-
-                    <p
-                      className="
-                        whitespace-pre-line
-                        text-[13px] leading-[1.9]
-                        text-[#655a4f]
-                      "
-                    >
-                      {event.refundPolicy}
-                    </p>
+                {(event.refundPolicy || event.terms) && (
+                  <section className="mt-4 rounded-xl border border-[#eee3d6] bg-white p-4 md:mt-5 md:p-5">
+                    <SectionHeading icon={FileText} title="Important Information" />
+                    <div className="divide-y divide-[#eee3d6]">
+                      {[
+                        { title: "Refund & Cancellation Policy", content: event.refundPolicy, icon: ShieldCheck },
+                        { title: "Terms & Conditions", content: event.terms, icon: FileText },
+                      ].map(({ title, content, icon: Icon }) => content ? (
+                        <button key={title} type="button" onClick={() => setPolicy({ title, content })} className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-3 text-left text-sm font-semibold text-[#30251b] hover:bg-[#fff8ed]">
+                          <Icon size={20} className="shrink-0 text-[#b97817]" />
+                          <span className="flex-1">{title}</span>
+                          <ChevronRight size={19} className="shrink-0 text-[#b97817]" />
+                        </button>
+                      ) : null)}
+                    </div>
                   </section>
                 )}
 
-                {/* ================================================
-                    TERMS & CONDITIONS
-                    ================================================ */}
-
-                {event.terms && (
-                  <section
-                    className="
-                      mt-6 rounded-[22px]
-                      border border-[#eee3d6]
-                      bg-white p-6
-                      shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                      sm:p-8
-                    "
-                  >
-                    <SectionHeading
-                      icon={FileText}
-                      title="Terms & Conditions"
-                    />
-
-                    <p
-                      className="
-                        whitespace-pre-line
-                        text-[13px] leading-[1.9]
-                        text-[#655a4f]
-                      "
-                    >
-                      {event.terms}
-                    </p>
-                  </section>
-                )}
-
-                {/* ================================================
-                    BOOKING NOTICE
-                    ================================================ */}
-
-                <div
-                  className="
-                    mt-6 flex items-start gap-3
-                    rounded-2xl border
-                    border-[#f0dfc2]
-                    bg-[#fff6e8] p-4
-                  "
-                >
-                  <ShieldCheck
-                    size={19}
-                    className="
-                      mt-0.5 shrink-0
-                      text-[#b7781e]
-                    "
-                  />
-
-                  <p
-                    className="
-                      text-[12px] leading-relaxed
-                      text-[#806d53]
-                    "
-                  >
-                    This website currently uses a
-                    frontend demonstration checkout.
-                    No live payment is processed.
-                    Production bookings and QR
-                    tickets must be issued only
-                    after backend-verified successful
-                    payment.
-                  </p>
-                </div>
               </div>
 
               {/* ================================================
@@ -1492,7 +1465,7 @@ export default function EventDetailsPage() {
 
               <aside
                 className="
-                  lg:sticky lg:top-27
+                  hidden md:block lg:sticky lg:top-32
                 "
               >
                 <div
@@ -1516,7 +1489,7 @@ export default function EventDetailsPage() {
                         text-[21px] font-bold
                       "
                     >
-                      Event Information
+                      Book Your Tickets
                     </h2>
 
                     <p
@@ -1525,98 +1498,17 @@ export default function EventDetailsPage() {
                         text-[#948274]
                       "
                     >
-                      Everything you need to know
+                      Choose your tickets and plan your visit
                     </p>
                   </div>
 
-                  <div className="space-y-5 px-6 py-6">
-                    <InfoItem
-                      icon={CalendarDays}
-                      label="Event Date"
-                      value={eventDate}
-                    />
-
-                    <InfoItem
-                      icon={Clock3}
-                      label="Event Time"
-                      value={
-                        event.time ||
-                        "To be announced"
-                      }
-                    />
-
-                    {endDate && (
-                      <InfoItem
-                        icon={CalendarClock}
-                        label="Event End Date"
-                        value={endDate}
-                      />
-                    )}
-
-                    {event.endTime && (
-                      <InfoItem
-                        icon={Clock3}
-                        label="End Time"
-                        value={event.endTime}
-                      />
-                    )}
-
-                    <InfoItem
-                      icon={Hourglass}
-                      label="Duration"
-                      value={
-                        event.duration ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={UsersRound}
-                      label="Age Limit"
-                      value={
-                        event.ageLimit ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={Languages}
-                      label="Language"
-                      value={
-                        event.language ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={Ticket}
-                      label="Event Type"
-                      value={
-                        event.eventType ||
-                        event.category
-                      }
-                    />
-
-                    <InfoItem
-                      icon={MapPin}
-                      label="Venue & Location"
-                      value={venueLabel}
-                    />
-
-                    {event.organizer && (
-                      <InfoItem
-                        icon={Building2}
-                        label="Organizer"
-                        value={event.organizer}
-                      />
-                    )}
-
+                  <div className="space-y-3 px-5 py-4">
                     {/* TICKET SUMMARY */}
 
                     <div
                       className="
-                        border-t border-[#f0e5d8]
-                        pt-5
+                        border-b border-[#f0e5d8]
+                        pb-4
                       "
                     >
                       <p
@@ -1741,6 +1633,88 @@ export default function EventDetailsPage() {
                       </p>
                     </div>
 
+                    <h3 className="font-serif text-lg font-bold">Event Information</h3>
+                    <InfoItem
+                      icon={CalendarDays}
+                      label="Event Date"
+                      value={eventDate}
+                    />
+
+                    <InfoItem
+                      icon={Clock3}
+                      label="Event Time"
+                      value={
+                        event.time ||
+                        "To be announced"
+                      }
+                    />
+
+                    {endDate && (
+                      <InfoItem
+                        icon={CalendarClock}
+                        label="Event End Date"
+                        value={endDate}
+                      />
+                    )}
+
+                    {event.endTime && (
+                      <InfoItem
+                        icon={Clock3}
+                        label="End Time"
+                        value={event.endTime}
+                      />
+                    )}
+
+                    <InfoItem
+                      icon={Hourglass}
+                      label="Duration"
+                      value={
+                        event.duration ||
+                        "To be announced"
+                      }
+                    />
+
+                    <InfoItem
+                      icon={UsersRound}
+                      label="Age Limit"
+                      value={
+                        event.ageLimit ||
+                        "To be announced"
+                      }
+                    />
+
+                    <InfoItem
+                      icon={Languages}
+                      label="Language"
+                      value={
+                        event.language ||
+                        "To be announced"
+                      }
+                    />
+
+                    <InfoItem
+                      icon={Ticket}
+                      label="Event Type"
+                      value={
+                        event.eventType ||
+                        event.category
+                      }
+                    />
+
+                    <InfoItem
+                      icon={MapPin}
+                      label="Venue & Location"
+                      value={venueLabel}
+                    />
+
+                    {event.organizer && (
+                      <InfoItem
+                        icon={Building2}
+                        label="Organizer"
+                        value={event.organizer}
+                      />
+                    )}
+
                     {/* SALES DATES */}
 
                     {(event.salesStart ||
@@ -1784,36 +1758,6 @@ export default function EventDetailsPage() {
                       </div>
                     )}
 
-                    {/* PAYMENT SAFETY NOTE */}
-
-                    <div
-                      className="
-                        flex items-start gap-2
-                        rounded-xl
-                        bg-[#fff8ed] p-3
-                      "
-                    >
-                      <CreditCard
-                        size={16}
-                        className="
-                          mt-0.5 shrink-0
-                          text-[#bb791b]
-                        "
-                      />
-
-                      <p
-                        className="
-                          text-[10px]
-                          leading-[1.7]
-                          text-[#88745c]
-                        "
-                      >
-                        A real booking and its QR
-                        code must only be created
-                        after successful payment
-                        verification.
-                      </p>
-                    </div>
                   </div>
                 </div>
               </aside>
@@ -1822,11 +1766,32 @@ export default function EventDetailsPage() {
         </section>
       </main>
 
+      <div className="md:hidden px-4 pb-4">
+        {(event.salesStart || event.salesEnd) && <div className="space-y-3 rounded-xl border border-[#eee3d6] bg-white p-4">
+          <h2 className="font-bold">Ticket Sales Schedule</h2>
+          {event.salesStart && <InfoItem icon={CalendarClock} label="Sales Open" value={formatSalesDate(event.salesStart)} />}
+          {event.salesEnd && <InfoItem icon={CalendarClock} label="Sales Close" value={formatSalesDate(event.salesEnd)} />}
+        </div>}
+        {!canBook && <p className="mt-3 text-sm text-[#806d53]">{bookingMessage}</p>}
+      </div>
       <Footer />
+      <div aria-hidden="true" className="h-[calc(112px+env(safe-area-inset-bottom))] md:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#eadbc8] bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] md:hidden">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-[#77685b]">Starting from</p>
+            <p className="wrap-break-word text-lg font-extrabold text-[#b76c09]">{startingPrice}</p>
+          </div>
+          {canBook ? <Link to={bookingUrl} className="flex min-h-12 w-[48%] items-center justify-center gap-2 rounded-xl bg-[#b76c09] px-2 text-sm font-bold text-white">Book Now <ArrowRight size={17} /></Link> : <button disabled className="min-h-12 w-[48%] rounded-xl bg-[#eee7df] px-2 text-sm font-bold text-[#756456]">Booking unavailable</button>}
+        </div>
+        <p className="mt-1 text-center text-[11px] text-[#77685b]">Demo checkout only · No live payment</p>
+      </div>
 
       {/* ==================================================
           FULL-SCREEN VENUE LAYOUT PREVIEW
           ================================================== */}
+
+      {policy && <PolicyDialog title={policy.title} content={policy.content} onClose={() => setPolicy(null)} />}
 
       {layoutPreviewOpen && venueLayoutImage && (
         <div
@@ -1836,7 +1801,7 @@ export default function EventDetailsPage() {
             flex items-center justify-center
             bg-black/85 p-4
             backdrop-blur-md
-            sm:p-8
+            sm:p-5
           "
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {

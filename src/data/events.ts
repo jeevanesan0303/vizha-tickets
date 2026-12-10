@@ -173,12 +173,20 @@ export interface EventVenueDetails {
    Extends the existing shared Event interface.
    ========================================================== */
 
+export interface EventArtist {
+  id: string;
+  name: string;
+  role?: string;
+  imageUrl?: string;
+}
+
 export interface EventDetails extends Event {
   duration?: string;
   ageLimit?: string;
   language?: string;
   eventType?: string;
   organizer?: string;
+  artists?: EventArtist[];
 
   tags?: string[];
   interestedCount?: number;
@@ -276,6 +284,7 @@ interface StoredAdminEvent {
 
   imageUrl?: string;
   venueLayoutImage?: string;
+  artists?: EventArtist[];
 
   salesStart?: string;
   salesEnd?: string;
@@ -1207,6 +1216,10 @@ function convertAdminEvent(
     featured: original?.featured ?? false,
 
     organizer: organizerName,
+
+    artists: Array.isArray(adminEvent.artists)
+      ? adminEvent.artists
+      : original?.artists ?? [],
 
     bookingEnabled:
       adminEvent.bookingEnabled !== false &&

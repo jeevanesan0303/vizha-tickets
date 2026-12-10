@@ -609,12 +609,17 @@ export default function AppPromotion() {
 
             <div
               className="
-                mt-7 hidden grid-cols-2 gap-4
+                relative isolate mt-7 hidden grid-cols-2 gap-4
                 md:grid
-                lg:mt-7 lg:gap-x-6 lg:gap-y-4
-                xl:grid-cols-4 xl:gap-x-3
+                lg:mt-7 lg:gap-x-4 lg:gap-y-4
+                xl:grid-cols-4 xl:gap-x-4
               "
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-4 -inset-y-4 -z-10 hidden lg:block"
+                style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.48) 55%, transparent 100%)" }}
+              />
               {benefits.map((benefit, index) => {
                 const Icon = benefit.icon;
 
@@ -635,11 +640,7 @@ export default function AppPromotion() {
                     className="
                       group/feature
                       flex min-w-0 flex-col
-                      rounded-[14px]
-                      border border-white/10
-                      bg-white/4 p-4
-                      lg:rounded-none lg:border-0
-                      lg:bg-transparent lg:p-0
+                      bg-transparent p-0
                     "
                   >
                     <div
@@ -648,21 +649,21 @@ export default function AppPromotion() {
                         items-center justify-center
                         rounded-[11px]
                         border border-[#d48a29]/55
-                        bg-black/45 text-[#f0a13a]
+                        bg-[#38240f] text-[#ffb648]
                         shadow-[0_4px_12px_rgba(0,0,0,0.12)]
                         backdrop-blur-sm
                         transition-all duration-300
                         group-hover/feature:border-[#f0a13a]/80
                         group-hover/feature:bg-[#d17a13]/15
-                        lg:mb-2 lg:h-10 lg:w-10
+                        lg:mb-3 lg:h-11 lg:w-11
                         lg:group-hover/feature:-translate-y-0.5
                         motion-reduce:transform-none
                         motion-reduce:transition-none
                       "
                     >
                       <Icon
-                        size={20}
-                        strokeWidth={1.8}
+                        size={24}
+                        strokeWidth={2}
                         aria-hidden="true"
                       />
                     </div>
@@ -672,8 +673,9 @@ export default function AppPromotion() {
                         text-[16px] font-bold
                         leading-[1.4] text-white
                         wrap-break-word
-                        lg:text-[12px]
+                        lg:text-[16px]
                       "
+                      style={{ textShadow: "0 2px 5px rgba(0,0,0,0.95)" }}
                     >
                       {benefit.title}
                     </h3>
@@ -681,11 +683,11 @@ export default function AppPromotion() {
                     <p
                       className="
                         mt-1.5 text-[14px]
-                        leading-[1.6] text-white/75
+                        font-medium leading-[1.6] text-[#F5EEE5]
                         wrap-break-word
-                        lg:mt-1 lg:max-w-45
-                        lg:text-[11px] lg:leading-normal
+                        lg:mt-1.5 lg:text-[14px] lg:leading-[1.6]
                       "
+                      style={{ textShadow: "0 1px 4px #000, 0 2px 6px rgba(0,0,0,0.9)" }}
                     >
                       {benefit.description}
                     </p>

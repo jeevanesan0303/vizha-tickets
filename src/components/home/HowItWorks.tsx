@@ -611,9 +611,9 @@ export default function HowItWorks() {
                     "
                   >
                     <ArrowRight
-                      size={17}
-                      strokeWidth={1.7}
-                      className="text-[#D4B78E]"
+                      size={22}
+                      strokeWidth={2.5}
+                      className="text-[#B87509]"
                     />
                   </div>
                 )}

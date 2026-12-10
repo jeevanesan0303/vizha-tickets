@@ -205,52 +205,50 @@ const GOOGLE_PLAY_URL: string | null = null;
    ========================================================== */
 
 const CONTACT_LINK_CLASS = `
-  group
-  flex
-  min-h-11
-  min-w-0
-  items-center
-  gap-2.5
-  rounded-md
-
-  text-[15px]
-  leading-relaxed
-  text-white/90
-
-  transition-colors
-  duration-200
-
-  hover:text-[#ffb800]
-
-  focus-visible:outline-none
-  focus-visible:ring-2
-  focus-visible:ring-[#ffb800]
-
-  lg:min-h-8
-  lg:text-sm
+  vizha-footer-contact group flex min-h-11 min-w-0 items-center
+  gap-2.5 rounded-md text-[15px] leading-relaxed text-white/90
+  focus-visible:outline-none focus-visible:ring-2
+  focus-visible:ring-[#ffb800] lg:min-h-8 lg:text-sm
 `;
 
 const CONTACT_ICON_CLASS = `
-  flex
-  h-9
-  w-9
-  shrink-0
-  items-center
-  justify-center
-  rounded-full
+  vizha-footer-contact-icon flex h-9 w-9 shrink-0 items-center
+  justify-center rounded-full border border-[#ffb800]
+  text-[#ffb800] lg:h-8 lg:w-8
+`;
 
-  border
-  border-[#ffb800]
-
-  text-[#ffb800]
-
-  transition-colors
-  duration-200
-
-  group-hover:bg-[#ffb800]/10
-
-  lg:h-8
-  lg:w-8
+const CONTACT_ANIMATION_CSS = `
+  .vizha-footer-contact, .vizha-footer-contact-icon,
+  .vizha-footer-contact-label {
+    transition: color .25s ease, background-color .25s ease,
+      box-shadow .25s ease, transform .25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .vizha-footer-contact:hover { color: #ffca65; }
+    .vizha-footer-contact:hover .vizha-footer-contact-icon {
+      background-color: #ffb800; color: #171006;
+      box-shadow: 0 0 16px rgba(255,184,0,.35);
+    }
+    .vizha-footer-contact:hover .vizha-footer-contact-label {
+      transform: translateX(4px);
+    }
+    .vizha-footer-contact:hover .vizha-contact-mail { animation: vizhaMail .45s ease; }
+    .vizha-footer-contact:hover .vizha-contact-phone { animation: vizhaPhone .55s ease; }
+    .vizha-footer-contact:hover .vizha-contact-pin { animation: vizhaPin .5s ease; }
+  }
+  .vizha-footer-contact:focus-visible { color: #ffca65; }
+  .vizha-footer-contact:focus-visible .vizha-footer-contact-icon {
+    background-color: #ffb800; color: #171006;
+  }
+  @keyframes vizhaMail { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+  @keyframes vizhaPhone { 0%,100% { transform: rotate(0); } 20%,60% { transform: rotate(-15deg); } 40%,80% { transform: rotate(15deg); } }
+  @keyframes vizhaPin { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-4px); } 70% { transform: translateY(-1px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .vizha-footer-contact, .vizha-footer-contact * {
+      animation: none !important; transition: none !important;
+      transform: none !important;
+    }
+  }
 `;
 
 /* ==========================================================
@@ -759,6 +757,8 @@ export default function Footer() {
         text-white
       "
     >
+      <style>{CONTACT_ANIMATION_CSS}</style>
+
       {/* ====================================================
           FESTIVAL BACKGROUND
           ==================================================== */}
@@ -938,12 +938,13 @@ export default function Footer() {
               >
                 <span className={CONTACT_ICON_CLASS}>
                   <Mail
+                    className="vizha-contact-mail"
                     size={17}
                     aria-hidden="true"
                   />
                 </span>
 
-                <span className="min-w-0 wrap-break-word">
+                <span className="vizha-footer-contact-label min-w-0 wrap-break-word">
                   hello@vizhatickets.com
                 </span>
               </a>
@@ -956,60 +957,29 @@ export default function Footer() {
               >
                 <span className={CONTACT_ICON_CLASS}>
                   <Phone
+                    className="vizha-contact-phone"
                     size={17}
                     aria-hidden="true"
                   />
                 </span>
 
-                <span className="min-w-0">
+                <span className="vizha-footer-contact-label min-w-0">
                   Contact Support
                 </span>
               </a>
 
               {/* LOCATION */}
-
-              <div
-                className="
-                  flex
-                  min-h-11
-                  min-w-0
-                  items-center
-                  gap-2.5
-
-                  text-[15px]
-                  text-white/90
-
-                  lg:min-h-8
-                  lg:text-sm
-                "
-              >
-                <span
-                  className="
-                    flex
-                    h-9
-                    w-9
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-full
-
-                    bg-linear-to-br
-                    from-[#ffbd18]
-                    to-[#ff8500]
-
-                    text-black
-
-                    lg:h-8
-                    lg:w-8
-                  "
-                >
+              <div className={CONTACT_LINK_CLASS}>
+                <span className={CONTACT_ICON_CLASS}>
                   <MapPin
+                    className="vizha-contact-pin"
                     size={17}
                     aria-hidden="true"
                   />
                 </span>
-
-                Worldwide
+                <span className="vizha-footer-contact-label min-w-0">
+                  Worldwide
+                </span>
               </div>
             </div>
 

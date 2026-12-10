@@ -1343,6 +1343,13 @@ export default function HeroSection() {
           bg-[#FFFAF3]
         "
       >
+        {/* MOBILE HERO BACKGROUND */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat md:hidden"
+          style={{ backgroundImage: "url('/images/hero/hero-mobile.webp')" }}
+        />
+
         {/* ================================================
             ORIGINAL HERO BACKGROUND
             ================================================ */}
@@ -1352,6 +1359,7 @@ export default function HeroSection() {
           className="
             pointer-events-none
             absolute inset-0 z-0
+            hidden md:block
             bg-cover bg-no-repeat
             bg-position-[65%_center]
             sm:bg-position-[60%_center]

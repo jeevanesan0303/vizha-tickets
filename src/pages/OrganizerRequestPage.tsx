@@ -927,6 +927,103 @@ const CARD_CLASS =
   "hover:shadow-[0_12px_35px_rgba(125,79,20,0.06)] " +
   "sm:p-7";
 
+/* Premium responsive select for short option lists. */
+function PremiumSelect<T extends string>({
+  value, onChange, options, disabled = false, label, placeholder = "Select an option",
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: string; icon?: LucideIcon }[];
+  disabled?: boolean;
+  label: string;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const listId = useId();
+  const selected = options.find((option) => option.value === value);
+  const SelectedIcon = selected?.icon;
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (open) items.current[Math.max(0, options.findIndex(o => o.value === value))]?.focus({ preventScroll: true });
+  }, [open, value, options]);
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div ref={root} className="relative mt-2 w-full min-w-0"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault(); event.stopPropagation(); close();
+        }
+      }}>
+      <button ref={trigger} type="button" disabled={disabled}
+        aria-label={`${label}: ${selected?.label ?? placeholder}`}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault(); setOpen(true);
+          }
+        }}
+        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-xl border bg-[#fffdfa] px-3 py-3 text-left text-[16px] leading-snug text-[#30251b] outline-none transition-colors hover:border-[#dcba8a] focus-visible:ring-2 focus-visible:ring-[#c9790b]/40 disabled:opacity-60 sm:px-4 sm:text-[13px] ${open ? "border-[#c9790b]" : "border-[#e9dfd2]"}`}>
+        {SelectedIcon && <SelectedIcon size={18} className="shrink-0 text-[#b77b27]" aria-hidden="true" />}
+        <span className="min-w-0 flex-1 whitespace-normal wrap-break-word">{selected?.label ?? placeholder}</span>
+        <ChevronDown size={17} className={`shrink-0 text-[#aa782d] transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && !disabled && (
+        <div id={listId} role="listbox" aria-label={label}
+          className="absolute inset-x-0 top-full z-70 mt-2 max-h-[min(280px,45dvh)] w-full min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-[#e7d6bf] bg-white p-1.5 shadow-[0_12px_35px_rgba(80,49,13,0.16)]">
+          {options.map((option, index) => {
+            const Icon = option.icon;
+            const active = value === option.value;
+            return (
+              <button key={option.value} ref={(element) => { items.current[index] = element; }}
+                type="button" role="option" aria-selected={active} tabIndex={-1}
+                onClick={() => { onChange(option.value); close(); }}
+                onKeyDown={(event) => {
+                  let next = index;
+                  if (event.key === "ArrowDown") next = (index + 1) % options.length;
+                  else if (event.key === "ArrowUp") next = (index + options.length - 1) % options.length;
+                  else if (event.key === "Home") next = 0;
+                  else if (event.key === "End") next = options.length - 1;
+                  else return;
+                  event.preventDefault(); items.current[next]?.focus();
+                }}
+                className={`flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[14px] leading-snug outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#c9790b] ${active ? "bg-[#fff0d9] font-semibold text-[#955b0e]" : "text-[#30251b] hover:bg-[#fff8ed] focus:bg-[#fff8ed]"}`}>
+                {Icon && <Icon size={18} className="shrink-0 text-[#b77b27]" aria-hidden="true" />}
+                <span className="min-w-0 flex-1 whitespace-normal wrap-break-word">{option.label}</span>
+                {active && <Check size={16} className="shrink-0 text-[#c9790b]" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ==========================================================
    REUSABLE FORM FIELD
    ========================================================== */
@@ -1931,37 +2028,16 @@ export default function OrganizerRequestPage() {
                     label="Enquiry Type"
                     required
                   >
-                    <div className="relative">
-                      <select
-                        value={form.enquiryType}
-                        onChange={(event) =>
-                          update(
-                            "enquiryType",
-                            event.target.value as EnquiryType
-                          )
-                        }
-                        disabled={submitting}
-                        className={`${INPUT_CLASS} appearance-none pr-11`}
-                      >
-                        {ENQUIRY_TYPES.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                          >
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-
-                      <ChevronDown
-                        size={18}
-                        className="
-                          pointer-events-none
-                          absolute right-4 top-6
-                          text-[#aa782d]
-                        "
-                      />
-                    </div>
+                    <PremiumSelect<EnquiryType>
+                      label="Enquiry Type"
+                      value={form.enquiryType}
+                      onChange={(value) => update("enquiryType", value)}
+                      options={ENQUIRY_TYPES.map((option, index) => ({
+                        ...option,
+                        icon: [CalendarDays, Building2, ClipboardList, Headphones, MessageSquare][index],
+                      }))}
+                      disabled={submitting}
+                    />
                   </FormField>
                 </section>
 
@@ -2180,30 +2256,14 @@ export default function OrganizerRequestPage() {
                           label="Event Genre"
                           required
                         >
-                          <select
+                          <PremiumSelect<string>
+                            label="Event Genre"
                             value={form.eventGenre}
-                            onChange={(event) =>
-                              update(
-                                "eventGenre",
-                                event.target.value
-                              )
-                            }
+                            onChange={(value) => update("eventGenre", value)}
+                            options={EVENT_GENRES.map((genre) => ({ value: genre, label: genre, icon: Ticket }))}
                             disabled={submitting}
-                            className={INPUT_CLASS}
-                          >
-                            <option value="">
-                              Select event genre
-                            </option>
-
-                            {EVENT_GENRES.map((genre) => (
-                              <option
-                                key={genre}
-                                value={genre}
-                              >
-                                {genre}
-                              </option>
-                            ))}
-                          </select>
+                            placeholder="Select event genre"
+                          />
                         </FormField>
 
                         {/* EVENT COUNTRY */}
@@ -2389,26 +2449,13 @@ export default function OrganizerRequestPage() {
                         </FormField>
 
                         <FormField label="Venue / Seat Layout">
-                          <select
+                          <PremiumSelect<VenueLayout>
+                            label="Venue / Seat Layout"
                             value={form.venueLayout}
-                            onChange={(event) =>
-                              update(
-                                "venueLayout",
-                                event.target.value as VenueLayout
-                              )
-                            }
+                            onChange={(value) => update("venueLayout", value)}
+                            options={LAYOUTS.map((layout) => ({ ...layout, icon: UsersRound }))}
                             disabled={submitting}
-                            className={INPUT_CLASS}
-                          >
-                            {LAYOUTS.map((layout) => (
-                              <option
-                                key={layout.value}
-                                value={layout.value}
-                              >
-                                {layout.label}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         </FormField>
                       </div>
                     </section>
@@ -2659,15 +2706,15 @@ export default function OrganizerRequestPage() {
                     >
                       <ClipboardList size={20} />
 
-                      <h2 className="text-[15px] font-bold text-white">
+                      <h2 className="text-[17px] sm:text-[15px] font-bold text-white">
                         How It Works
                       </h2>
                     </div>
 
                     <p
                       className="
-                        mt-2 text-[11px]
-                        leading-relaxed text-white/70
+                        mt-2 text-[14px] sm:text-[11px]
+                        leading-relaxed text-white/90 sm:text-white/70
                       "
                     >
                       A straightforward way to connect
@@ -2675,7 +2722,7 @@ export default function OrganizerRequestPage() {
                     </p>
                   </div>
 
-                  <div className="space-y-5 p-5">
+                  <div className="space-y-6 sm:space-y-5 p-5">
                     {[
                       [
                         "01",
@@ -2704,23 +2751,23 @@ export default function OrganizerRequestPage() {
                               items-center justify-center
                               rounded-full
                               bg-[#fff0d8]
-                              text-[11px] font-bold
-                              text-[#b5751a]
+                              text-[13px] sm:text-[11px] font-bold
+                              text-[#87500c] sm:text-[#b5751a]
                             "
                           >
                             {number}
                           </span>
 
                           <div>
-                            <p className="text-[12px] font-bold">
+                            <p className="text-[15px] sm:text-[12px] font-bold">
                               {title}
                             </p>
 
                             <p
                               className="
-                                mt-1 text-[11px]
+                                mt-1 text-[14px] sm:text-[11px]
                                 leading-[1.7]
-                                text-[#8a7868]
+                                text-[#594b3e] sm:text-[#8a7868]
                               "
                             >
                               {description}
@@ -2749,7 +2796,7 @@ export default function OrganizerRequestPage() {
                   >
                     <BadgeCheck size={20} />
 
-                    <h2 className="text-[14px] font-bold">
+                    <h2 className="text-[17px] sm:text-[14px] font-bold text-[#281e16] sm:text-inherit">
                       Why Partner With Us?
                     </h2>
                   </div>
@@ -2758,13 +2805,13 @@ export default function OrganizerRequestPage() {
                     <div
                       className="
                         flex items-start gap-2
-                        text-[11px] leading-[1.7]
-                        text-[#806546]
+                        text-[14px] sm:text-[11px] leading-[1.7]
+                        text-[#594b3e] sm:text-[#806546]
                       "
                     >
                       <Ticket
                         size={16}
-                        className="mt-0.5 shrink-0 text-[#bf7a15]"
+                        className="mt-0.5 shrink-0 max-sm:h-5 max-sm:w-5 text-[#bf7a15]"
                       />
                       Flexible event ticket categories
                       and pricing.
@@ -2773,13 +2820,13 @@ export default function OrganizerRequestPage() {
                     <div
                       className="
                         flex items-start gap-2
-                        text-[11px] leading-[1.7]
-                        text-[#806546]
+                        text-[14px] sm:text-[11px] leading-[1.7]
+                        text-[#594b3e] sm:text-[#806546]
                       "
                     >
                       <MapPin
                         size={16}
-                        className="mt-0.5 shrink-0 text-[#bf7a15]"
+                        className="mt-0.5 shrink-0 max-sm:h-5 max-sm:w-5 text-[#bf7a15]"
                       />
                       Different seating, zone and
                       stadium layouts.
@@ -2788,13 +2835,13 @@ export default function OrganizerRequestPage() {
                     <div
                       className="
                         flex items-start gap-2
-                        text-[11px] leading-[1.7]
-                        text-[#806546]
+                        text-[14px] sm:text-[11px] leading-[1.7]
+                        text-[#594b3e] sm:text-[#806546]
                       "
                     >
                       <Globe2
                         size={16}
-                        className="mt-0.5 shrink-0 text-[#bf7a15]"
+                        className="mt-0.5 shrink-0 max-sm:h-5 max-sm:w-5 text-[#bf7a15]"
                       />
                       Local and international
                       organizer enquiries.
@@ -2803,13 +2850,13 @@ export default function OrganizerRequestPage() {
                     <div
                       className="
                         flex items-start gap-2
-                        text-[11px] leading-[1.7]
-                        text-[#806546]
+                        text-[14px] sm:text-[11px] leading-[1.7]
+                        text-[#594b3e] sm:text-[#806546]
                       "
                     >
                       <ShieldCheck
                         size={16}
-                        className="mt-0.5 shrink-0 text-[#bf7a15]"
+                        className="mt-0.5 shrink-0 max-sm:h-5 max-sm:w-5 text-[#bf7a15]"
                       />
                       Review and approval before
                       event publication.
@@ -2832,15 +2879,15 @@ export default function OrganizerRequestPage() {
                       className="text-[#c9790b]"
                     />
 
-                    <h2 className="text-[14px] font-bold">
+                    <h2 className="text-[17px] sm:text-[14px] font-bold text-[#281e16] sm:text-inherit">
                       Need Assistance?
                     </h2>
                   </div>
 
                   <p
                     className="
-                      mt-3 text-[11px]
-                      leading-[1.8] text-[#887867]
+                      mt-3 text-[14px] sm:text-[11px]
+                      leading-[1.8] text-[#594b3e] sm:text-[#887867]
                     "
                   >
                     For general questions, select
@@ -2872,8 +2919,8 @@ export default function OrganizerRequestPage() {
 
                     <p
                       className="
-                        text-[10px] leading-[1.8]
-                        text-[#917c65]
+                        text-[13px] sm:text-[10px] leading-[1.8]
+                        text-[#594b3e] sm:text-[#917c65]
                       "
                     >
                       Event submission is a request for
