@@ -1,4 +1,3 @@
-
 /* ==========================================================
    VIZHATICKETS — ADVANCED EVENT FORM
    Premium Cream / Gold / Charcoal Design
@@ -819,3 +818,88 @@
     transform: translateY(0);
   }
 }
+
+/* Premium shared dropdowns */
+.vef-select-wrap { width:100%; min-width:0; }
+.vef-select-trigger { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:10px 13px; border:1px solid #e7d9c9; border-radius:10px; background:#fff; color:#24232e; font:inherit; font-weight:500; text-align:left; cursor:pointer; transition:border-color .18s, box-shadow .18s; }
+.vef-select-trigger:hover,.vef-select-trigger[aria-expanded="true"],.vef-select-trigger:focus-visible { border-color:#d28a23; box-shadow:0 0 0 3px #d28a231c; outline:none; }
+.vef-select-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vef-select-trigger > svg { flex-shrink:0; color:#a77836; transition:transform .18s; }
+.vef-chevron-open { transform:rotate(180deg); }
+.vef-select-symbol { display:grid; place-items:center; flex:0 0 28px; height:28px; border-radius:7px; background:#fff4e3; color:#a66b20; font-size:16px; }
+.vef-select-panel { position:fixed; z-index:2100; display:flex; flex-direction:column; overflow:hidden; padding:6px; border:1px solid #e5d2b8; border-radius:13px; background:#fff; color:#24232e; box-shadow:0 16px 40px #38220d26; outline:none; animation:vef-dropdown-in .15s ease both; font-size:13px; }
+.vef-select-search { display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:5px; border:1px solid #eee2d4; border-radius:8px; background:#faf7f2; color:#a66b20; flex-shrink:0; }
+.vef-select-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#24232e; font:inherit; }
+.vef-select-options { overflow-y:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#dec5a4 transparent; }
+.vef-select-option { display:flex; align-items:center; gap:10px; min-height:42px; padding:7px 9px; border-radius:8px; cursor:pointer; font-weight:500; }
+.vef-select-option > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
+.vef-select-option.is-active { background:#faf3e8; }
+.vef-select-option.is-selected { background:#fff0d7; color:#90580d; font-weight:700; }
+.vef-select-option > svg { flex-shrink:0; color:#b47720; }
+.vef-select-empty { padding:16px 10px; text-align:center; color:#81776d; }
+@keyframes vef-dropdown-in { from { opacity:0; } to { opacity:1; } }
+@media(max-width:700px) { .vef-select-trigger,.vef-select-search input { font-size:16px; } .vef-select-option { min-height:46px; font-size:14px; } }
+.vef-select-panel, .vef-select-panel * { box-sizing:border-box; }
+@media(prefers-reduced-motion:reduce) { .vef-select-panel { animation:none; } }
+
+/* Reserve scroll room for downward-only dropdowns. */
+.vef-body:has(.vef-select-trigger[aria-expanded="true"]) { padding-bottom: 350px; }
+
+/* Stadium configuration — scoped to the stadium preview and stand editor. */
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) {
+  min-width: 0;
+  padding: clamp(12px, 2.5vw, 24px);
+  border: 1px solid #eadbca;
+  border-radius: 16px;
+  background: #fff9f0;
+}
+.vef-tickets > svg[aria-label="Stadium section preview"] {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-width: 420px;
+  margin-inline: auto;
+  border: 1px solid #e8d9c7;
+}
+.vef-tickets > svg[aria-label="Stadium section preview"] text {
+  font-weight: 650;
+  pointer-events: none;
+}
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) > .vef-tier {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-grid > .vef-grid {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #eee2d5;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) input[type="color"] {
+  height: 46px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-tier > button {
+  margin: 14px 8px 0 0;
+  min-height: 42px;
+  white-space: normal;
+}
+.vef-tickets:has(> svg[aria-label="Stadium section preview"]) button:focus-visible {
+  outline: 2px solid #b66a08;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) { padding: 12px; gap: 14px; }
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-tier { padding: 12px; }
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-field { font-size: 13px; }
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-field input { font-size: 16px; min-width: 0; }
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-add-btn,
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-remove { min-height: 44px; }
+  .vef-tickets:has(> svg[aria-label="Stadium section preview"]) .vef-remove { min-width: 44px; }
+}
+

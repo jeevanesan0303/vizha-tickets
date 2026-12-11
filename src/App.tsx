@@ -44,6 +44,8 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 import CustomerDashboard from "./pages/CustomerDashboard";
 import MyTicketsPage from "./pages/MyTicketsPage";
+import MobileProfilePage from "./pages/MobileProfilePage";
+import MobileBottomNav from "./components/navigation/MobileBottomNav";
 
 /* ==========================================================
    BOOKING PAGES
@@ -351,6 +353,9 @@ function AppRoutes() {
         element={<ForgotPasswordPage />}
       />
 
+      {/* PUBLIC MOBILE PROFILE — guests and signed-in customers */}
+      <Route path="/mobile-profile" element={<MobileProfilePage />} />
+
       {/* CUSTOMER PROFILE */}
 
       <Route
@@ -509,22 +514,23 @@ function AppRoutes() {
 /* ==========================================================
    APPLICATION CONTENT
 
-   Mobile bottom navigation remains removed.
+   Mobile navigation is enabled only on eligible public routes.
 ========================================================== */
 
 function AppContent() {
+  const { pathname } = useLocation();
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const showMobileNavigation =
+    !/^\/(admin|checkout|booking-success|login|register|forgot-password|event)(\/|$)/.test(path) &&
+    !/^\/events\/.+/.test(path);
+
   return (
     <>
-      {/* AUTOMATIC SCROLL RESTORATION */}
-
       <ScrollToTop />
-
-      {/* APPLICATION ROUTES */}
-
-      <AppRoutes />
-
-      {/* GLOBAL AUTHENTICATION MODAL */}
-
+      <div className={showMobileNavigation && path !== "/mobile-profile" ? "pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pb-0" : undefined}>
+        <AppRoutes />
+      </div>
+      {showMobileNavigation && <MobileBottomNav />}
       <AuthModal />
     </>
   );
@@ -539,6 +545,7 @@ function AppContent() {
                └── AppContent
                     ├── ScrollToTop
                     ├── AppRoutes
+                    ├── MobileBottomNav (eligible routes)
                     └── AuthModal
 ========================================================== */
 

@@ -1,5 +1,8 @@
 import {
   useEffect,
+  useLayoutEffect,
+  useRef,
+  useId,
   useMemo,
   useState,
   type ChangeEvent,
@@ -14,6 +17,8 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
+  Search,
   ClipboardCheck,
   ContactRound,
   ImagePlus,
@@ -25,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 
+import { createPortal } from "react-dom";
 import "./OrganizerForm.css";
 
 /* ==========================================================
@@ -394,8 +400,9 @@ function Field({
   hint?: string;
   children: ReactNode;
 }) {
+  const Wrapper = ["Country", "Settlement Currency", "Settlement Schedule", "Verification Status", "Organizer Account Status", "International Phone Number", "WhatsApp Number", "Organizer Type"].includes(label) ? "div" : "label";
   return (
-    <label className="vof-field">
+    <Wrapper className="vof-field">
       <span className="vof-field-label">
         {label}
         {required && <b> *</b>}
@@ -404,7 +411,7 @@ function Field({
       {children}
 
       {hint && <small>{hint}</small>}
-    </label>
+    </Wrapper>
   );
 }
 
@@ -425,6 +432,85 @@ function ReviewItem({
   );
 }
 
+type DropdownOption = { value: string; label: string; detail?: string; flag?: string; color?: string; short?: string };
+const flagFor = (code: string) => String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0)));
+const countryOptions = COUNTRIES.map(c => ({ value: c.name, label: c.name, detail: c.code, flag: flagFor(c.code) }));
+const dialOptions = COUNTRIES.map(c => ({ value: c.code, label: c.name, detail: c.dial, flag: flagFor(c.code), short: c.dial }));
+const currencyNames: Record<string,string> = { LKR: "Sri Lankan Rupee", GBP: "British Pound", EUR: "Euro", CHF: "Swiss Franc", USD: "US Dollar", INR: "Indian Rupee", CAD: "Canadian Dollar", AUD: "Australian Dollar" };
+const statusColors: Record<string,string> = { Draft: "#94a3b8", Active: "#16834b", Inactive: "#b7791f", Suspended: "#c24141", "Not Started": "#94a3b8", "Under Review": "#b7791f", Verified: "#16834b", Rejected: "#c24141" };
+const simpleOptions = (values: string[]) => values.map(value => ({ value, label: value, color: statusColors[value] }));
+
+function OrganizerSelect({ value, onChange, options, label, searchable = false, compact = false, placeholder = "Select option" }: {
+  value: string; onChange: (value: string) => void; options: DropdownOption[]; label: string; searchable?: boolean; compact?: boolean; placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 0 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const selected = options.find(o => o.value === value);
+  const filtered = options.filter(o => `${o.label} ${o.detail ?? ""} ${o.value}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const close = (restore = false) => { setOpen(false); if (restore) trigger.current?.focus({ preventScroll: true }); };
+  const choose = (next: string) => { onChange(next); close(true); };
+  const show = () => { setQuery(""); setActive(Math.max(0, options.findIndex(o => o.value === value))); setOpen(true); };
+  useLayoutEffect(() => {
+    if (!open) return;
+    const body = trigger.current?.closest<HTMLElement>(".vof-body");
+    const place = () => {
+      const r = trigger.current?.getBoundingClientRect();
+      if (!r) return;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const width = Math.min(compact ? Math.max(r.width, 290) : r.width, window.innerWidth - 24);
+      setPosition({ left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)), top: r.bottom + 6, width, maxHeight: Math.max(0, Math.min(310, vh - r.bottom - 18)) });
+    };
+    const r = trigger.current?.getBoundingClientRect();
+    if (body && r) {
+      const desired = Math.min(310, options.length * 44 + (searchable ? 58 : 14));
+      const available = (window.visualViewport?.height ?? window.innerHeight) - r.bottom - 18;
+      if (available < desired) body.scrollTop += Math.min(desired - available, Math.max(0, r.top - body.getBoundingClientRect().top - 8));
+    }
+    place();
+    const outside = (e: PointerEvent) => { if (!trigger.current?.contains(e.target as Node) && !panel.current?.contains(e.target as Node)) setOpen(false); };
+    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) place(); };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("scroll", scroll, true);
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    panel.current?.focus({ preventScroll: true });
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("scroll", scroll, true); window.removeEventListener("resize", place); window.visualViewport?.removeEventListener("resize", place); };
+  }, [open, compact, searchable, options.length]);
+  useEffect(() => {
+    const item = list.current?.children[active] as HTMLElement | undefined;
+    const container = list.current;
+    if (!open || !item || !container) return;
+    const a = item.getBoundingClientRect(), b = container.getBoundingClientRect();
+    if (a.top < b.top) container.scrollTop -= b.top - a.top;
+    else if (a.bottom > b.bottom) container.scrollTop += a.bottom - b.bottom;
+  }, [open, active]);
+  const marker = (o?: DropdownOption) => o?.flag ? <span className="vof-select-symbol" aria-hidden="true">{o.flag}</span> : o?.color ? <span className="vof-status-dot" style={{ background: o.color }} aria-hidden="true" /> : null;
+  return <div className="vof-select-wrap">
+    <button ref={trigger} type="button" className="vof-select-trigger" aria-label={`${label}: ${selected?.label ?? placeholder}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : show()} onKeyDown={e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); show(); } }}>
+      {marker(selected)}<span className="vof-select-value">{(compact ? selected?.short : selected?.label) ?? (value || placeholder)}</span><ChevronDown size={16} className={open ? "vof-chevron-open" : ""} />
+    </button>
+    {open && createPortal(<div ref={panel} className="vof-select-panel" style={position} tabIndex={-1} onKeyDown={e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setActive(i => Math.max(0, Math.min(filtered.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))); }
+      else if (e.key === "Enter") { e.preventDefault(); if (filtered[active]) choose(filtered[active].value); }
+      else if (e.key === "Tab") { e.preventDefault(); if (searchable && document.activeElement === panel.current && !e.shiftKey) search.current?.focus({ preventScroll: true }); else close(true); }
+    }}>
+      {searchable && <div className="vof-select-search"><Search size={16}/><input ref={search} aria-label={`Search ${label}`} placeholder={`Search ${compact ? "country or code" : "options"}...`} value={query} onChange={e => { setQuery(e.target.value); setActive(0); }} /></div>}
+      <div ref={list} id={id} role="listbox" aria-label={label} className="vof-select-options">
+        {filtered.map((o, i) => <div key={o.value} role="option" aria-selected={o.value === value} className={`vof-select-option ${o.value === value ? "is-selected" : ""} ${active === i ? "is-active" : ""}`} onPointerMove={() => setActive(i)} onMouseDown={e => e.preventDefault()} onClick={() => choose(o.value)}>{marker(o)}<span className="vof-option-label">{o.label}</span>{o.detail && <small>{o.detail}</small>}{o.value === value && <Check size={16}/>}</div>)}
+        {!filtered.length && <div className="vof-select-empty">No matching options</div>}
+      </div>
+    </div>, document.body)}
+  </div>;
+}
+
 function PhoneInput({
   label,
   dialCode,
@@ -442,6 +528,7 @@ function PhoneInput({
   required?: boolean;
   hint?: string;
 }) {
+  const [countryCode, setCountryCode] = useState(() => COUNTRIES.find(c => c.dial === dialCode)?.code ?? "LK");
   return (
     <Field
       label={label}
@@ -449,23 +536,8 @@ function PhoneInput({
       hint={hint}
     >
       <div className="vof-phone-control">
-        <div className="vof-select-wrap vof-dial-select">
-          <select
-            aria-label={`${label} country calling code`}
-            value={dialCode}
-            onChange={(event) =>
-              onDialCodeChange(event.target.value)
-            }
-          >
-            {COUNTRIES.map((country) => (
-              <option
-                key={`${country.code}-${country.dial}`}
-                value={country.dial}
-              >
-                {country.code} ({country.dial})
-              </option>
-            ))}
-          </select>
+        <div className="vof-dial-select">
+          <OrganizerSelect compact searchable label={`${label} country calling code`} value={countryCode} options={dialOptions} onChange={code => { setCountryCode(code); const country = COUNTRIES.find(c => c.code === code); if (country) onDialCodeChange(country.dial); }} />
         </div>
 
         <input
@@ -892,27 +964,7 @@ export default function OrganizerForm({
             </Field>
 
             <Field label="Country" required>
-              <div className="vof-select-wrap">
-                <select
-                  value={draft.country}
-                  onChange={(event) =>
-                    update("country", event.target.value)
-                  }
-                >
-                  <option value="">
-                    Select country
-                  </option>
-
-                  {COUNTRIES.map((country) => (
-                    <option
-                      key={country.code}
-                      value={country.name}
-                    >
-                      {country.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <OrganizerSelect label="Country" searchable value={draft.country} options={countryOptions} onChange={value => update("country", value)} />
             </Field>
 
             {draft.organizerType === "Company" && (
@@ -1192,47 +1244,11 @@ export default function OrganizerForm({
             </Field>
 
             <Field label="Settlement Currency">
-              <div className="vof-select-wrap">
-                <select
-                  value={draft.settlementCurrency}
-                  onChange={(event) =>
-                    update(
-                      "settlementCurrency",
-                      event.target.value
-                    )
-                  }
-                >
-                  {CURRENCIES.map((currency) => (
-                    <option
-                      key={currency}
-                      value={currency}
-                    >
-                      {currency}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <OrganizerSelect label="Settlement Currency" searchable value={draft.settlementCurrency} options={CURRENCIES.map(value => ({ value, label: value, detail: currencyNames[value] }))} onChange={value => update("settlementCurrency", value)} />
             </Field>
 
             <Field label="Settlement Schedule">
-              <div className="vof-select-wrap">
-                <select
-                  value={draft.settlementSchedule}
-                  onChange={(event) =>
-                    update(
-                      "settlementSchedule",
-                      event.target.value as SettlementSchedule
-                    )
-                  }
-                >
-                  <option value="After Event">
-                    After Event
-                  </option>
-                  <option value="Weekly">Weekly</option>
-                  <option value="Monthly">Monthly</option>
-                  <option value="Custom">Custom</option>
-                </select>
-              </div>
+              <OrganizerSelect label="Settlement Schedule"  value={draft.settlementSchedule} options={simpleOptions(["After Event", "Weekly", "Monthly", "Custom"])} onChange={value => update("settlementSchedule", value as SettlementSchedule)} />
             </Field>
 
             <Field label="Agreement Date">
@@ -1288,49 +1304,11 @@ export default function OrganizerForm({
         return (
           <div className="vof-grid">
             <Field label="Verification Status">
-              <div className="vof-select-wrap">
-                <select
-                  value={draft.verificationStatus}
-                  onChange={(event) =>
-                    update(
-                      "verificationStatus",
-                      event.target.value as VerificationStatus
-                    )
-                  }
-                >
-                  <option value="Not Started">
-                    Not Started
-                  </option>
-                  <option value="Under Review">
-                    Under Review
-                  </option>
-                  <option value="Verified">
-                    Verified
-                  </option>
-                  <option value="Rejected">
-                    Rejected
-                  </option>
-                </select>
-              </div>
+              <OrganizerSelect label="Verification Status"  value={draft.verificationStatus} options={simpleOptions(["Not Started", "Under Review", "Verified", "Rejected"])} onChange={value => update("verificationStatus", value as VerificationStatus)} />
             </Field>
 
             <Field label="Organizer Account Status">
-              <div className="vof-select-wrap">
-                <select
-                  value={draft.status}
-                  onChange={(event) =>
-                    update(
-                      "status",
-                      event.target.value as OrganizerStatus
-                    )
-                  }
-                >
-                  <option value="Draft">Draft</option>
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
-              </div>
+              <OrganizerSelect label="Organizer Account Status"  value={draft.status} options={simpleOptions(["Draft", "Active", "Inactive", "Suspended"])} onChange={value => update("status", value as OrganizerStatus)} />
             </Field>
 
             <div className="vof-wide">

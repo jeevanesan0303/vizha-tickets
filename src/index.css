@@ -66,7 +66,7 @@
   /* MOBILE NAVIGATION */
 
   --mobile-header-height: 64px;
-  --mobile-bottom-nav-height: 64px;
+  --mobile-bottom-nav-height: 72px;
 
   /* DEVICE SAFE AREAS */
 
@@ -532,10 +532,9 @@ img {
 }
 
 /* ==========================================================
-   MOBILE BOTTOM NAVIGATION PREPARATION
+   MOBILE BOTTOM NAVIGATION
 
-   These styles will be activated when MobileBottomNav.tsx
-   is created and integrated into App.tsx.
+   Home, Events and Profile. Mobile only.
    ========================================================== */
 
 .vizha-mobile-bottom-nav {
@@ -555,7 +554,7 @@ img {
     display: grid;
 
     grid-template-columns:
-      repeat(4, minmax(0, 1fr));
+      repeat(3, minmax(0, 1fr));
 
     min-height: calc(
       var(--mobile-bottom-nav-height) +
@@ -568,8 +567,8 @@ img {
       6px + var(--safe-area-bottom)
     );
 
-    padding-left: var(--safe-area-left);
-    padding-right: var(--safe-area-right);
+    padding-left: max(8px, var(--safe-area-left));
+    padding-right: max(8px, var(--safe-area-right));
 
     border-top: 1px solid var(--border);
 
@@ -577,6 +576,13 @@ img {
 
     box-shadow:
       0 -5px 25px rgba(30, 20, 10, 0.06);
+  }
+
+  .vizha-mobile-bottom-nav > a {
+    min-width: 0;
+    min-height: 56px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Prevent bottom navigation from covering page content */
@@ -608,7 +614,7 @@ img {
    MOBILE RESPONSIVE DESIGN
    ========================================================== */
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   :root {
     /* LAYOUT */
 
@@ -631,7 +637,7 @@ img {
     /* NAVIGATION */
 
     --mobile-header-height: 60px;
-    --mobile-bottom-nav-height: 64px;
+    --mobile-bottom-nav-height: 72px;
   }
 
   .vizha-container {

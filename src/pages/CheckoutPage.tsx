@@ -1,4 +1,3 @@
-
 import {
   useEffect,
   useRef,
@@ -43,6 +42,7 @@ import {
   getEventBookingZones,
   getEventSeat,
   getEventSeatingConfig,
+  getEventStadiumConfig,
   getEventTicketTier,
   getEventTicketTiers,
   getZoneTicketPrice,
@@ -790,6 +790,7 @@ function CheckoutContent({
      ======================================================== */
 
   const [step, setStep] = useState<CheckoutStep>(1);
+  const stadiumSelection = step === 1 && bookingMode === "zone" && Boolean(getEventStadiumConfig(event));
 
   const [quantity, setQuantity] = useState(
     Number.isInteger(requestedQuantity) &&
@@ -857,6 +858,9 @@ function CheckoutContent({
     bookingEnabled: event.bookingEnabled,
     salesStart: event.salesStart,
     salesEnd: event.salesEnd,
+    stadium: event.stadiumConfig,
+    zones: event.bookingZones,
+    seating: getEventSeatingConfig(event),
     tiers: event.ticketTiers?.map((tier) => ({
       id: tier.id,
       price: tier.price,
@@ -1002,7 +1006,7 @@ function CheckoutContent({
   const inputClass =
     "mt-1.5 h-11 w-full rounded-xl border " +
     "border-[#e9ded2] bg-[#fdfaf7] px-4 " +
-    "text-[13px] text-[#292019] outline-none " +
+    "text-base sm:text-[13px] text-[#292019] outline-none " +
     "transition focus:border-[#db8416] " +
     "focus:bg-white focus:ring-4 " +
     "focus:ring-[#e9a346]/10";
@@ -1494,12 +1498,19 @@ function CheckoutContent({
 
   return (
     <div className="min-h-screen bg-[#fffaf2] text-[#211b15]">
-      <Header />
+      {stadiumSelection ? (
+        <header className="sticky top-0 z-30 border-b border-[#eee3d4] bg-white">
+          <div className="vizha-container flex min-h-16 items-center gap-3 py-3">
+            <Link to={`/events/${encodeURIComponent(event.slug)}`} aria-label="Back to event" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#eadfce]"><ArrowLeft size={21} /></Link>
+            <div className="min-w-0 flex-1"><h1 className="break-words text-base font-bold sm:text-xl">{event.title}</h1><p className="text-sm text-[#766554]">{event.date} · {event.time} · {event.venue}</p></div>
+          </div>
+        </header>
+      ) : <Header />}
 
-      <main className="pb-16">
+      <main className={stadiumSelection ? "pb-[calc(120px+env(safe-area-inset-bottom,0px))] lg:pb-16" : "pb-16"}>
         {/* BREADCRUMB */}
 
-        <div className="border-b border-[#eee3d4] bg-white">
+        <div className={stadiumSelection ? "hidden" : "border-b border-[#eee3d4] bg-white"}>
           <div className="vizha-container flex min-h-14 items-center gap-2 text-[12px]">
             <Link
               to={`/events/${encodeURIComponent(event.slug)}`}
@@ -1520,10 +1531,10 @@ function CheckoutContent({
           </div>
         </div>
 
-        <div className="vizha-container pt-8 sm:pt-10">
+        <div className={stadiumSelection ? "vizha-container pt-4 sm:pt-6" : "vizha-container pt-8 sm:pt-10"}>
           {/* PAGE HEADING */}
 
-          <div className="mb-7">
+          <div className={stadiumSelection ? "hidden" : "mb-7"}>
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#c9790b]">
               VizhaTickets · Demo Checkout
             </p>
@@ -1564,7 +1575,7 @@ function CheckoutContent({
 
           {/* CUSTOMER SIGN-IN */}
 
-          {!isAuthenticated && (
+          {!isAuthenticated && !stadiumSelection && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#ecd3a5] bg-[#fff2dc] p-4">
               <div className="flex items-start gap-3">
                 <LockKeyhole
@@ -1596,7 +1607,7 @@ function CheckoutContent({
 
           {/* STEPS */}
 
-          <div className="mb-7 flex items-center gap-3 rounded-2xl border border-[#eee2d3] bg-white p-4 sm:px-6">
+          <div className={stadiumSelection ? "hidden" : "mb-7 flex items-center gap-3 rounded-2xl border border-[#eee2d3] bg-white p-4 sm:px-6"}>
             <div className="flex items-center gap-2">
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
@@ -1671,7 +1682,7 @@ function CheckoutContent({
 
                   {/* ADMIN VENUE IMAGE */}
 
-                  {event.venueLayoutImage && (
+                  {event.venueLayoutImage && !stadiumSelection && (
                     <section className="rounded-[23px] border border-[#eee2d4] bg-white p-5 sm:p-7">
                       <h2 className="text-[16px] font-bold">
                         Venue Layout Reference
@@ -1722,7 +1733,7 @@ function CheckoutContent({
                       </p>
                     </div>
 
-                    <div className="mt-5 space-y-5">
+                    <details className="mt-4" open={!stadiumSelection || undefined}><summary className="cursor-pointer py-2 text-sm font-semibold text-[#9b6c2b]">Read full booking policies</summary><div className="mt-5 space-y-5">
                       <div>
                         <h3 className="text-[12px] font-bold">
                           Cancellation & Refunds
@@ -1783,6 +1794,7 @@ function CheckoutContent({
                       ) : null}
                     </div>
 
+                    </details>
                     <label className="mt-6 flex cursor-pointer items-start gap-3 border-t border-[#eee3d5] pt-5">
                       <input
                         type="checkbox"
@@ -2158,7 +2170,7 @@ function CheckoutContent({
                       type="button"
                       onClick={handleProceed}
                       disabled={!selectionValid || !canProceed}
-                      className="group mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#ffa115] to-[#e47a04] px-5 text-[13px] font-bold text-white shadow-[0_6px_17px_rgba(201,121,11,0.18)] transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`${stadiumSelection ? "hidden lg:flex" : "flex"} group mt-6 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#ffa115] to-[#e47a04] px-5 text-[13px] font-bold text-white shadow-[0_6px_17px_rgba(201,121,11,0.18)] transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50`}
                     >
                       Proceed to Customer Details
                       <ArrowRight size={17} />
@@ -2206,7 +2218,17 @@ function CheckoutContent({
         </div>
       </main>
 
-      <Footer />
+      {!stadiumSelection && <Footer />}
+      {stadiumSelection && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#eadfce] bg-white px-4 pt-3 shadow-lg lg:hidden" style={{paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))"}}>
+          {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1"><p className="truncate text-xs text-[#766554]">{ticketLabel} · {ticketQuantity} tickets</p><p className="break-words text-lg font-bold text-[#a85f08]">{money(event.currency, total)}</p><p className="text-xs text-[#766554]">Demo total incl. fee</p></div>
+            <button type="button" onClick={handleProceed} disabled={!canProceed} className="min-h-12 rounded-xl bg-[#b66b08] px-4 text-sm font-bold text-white disabled:opacity-50">{isAuthenticated ? "Proceed" : "Sign in to proceed"}</button>
+          </div>
+          {!canProceed && <p className="mt-1 text-xs text-[#766554]">{selectionValid ? "Accept the booking conditions above." : selectionError}</p>}
+        </div>
+      )}
 
       {/* TEST CARD POPUP */}
 

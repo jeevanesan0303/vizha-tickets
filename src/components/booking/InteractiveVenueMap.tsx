@@ -1,4 +1,3 @@
-
 import { useState, type CSSProperties } from "react";
 
 import {
@@ -20,6 +19,7 @@ import {
 import {
   calculateSelectedSeats,
   getEventBookingMode,
+  getEventStadiumConfig,
   getEventBookingZones,
   getEventSeat,
   getEventSeatingConfig,
@@ -145,68 +145,6 @@ function getZoneColor(
    STADIUM SVG GEOMETRY
    ========================================================== */
 
-function polarPoint(
-  centerX: number,
-  centerY: number,
-  radius: number,
-  degrees: number
-) {
-  const angle = (degrees * Math.PI) / 180;
-
-  return {
-    x: centerX + radius * Math.cos(angle),
-    y: centerY + radius * Math.sin(angle),
-  };
-}
-
-function createRingSegment(
-  centerX: number,
-  centerY: number,
-  outerRadius: number,
-  innerRadius: number,
-  startAngle: number,
-  endAngle: number
-): string {
-  const outerStart = polarPoint(
-    centerX,
-    centerY,
-    outerRadius,
-    startAngle
-  );
-
-  const outerEnd = polarPoint(
-    centerX,
-    centerY,
-    outerRadius,
-    endAngle
-  );
-
-  const innerEnd = polarPoint(
-    centerX,
-    centerY,
-    innerRadius,
-    endAngle
-  );
-
-  const innerStart = polarPoint(
-    centerX,
-    centerY,
-    innerRadius,
-    startAngle
-  );
-
-  const largeArc =
-    endAngle - startAngle > 180 ? 1 : 0;
-
-  return [
-    `M ${outerStart.x} ${outerStart.y}`,
-    `A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
-    `L ${innerEnd.x} ${innerEnd.y}`,
-    `A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${innerStart.x} ${innerStart.y}`,
-    "Z",
-  ].join(" ");
-}
-
 /* ==========================================================
    LEGEND
    ========================================================== */
@@ -225,7 +163,7 @@ function VenueLegend({
         style={{ backgroundColor: color }}
       />
 
-      <span className="text-[10px] font-medium text-[#837262]">
+      <span className="text-xs font-medium text-[#837262]">
         {label}
       </span>
     </div>
@@ -263,12 +201,12 @@ function ZoomControls({
         title="Zoom out"
         disabled={zoom <= MIN_ZOOM}
         onClick={() => update(-1)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd] disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <ZoomOut size={16} />
       </button>
 
-      <span className="min-w-10.75 text-center text-[11px] font-extrabold tabular-nums text-[#624f3c]">
+      <span className="min-w-10.75 text-center text-xs font-extrabold tabular-nums text-[#624f3c]">
         {Math.round(zoom * 100)}%
       </span>
 
@@ -278,7 +216,7 @@ function ZoomControls({
         title="Zoom in"
         disabled={zoom >= MAX_ZOOM}
         onClick={() => update(1)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd] disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <ZoomIn size={16} />
       </button>
@@ -290,7 +228,7 @@ function ZoomControls({
         aria-label="Reset zoom"
         title="Reset zoom"
         onClick={() => onChange(1)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd]"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-[#86653a] transition hover:bg-[#fff1dd]"
       >
         <RotateCcw size={15} />
       </button>
@@ -340,22 +278,9 @@ export default function InteractiveVenueMap({
 
   const seating = getEventSeatingConfig(event);
 
-  const eventType =
-    event.eventType?.toLowerCase() ?? "";
-
-  const category =
-    event.category.toLowerCase();
-
-  /* Determine which zone map to render */
-
-  const isStadium =
-    mode === "zone" &&
-    (
-      category === "sports" ||
-      eventType.includes("cricket") ||
-      eventType.includes("football") ||
-      eventType.includes("stadium")
-    );
+  const stadium = getEventStadiumConfig(event);
+  const isStadium = mode === "zone" && Boolean(stadium);
+  const [showPrices, setShowPrices] = useState(false);
 
   /* ========================================================
      TICKET LIMITS
@@ -576,48 +501,6 @@ export default function InteractiveVenueMap({
   };
 
   /* ========================================================
-     STADIUM SECTIONS
-
-     IMPORTANT FIX:
-
-     Array.from receives (value, index), not an array
-     as the third argument. The previous code using
-     all.length would cause a TypeScript error.
-
-     The total section count is calculated separately.
-     ======================================================== */
-
-  const stadiumSectionCount =
-    zones.length > 0
-      ? Math.max(8, zones.length * 2)
-      : 0;
-
-  const stadiumSections =
-    stadiumSectionCount > 0
-      ? Array.from(
-          {
-            length: stadiumSectionCount,
-          },
-          (_, index) => {
-            const zone =
-              zones[index % zones.length];
-
-            const step =
-              360 / stadiumSectionCount;
-
-            return {
-              zone,
-              index,
-              start:
-                -90 + index * step + 1.5,
-              end:
-                -90 + (index + 1) * step - 1.5,
-            };
-          }
-        )
-      : [];
-
-  /* ========================================================
      DISPLAY INFORMATION
      ======================================================== */
 
@@ -627,7 +510,7 @@ export default function InteractiveVenueMap({
       : mode === "zone"
         ? isStadium
           ? "Stadium Seating Layout"
-          : "Concert Venue Layout"
+          : "Event Area Selection"
         : "General Admission";
 
   const selectionLabel =
@@ -679,7 +562,7 @@ export default function InteractiveVenueMap({
                   : "Choose Your Tickets"}
             </h2>
 
-            <p className="mt-1 text-[11px] text-[#8d7e70]">
+            <p className="mt-1 text-xs text-[#8d7e70]">
               {event.venue}
             </p>
           </div>
@@ -697,7 +580,7 @@ export default function InteractiveVenueMap({
           MAP AND PRICE PANEL
           ==================================================== */}
 
-      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_300px]">
 
         {/* ==================================================
             LEFT SIDE — VENUE MAP
@@ -714,12 +597,12 @@ export default function InteractiveVenueMap({
                 {layoutTitle}
               </h3>
 
-              <p className="mt-1 text-[10px] text-[#a08d7b]">
+              <p className="mt-1 text-xs text-[#a08d7b]">
                 Interactive event layout · Demo
               </p>
             </div>
 
-            <span className="max-w-full rounded-full border border-[#e8d9c4] bg-white px-3 py-1.5 text-[10px] font-bold text-[#a17438]">
+            <span className="max-w-full rounded-full border border-[#e8d9c4] bg-white px-3 py-1.5 text-xs font-bold text-[#a17438]">
               {selectionLabel}
             </span>
           </div>
@@ -751,287 +634,36 @@ export default function InteractiveVenueMap({
               STADIUM INTERACTIVE MAP
               ================================================ */}
 
-          {mode === "zone" &&
-            isStadium &&
-            zones.length > 0 && (
-
-            <div className="overflow-auto rounded-[20px] border border-[#e4e6e9] bg-white p-2 sm:p-4">
-
-              <div
-                className="mx-auto"
-                style={{
-                  width: `${zoom * 100}%`,
-                  minWidth: `${380 * zoom}px`,
-                }}
-              >
-
-                <svg
-                  viewBox="0 0 800 590"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="block h-auto w-full"
-                  role="group"
-                  aria-label="Interactive demo stadium section map"
-                >
-
-                  <rect
-                    x="8"
-                    y="8"
-                    width="784"
-                    height="574"
-                    rx="24"
-                    fill="#FCFDFE"
-                  />
-
-                  {/* STADIUM SEATING RING */}
-
-                  <g transform="translate(400 280) scale(1 .76) translate(-400 -280)">
-
-                    {stadiumSections.map(
-                      ({
-                        zone,
-                        index,
-                        start,
-                        end,
-                      }) => {
-                        const active =
-                          selectedZoneId === zone.id;
-
-                        const price =
-                          getZoneTicketPrice(
-                            event,
-                            zone.id
-                          );
-
-                        const available =
-                          zone.available !== false &&
-                          isValidPrice(price);
-
-                        const color =
-                          getZoneColor(
-                            zone,
-                            index
-                          );
-
-                        const path =
-                          createRingSegment(
-                            400,
-                            280,
-                            263,
-                            163,
-                            start,
-                            end
-                          );
-
-                        const middleAngle =
-                          (start + end) / 2;
-
-                        const labelPoint =
-                          polarPoint(
-                            400,
-                            280,
-                            214,
-                            middleAngle
-                          );
-
-                        return (
-                          <g
-                            key={`${zone.id}-${index}`}
-                          >
-                            <path
-                              d={path}
-                              fill={
-                                available
-                                  ? color
-                                  : "#CDD0D4"
-                              }
-                              fillOpacity={
-                                active ? 1 : 0.82
-                              }
-                              stroke={
-                                active
-                                  ? GOLD
-                                  : "#FFFFFF"
-                              }
-                              strokeWidth={
-                                active ? 7 : 3
-                              }
-                              role="button"
-                              tabIndex={
-                                !disabled && available
-                                  ? 0
-                                  : -1
-                              }
-                              aria-label={`${zone.name}, ${
-                                available
-                                  ? formatMoney(
-                                      event.currency,
-                                      price
-                                    )
-                                  : "unavailable"
-                              }`}
-                              aria-pressed={active}
-                              onClick={() =>
-                                selectZone(zone)
-                              }
-                              onKeyDown={(eventKey) => {
-                                if (
-                                  eventKey.key === "Enter" ||
-                                  eventKey.key === " "
-                                ) {
-                                  eventKey.preventDefault();
-                                  selectZone(zone);
-                                }
-                              }}
-                              className={
-                                available && !disabled
-                                  ? "cursor-pointer transition-all hover:brightness-105 focus:outline-none"
-                                  : "cursor-not-allowed"
-                              }
-                            />
-
-                            <circle
-                              cx={labelPoint.x}
-                              cy={labelPoint.y}
-                              r="20"
-                              fill={
-                                active
-                                  ? GOLD
-                                  : "#FFFFFF"
-                              }
-                              stroke={
-                                active
-                                  ? "#FFFFFF"
-                                  : "#E4DFD8"
-                              }
-                              strokeWidth="2"
-                              pointerEvents="none"
-                            />
-
-                            <text
-                              x={labelPoint.x}
-                              y={labelPoint.y + 4}
-                              textAnchor="middle"
-                              fontSize="12"
-                              fontWeight="800"
-                              fill={
-                                active
-                                  ? "#FFFFFF"
-                                  : "#43352B"
-                              }
-                              pointerEvents="none"
-                            >
-                              {index + 1}
-                            </text>
-                          </g>
-                        );
-                      }
+          {mode === "zone" && stadium && (
+            <div className="min-w-0 rounded-2xl border border-[#e4e6e9] bg-white p-2 sm:p-4">
+              <div className="mb-2 flex items-center justify-between gap-2 px-2">
+                <span className="text-sm font-semibold capitalize">{stadium.sport} · {stadium.layout}</span>
+                <button type="button" aria-pressed={showPrices} onClick={() => setShowPrices(v => !v)} className="min-h-11 rounded-xl border border-[#e8dac8] px-3 text-sm font-semibold text-[#86653a]">{showPrices ? "Hide prices" : "Show prices"}</button>
+              </div>
+              <div className="max-h-[65dvh] overflow-auto overscroll-contain rounded-xl bg-[#f7f4ee]">
+                <div className="mx-auto" style={{ width: `${zoom * 100}%` }}>
+                  <svg viewBox="0 0 1000 1000" className="block h-auto w-full" role="group" aria-label="Interactive stadium sections">
+                    <rect width={1000} height={1000} fill="#f7f4ee" />
+                    {stadium.mapImage ? <image href={stadium.mapImage} width={1000} height={1000} preserveAspectRatio="none" /> : stadium.layout !== "custom" && (
+                      <g pointerEvents="none">
+                        {stadium.layout === "oval" ? <ellipse cx={500} cy={500} rx={200} ry={300} fill="#b8d8b1" /> : <rect x={300} y={250} width={400} height={500} rx={stadium.layout === "arena" ? 80 : 8} fill="#b8d8b1" />}
+                        {stadium.sport === "cricket" ? <g><rect x={480} y={420} width={40} height={160} rx={4} fill="#d9c28b"/><path d="M470 440 H530 M470 560 H530" stroke="white" strokeWidth={4}/></g> : stadium.sport === "athletics" ? <g>{[0,1,2,3].map(i => <rect key={i} x={330+i*12} y={280+i*12} width={340-i*24} height={440-i*24} rx={150-i*12} fill="none" stroke="#b86b50" strokeWidth={7}/>)}</g> : stadium.sport === "boxing" ? <rect x={405} y={405} width={190} height={190} fill="#c7d9e7" stroke="white" strokeWidth={8}/> : stadium.sport !== "other" ? <g fill="none" stroke="white" strokeWidth={5}><rect x={360} y={330} width={280} height={340} rx={4}/><path d="M360 500 H640"/>{["football","basketball","hockey","rugby"].includes(stadium.sport) && <circle cx={500} cy={500} r={42}/>} {stadium.sport === "football" && <path d="M430 330 V390 H570 V330 M430 670 V610 H570 V670"/>}{["tennis","badminton","volleyball"].includes(stadium.sport) && <path d="M390 330 V670 M610 330 V670 M360 430 H640 M360 570 H640"/>}</g> : null}
+                      </g>
                     )}
-
-                    {/* STADIUM RUNNING TRACK */}
-
-                    <ellipse
-                      cx="400"
-                      cy="280"
-                      rx="156"
-                      ry="155"
-                      fill="#E67C66"
-                      stroke="#FFFFFF"
-                      strokeWidth="9"
-                    />
-
-                    {[148, 137, 126].map(
-                      (radius) => (
-                        <ellipse
-                          key={radius}
-                          cx="400"
-                          cy="280"
-                          rx={radius}
-                          ry={radius}
-                          fill="none"
-                          stroke="#FFD2C8"
-                          strokeWidth="2.5"
-                        />
-                      )
-                    )}
-
-                    {/* CENTRAL PLAYING FIELD */}
-
-                    <ellipse
-                      cx="400"
-                      cy="280"
-                      rx="108"
-                      ry="107"
-                      fill="#3AA765"
-                      stroke="#FFFFFF"
-                      strokeWidth="5"
-                    />
-
-                    <ellipse
-                      cx="400"
-                      cy="280"
-                      rx="92"
-                      ry="91"
-                      fill="#43B570"
-                      stroke="#D9FCE5"
-                      strokeWidth="2"
-                    />
-
-                    {/* CRICKET PITCH */}
-
-                    <rect
-                      x="393"
-                      y="248"
-                      width="14"
-                      height="64"
-                      rx="3"
-                      fill="#D9C28B"
-                      stroke="#F4E4BC"
-                      strokeWidth="2"
-                    />
-
-                    <line
-                      x1="387"
-                      y1="255"
-                      x2="413"
-                      y2="255"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                    />
-
-                    <line
-                      x1="387"
-                      y1="305"
-                      x2="413"
-                      y2="305"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                    />
-
-                  </g>
-
-                  {/* LABEL */}
-
-                  <text
-                    x="400"
-                    y="546"
-                    textAnchor="middle"
-                    fontSize="16"
-                    fontWeight="800"
-                    fill="#776B62"
-                  >
-                    STADIUM SECTION MAP
-                  </text>
-
-                  <text
-                    x="400"
-                    y="568"
-                    textAnchor="middle"
-                    fontSize="12"
-                    fill="#9A8D81"
-                  >
-                    Select a highlighted stand
-                  </text>
-                </svg>
+                    {stadium.sections.map(section => {
+                      const zone = zones.find(z => z.id === section.zoneId);
+                      if (!zone) return null;
+                      const price = getZoneTicketPrice(event, zone.id);
+                      const available = zone.available !== false && isValidPrice(price);
+                      const active = selectedZoneId === zone.id;
+                      return <g key={section.id}>
+                        <polygon points={section.points.map(p => `${p.x},${p.y}`).join(" ")} fill={available ? getZoneColor(zone, zones.indexOf(zone)) : "#CDD0D4"} fillOpacity={active ? 1 : 0.82} stroke={active ? GOLD : "white"} strokeWidth={active ? 9 : 4} role="button" tabIndex={!disabled && available && onZoneChange ? 0 : -1} aria-disabled={disabled || !available || !onZoneChange} aria-pressed={active} aria-label={`${zone.name}, ${available ? formatMoney(event.currency, price) : "Unavailable"}`} onClick={() => selectZone(zone)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectZone(zone); } }} className={available && !disabled ? "cursor-pointer hover:brightness-105 focus-visible:outline-2 focus-visible:outline-[#C9790B]" : "cursor-not-allowed"} />
+                        <text x={section.labelPosition.x} y={section.labelPosition.y} textAnchor="middle" dominantBaseline="middle" fontSize={26} fontWeight={700} fill="#30271d" pointerEvents="none">{zone.name}</text>
+                        {showPrices && available && <text x={section.labelPosition.x} y={section.labelPosition.y+34} textAnchor="middle" fontSize={24} fill="#30271d" pointerEvents="none">{formatMoney(event.currency, price)}</text>}
+                      </g>;
+                    })}
+                  </svg>
+                </div>
               </div>
             </div>
           )}
@@ -1056,17 +688,17 @@ export default function InteractiveVenueMap({
 
                 {/* STAGE */}
 
-                <div className="relative mx-auto flex h-16.25 w-[80%] items-center justify-center rounded-b-[42px] rounded-t-xl bg-linear-to-r from-[#241812] via-[#573623] to-[#241812] shadow-[0_10px_25px_rgba(30,20,12,0.18)]">
+                {event.category.toLowerCase() !== "sports" && <div className="relative mx-auto flex h-16.25 w-[80%] items-center justify-center rounded-b-[42px] rounded-t-xl bg-linear-to-r from-[#241812] via-[#573623] to-[#241812] shadow-[0_10px_25px_rgba(30,20,12,0.18)]">
 
                   <span className="text-[12px] font-extrabold uppercase tracking-[0.3em] text-white">
                     Stage
                   </span>
 
                   <div className="absolute bottom-0 left-0 right-0 h-0.75 bg-linear-to-r from-transparent via-[#e4a842] to-transparent" />
-                </div>
+                </div>}
 
-                <p className="mb-5 mt-4 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#9c8974]">
-                  Front of event
+                <p className="mb-5 mt-4 text-center text-xs font-bold uppercase tracking-[0.16em] text-[#9c8974]">
+                  Select an event area
                 </p>
 
                 {/* CONCERT SECTIONS */}
@@ -1132,13 +764,13 @@ export default function InteractiveVenueMap({
                             {zone.name}
                           </span>
 
-                          <span className="mt-1 text-[11px] font-medium text-[#493A2A]">
+                          <span className="mt-1 text-xs font-medium text-[#493A2A]">
                             {zone.description ||
                               tier?.name ||
                               "Event area"}
                           </span>
 
-                          <span className="mt-2 rounded-full bg-white/85 px-3 py-1 text-[11px] font-extrabold text-[#6B4213]">
+                          <span className="mt-2 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-[#6B4213]">
                             {available
                               ? formatMoney(
                                   event.currency,
@@ -1158,8 +790,8 @@ export default function InteractiveVenueMap({
                   )}
                 </div>
 
-                <p className="mt-5 text-center text-[10px] leading-relaxed text-[#9B8976]">
-                  Demo concert layout. Actual areas,
+                <p className="mt-5 text-center text-xs leading-relaxed text-[#9B8976]">
+                  Illustrative area layout. Actual areas,
                   dimensions and capacity are
                   organizer-configured.
                 </p>
@@ -1189,7 +821,7 @@ export default function InteractiveVenueMap({
                   !seating.stagePosition ||
                   seating.stagePosition === "top"
                 ) && (
-                  <div className="mx-auto mb-7 flex h-11.25 w-[75%] min-w-50 max-w-125 items-center justify-center rounded-b-4xl rounded-t-lg bg-linear-to-r from-[#241B14] via-[#5A3A28] to-[#241B14] text-[11px] font-extrabold uppercase tracking-[0.2em] text-white shadow-md">
+                  <div className="mx-auto mb-7 flex h-11.25 w-[75%] min-w-50 max-w-125 items-center justify-center rounded-b-4xl rounded-t-lg bg-linear-to-r from-[#241B14] via-[#5A3A28] to-[#241B14] text-xs font-extrabold uppercase tracking-[0.2em] text-white shadow-md">
                     {seating.stageLabel || "STAGE"}
                   </div>
                 )}
@@ -1210,7 +842,7 @@ export default function InteractiveVenueMap({
                         className="flex w-max items-center gap-2"
                       >
 
-                        <span className="w-6 shrink-0 text-center text-[11px] font-extrabold text-[#9B846A]">
+                        <span className="w-6 shrink-0 text-center text-xs font-extrabold text-[#9B846A]">
                           {row.label}
                         </span>
 
@@ -1284,7 +916,7 @@ export default function InteractiveVenueMap({
                                         ? tier?.name ?? "Available"
                                         : "Unavailable"
                                     }`}
-                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-t-[11px] rounded-b-[5px] border text-[10px] font-bold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9790B] sm:h-10 sm:w-10 ${
+                                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-t-[11px] rounded-b-[5px] border text-xs font-bold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9790B] sm:h-11 sm:w-11 ${
                                       !available
                                         ? "cursor-not-allowed border-[#C7C4C0] bg-[#D8D8D8] text-[#8C8985]"
                                         : active
@@ -1312,7 +944,7 @@ export default function InteractiveVenueMap({
                           )}
                         </div>
 
-                        <span className="w-6 shrink-0 text-center text-[11px] font-extrabold text-[#9B846A]">
+                        <span className="w-6 shrink-0 text-center text-xs font-extrabold text-[#9B846A]">
                           {row.label}
                         </span>
                       </div>
@@ -1323,7 +955,7 @@ export default function InteractiveVenueMap({
                 {/* BOTTOM STAGE */}
 
                 {seating.stagePosition === "bottom" && (
-                  <div className="mx-auto mt-7 flex h-11.25 w-[75%] min-w-50 max-w-125 items-center justify-center rounded-t-4xl rounded-b-lg bg-[#34241B] text-[11px] font-extrabold uppercase tracking-[0.2em] text-white">
+                  <div className="mx-auto mt-7 flex h-11.25 w-[75%] min-w-50 max-w-125 items-center justify-center rounded-t-4xl rounded-b-lg bg-[#34241B] text-xs font-extrabold uppercase tracking-[0.2em] text-white">
                     {seating.stageLabel || "STAGE"}
                   </div>
                 )}
@@ -1419,7 +1051,7 @@ export default function InteractiveVenueMap({
               className="mt-0.5 shrink-0 text-[#A77A35]"
             />
 
-            <p className="text-[10px] leading-[1.7] text-[#8B7865]">
+            <p className="text-xs leading-[1.7] text-[#8B7865]">
               Illustrative venue map. Real event sections,
               seating positions, prices and availability
               must be confirmed by the organizer.
@@ -1455,7 +1087,7 @@ export default function InteractiveVenueMap({
                     : "Ticket Categories"}
               </h3>
 
-              <p className="mt-1 text-[11px] text-[#96816D]">
+              <p className="mt-1 text-xs text-[#96816D]">
                 {mode === "seat"
                   ? "Prices depend on seat category"
                   : "Price per ticket"}
@@ -1546,7 +1178,7 @@ export default function InteractiveVenueMap({
                             {zone.name}
                           </span>
 
-                          <span className="mt-1 block text-[10px] text-[#978573]">
+                          <span className="mt-1 block text-xs text-[#978573]">
                             {available
                               ? tier?.name ||
                                 "Event admission"
@@ -1628,7 +1260,7 @@ export default function InteractiveVenueMap({
                         </span>
 
                         {tier.description && (
-                          <span className="mt-1 block text-[10px] text-[#94816D]">
+                          <span className="mt-1 block text-xs text-[#94816D]">
                             {tier.description}
                           </span>
                         )}
@@ -1665,7 +1297,7 @@ export default function InteractiveVenueMap({
           {mode === "zone" && selectedZone && (
             <div className="mt-5 rounded-[15px] border border-[#EED9B6] bg-[#FFF8EB] p-4">
 
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[#A47B41]">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#A47B41]">
                 Selected Area
               </p>
 
@@ -1674,7 +1306,7 @@ export default function InteractiveVenueMap({
               </p>
 
               {selectedZone.description && (
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#80694B]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#80694B]">
                   {selectedZone.description}
                 </p>
               )}
@@ -1683,7 +1315,7 @@ export default function InteractiveVenueMap({
                 (benefit, index) => (
                   <p
                     key={index}
-                    className="mt-2 flex items-center gap-2 text-[11px] text-[#82623B]"
+                    className="mt-2 flex items-center gap-2 text-xs text-[#82623B]"
                   >
                     <Check
                       size={14}
@@ -1709,7 +1341,7 @@ export default function InteractiveVenueMap({
                   Selected Seats
                 </h4>
 
-                <span className="rounded-full bg-[#FFF0D8] px-2.5 py-1 text-[10px] font-bold text-[#A66D1A]">
+                <span className="rounded-full bg-[#FFF0D8] px-2.5 py-1 text-xs font-bold text-[#A66D1A]">
                   {uniqueSelectedSeats.length}/{maximum}
                 </span>
               </div>
@@ -1731,7 +1363,7 @@ export default function InteractiveVenueMap({
                           )
                         }
                         title={`Remove seat ${label}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CEAA] bg-[#FFF4E4] px-3 py-2 text-[11px] font-bold text-[#A66D1D] transition hover:bg-[#FFE8C5]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8CEAA] bg-[#FFF4E4] px-3 py-2 text-xs font-bold text-[#A66D1D] transition hover:bg-[#FFE8C5]"
                       >
                         <Armchair size={13} />
                         {label}
@@ -1750,7 +1382,7 @@ export default function InteractiveVenueMap({
                     className="mx-auto text-[#C79D6C]"
                   />
 
-                  <p className="mt-2 text-[11px] text-[#998575]">
+                  <p className="mt-2 text-xs text-[#998575]">
                     No seats selected
                   </p>
                 </div>
@@ -1760,7 +1392,7 @@ export default function InteractiveVenueMap({
                 uniqueSelectedSeats.length > 0 && (
                   <p
                     role="alert"
-                    className="mt-3 text-[11px] leading-relaxed text-red-600"
+                    className="mt-3 text-xs leading-relaxed text-red-600"
                   >
                     {seatCalculation.error}
                   </p>
@@ -1785,7 +1417,7 @@ export default function InteractiveVenueMap({
 
               <div className="mt-4 flex items-center justify-between gap-3">
 
-                <span className="text-[11px] text-[#94816D]">
+                <span className="text-xs text-[#94816D]">
                   Max {maximum}
                 </span>
 
@@ -1801,7 +1433,7 @@ export default function InteractiveVenueMap({
                     onClick={() =>
                       changeQuantity(-1)
                     }
-                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#FFF0DA] disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#FFF0DA] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     <Minus size={16} />
                   </button>
@@ -1820,7 +1452,7 @@ export default function InteractiveVenueMap({
                     onClick={() =>
                       changeQuantity(1)
                     }
-                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#FFF0DA] disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#FFF0DA] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     <Plus size={16} />
                   </button>
@@ -1835,7 +1467,7 @@ export default function InteractiveVenueMap({
 
           <div className="mt-5 space-y-3 border-t border-[#EEE4D8] pt-5">
 
-            <div className="flex justify-between gap-3 text-[11px]">
+            <div className="flex justify-between gap-3 text-xs">
 
               <span className="text-[#8B7A68]">
                 {ticketCount} Ticket
@@ -1852,7 +1484,7 @@ export default function InteractiveVenueMap({
               </span>
             </div>
 
-            <div className="flex justify-between gap-3 text-[11px]">
+            <div className="flex justify-between gap-3 text-xs">
 
               <span className="text-[#8B7A68]">
                 Service Fee (5%)
@@ -1890,7 +1522,7 @@ export default function InteractiveVenueMap({
               className="mt-0.5 shrink-0 text-[#B77920]"
             />
 
-            <p className="text-[10px] leading-relaxed text-[#886D47]">
+            <p className="text-xs leading-relaxed text-[#886D47]">
               Prices and selection are for demonstration.
               Real inventory and admission require
               server-side booking verification.

@@ -1,9 +1,6 @@
-
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router-dom";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -93,7 +90,7 @@ const SIGN_IN_CLASS = `
 ========================================================== */
 
 export default function Header() {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   const { customer, isAuthenticated } =
     useCustomerSession();
@@ -384,7 +381,7 @@ export default function Header() {
             {/* ORIGINAL TAMIL LOGO */}
 
             <Link
-              href="/"
+              to="/"
               aria-label="Vizha Tickets - Home"
               onClick={handleNavigation}
               className="
@@ -398,12 +395,13 @@ export default function Header() {
                 xl:flex-none xl:shrink-0
               "
             >
-              <Image
+              <img
                 src="/images/branding/vizha-logo.png"
                 alt="Vizha Tickets"
                 width={260}
                 height={82}
-                priority
+                loading="eager"
+                decoding="async"
                 sizes="
                   (max-width: 374px) 132px,
                   (max-width: 640px) 155px,
@@ -452,7 +450,7 @@ export default function Header() {
                 return (
                   <Link
                     key={item.href}
-                    href={item.href}
+                    to={item.href}
                     onClick={handleNavigation}
                     aria-current={
                       active ? "page" : undefined
@@ -675,7 +673,7 @@ export default function Header() {
               <div
                 className="
                   min-w-0 max-w-full
-                  max-h-[calc(100dvh-90px-env(safe-area-inset-bottom,0px))]
+                  max-h-[calc(100dvh-170px-env(safe-area-inset-bottom,0px))] md:max-h-[calc(100dvh-90px-env(safe-area-inset-bottom,0px))]
                   overflow-x-hidden overflow-y-auto
                   overscroll-contain
                   rounded-b-2xl
@@ -719,16 +717,17 @@ export default function Header() {
                     return (
                       <Link
                         key={item.href}
-                        href={item.href}
+                        to={item.href}
                         onClick={handleNavigation}
                         aria-current={
                           active ? "page" : undefined
                         }
                         className={`
-                          group flex min-h-13 min-w-0
+                          ${item.href === "/" || item.href === "/events" ? "hidden md:flex" : "flex"}
+                          group min-h-11 min-w-0
                           items-center gap-3
                           rounded-xl border
-                          px-3 py-2.5
+                          px-3 py-1.5
                           text-base outline-none
                           touch-manipulation
                           transition-colors duration-200
@@ -787,12 +786,23 @@ export default function Header() {
                   })}
                 </nav>
 
-                {/* MOBILE CUSTOMER ACCOUNT */}
+                {/* Mobile account access is handled by the dedicated Profile page. */}
+                <Link
+                  to="/mobile-profile"
+                  onClick={handleNavigation}
+                  className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-[#a85f08] hover:bg-[#fff1df] focus-visible:ring-2 focus-visible:ring-[#f58200] md:hidden"
+                >
+                  <UserRound size={20} aria-hidden="true" />
+                  <span className="flex-1">Profile</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </Link>
+
+                {/* TABLET CUSTOMER ACCOUNT */}
 
                 {isAuthenticated && customer && (
                   <div
                     className="
-                      mt-4 min-w-0
+                      hidden md:block mt-4 min-w-0
                       border-t border-[#f0e7dc]
                       pt-4
                     "
@@ -824,7 +834,7 @@ export default function Header() {
                 {showAuthButtons && (
                   <div
                     className="
-                      mt-4 w-full min-w-0
+                      hidden md:block mt-4 w-full min-w-0
                       border-t border-[#f0e7dc]
                       pt-4
                     "

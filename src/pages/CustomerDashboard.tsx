@@ -1,4 +1,3 @@
-
 import {
   useState,
   type FormEvent,
@@ -131,37 +130,37 @@ export default function CustomerDashboard() {
     <div className="min-h-screen bg-[#fffaf2] text-[#211b15]">
       <Header />
 
-      <main className="mx-auto max-w-290 px-4 py-9 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-290 min-w-0 px-3 pt-4 pb-24 sm:px-6 md:py-9 lg:px-8">
 
         {/* WELCOME BANNER */}
 
-        <section className="relative overflow-hidden rounded-[27px] border border-[#ecd7b8] bg-linear-to-r from-[#fff9ed] to-[#fbe5c0] p-6 shadow-[0_12px_34px_rgba(85,48,15,0.075)] sm:p-9">
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="flex h-19 w-19 shrink-0 items-center justify-center rounded-[21px] border border-[#e9c68e] bg-linear-to-br from-[#fff0ce] to-[#f9ca7a] text-[29px] font-extrabold text-[#b36e12]">
+        <section className="relative overflow-hidden rounded-[27px] border border-[#ecd7b8] bg-linear-to-r from-[#fff9ed] to-[#fbe5c0] p-4 shadow-[0_12px_34px_rgba(85,48,15,0.075)] sm:p-9">
+          <div className="flex flex-wrap items-center gap-3 md:gap-5">
+            <div className="flex h-12 w-12 md:h-19 md:w-19 shrink-0 items-center justify-center rounded-[21px] border border-[#e9c68e] bg-linear-to-br from-[#fff0ce] to-[#f9ca7a] text-[29px] font-extrabold text-[#b36e12]">
               {initial}
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#a7752e]">
+              <p className="flex items-center gap-2 text-xs md:text-[11px] font-bold uppercase tracking-[0.14em] text-[#a7752e]">
                 <Sparkles size={16} />
                 VizhaTickets Customer
               </p>
 
-              <h1 className="mt-2 font-serif text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
+              <h1 className="mt-2 font-serif break-words text-xl md:text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
                 Welcome,{" "}
                 <span className="text-[#c9790b]">
                   {customer.name}
                 </span>
               </h1>
 
-              <p className="mt-2 text-[13px] text-[#82715f]">
+              <p className="mt-2 text-sm md:text-[13px] text-[#82715f]">
                 Manage your profile, bookings and demo QR tickets.
               </p>
             </div>
 
             <Link
               to="/events"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#dc800d] px-5 text-[12px] font-bold text-white transition-colors hover:bg-[#b96c09]"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#dc800d] px-5 text-sm md:text-[12px] font-bold text-white transition-colors hover:bg-[#b96c09]"
             >
               Explore Events
               <ArrowRight size={16} />
@@ -171,17 +170,17 @@ export default function CustomerDashboard() {
 
         {/* ACCOUNT OVERVIEW */}
 
-        <div className="mb-5 mt-9">
+        <div className="mb-3 mt-5 md:mb-5 md:mt-9">
           <h2 className="font-serif text-[25px] font-bold">
             Account Overview
           </h2>
 
-          <p className="mt-1 text-[12px] text-[#89796a]">
+          <p className="mt-1 text-sm md:text-[12px] text-[#89796a]">
             Live counts from your saved demo bookings
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-4">
           {[
             {
               label: "Total Tickets",
@@ -208,7 +207,7 @@ export default function CustomerDashboard() {
               <Link
                 key={item.label}
                 to={item.href}
-                className="rounded-[21px] border border-[#ece0d2] bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#e6bf87] hover:shadow-md"
+                className="rounded-[21px] border border-[#ece0d2] bg-white p-3 md:p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#e6bf87] hover:shadow-md"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff0dc] text-[#c9790b]">
@@ -221,11 +220,11 @@ export default function CustomerDashboard() {
                   />
                 </div>
 
-                <p className="mt-4 text-[31px] font-extrabold tabular-nums">
+                <p className="mt-2 text-2xl md:mt-4 md:text-[31px] font-extrabold tabular-nums">
                   {item.value}
                 </p>
 
-                <p className="mt-1 text-[12px] text-[#8a7868]">
+                <p className="mt-1 text-sm md:text-[12px] text-[#8a7868]">
                   {item.label}
                 </p>
               </Link>
@@ -240,7 +239,7 @@ export default function CustomerDashboard() {
           {/* PERSONAL DETAILS */}
 
           <section className="overflow-hidden rounded-[22px] border border-[#eadfce] bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-[#f0e6db] px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e6db] px-5 py-4 sm:px-6">
               <div>
                 <h2 className="flex items-center gap-2 text-[16px] font-bold">
                   <UserRound
@@ -250,7 +249,7 @@ export default function CustomerDashboard() {
                   Personal Information
                 </h2>
 
-                <p className="mt-1 text-[11px] text-[#938374]">
+                <p className="mt-1 text-xs md:text-[11px] text-[#938374]">
                   Your customer profile
                 </p>
               </div>
@@ -259,7 +258,7 @@ export default function CustomerDashboard() {
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#ebd3b0] px-4 py-2 text-[11px] font-bold text-[#a96e21] hover:bg-[#fff6e8]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#ebd3b0] min-h-11 px-4 py-2 text-sm md:text-xs md:text-[11px] font-bold text-[#a96e21] hover:bg-[#fff6e8]"
                 >
                   <Edit3 size={14} />
                   Edit Profile
@@ -267,11 +266,11 @@ export default function CustomerDashboard() {
               )}
             </div>
 
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               {success && (
                 <div
                   role="status"
-                  className="mb-5 flex items-center gap-2 rounded-xl bg-[#eff9f0] p-3 text-[12px] text-[#36804a]"
+                  className="mb-5 flex items-center gap-2 rounded-xl bg-[#eff9f0] p-3 text-sm md:text-[12px] text-[#36804a]"
                 >
                   <CheckCircle2 size={16} />
                   {success}
@@ -281,7 +280,7 @@ export default function CustomerDashboard() {
               {error && (
                 <div
                   role="alert"
-                  className="mb-5 rounded-xl bg-red-50 p-3 text-[12px] text-red-700"
+                  className="mb-5 rounded-xl bg-red-50 p-3 text-sm md:text-[12px] text-red-700"
                 >
                   {error}
                 </div>
@@ -295,7 +294,7 @@ export default function CustomerDashboard() {
                   <div>
                     <label
                       htmlFor="profile-name"
-                      className="mb-1.5 block text-[12px] font-semibold"
+                      className="mb-1.5 block text-sm md:text-[12px] font-semibold"
                     >
                       Full Name
                     </label>
@@ -308,14 +307,14 @@ export default function CustomerDashboard() {
                       }
                       maxLength={100}
                       autoComplete="name"
-                      className="h-11 w-full rounded-xl border border-[#e7daca] bg-[#fffdf9] px-4 text-[13px] outline-none focus:border-[#d98514]"
+                      className="h-11 w-full rounded-xl border border-[#e7daca] bg-[#fffdf9] px-4 text-base md:text-[13px] outline-none focus:border-[#d98514]"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="profile-phone"
-                      className="mb-1.5 block text-[12px] font-semibold"
+                      className="mb-1.5 block text-sm md:text-[12px] font-semibold"
                     >
                       International Phone Number *
                     </label>
@@ -329,11 +328,11 @@ export default function CustomerDashboard() {
                       }
                       autoComplete="tel"
                       placeholder="+94 77 123 4567"
-                      className="h-11 w-full rounded-xl border border-[#e7daca] bg-[#fffdf9] px-4 text-[13px] outline-none focus:border-[#d98514]"
+                      className="h-11 w-full rounded-xl border border-[#e7daca] bg-[#fffdf9] px-4 text-base md:text-[13px] outline-none focus:border-[#d98514]"
                     />
                   </div>
 
-                  <p className="text-[11px] text-[#897769]">
+                  <p className="text-xs md:text-[11px] text-[#897769]">
                     Your account email is managed by your
                     sign-in details.
                   </p>
@@ -341,7 +340,7 @@ export default function CustomerDashboard() {
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="submit"
-                      className="inline-flex h-10 items-center gap-2 rounded-full bg-[#db800b] px-5 text-[12px] font-bold text-white"
+                      className="inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full bg-[#db800b] px-5 text-sm md:text-[12px] font-bold text-white"
                     >
                       <Save size={15} />
                       Save Changes
@@ -350,7 +349,7 @@ export default function CustomerDashboard() {
                     <button
                       type="button"
                       onClick={cancelEdit}
-                      className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e8d9c7] px-5 text-[12px] font-bold text-[#806d58]"
+                      className="inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full border border-[#e8d9c7] px-5 text-sm md:text-[12px] font-bold text-[#806d58]"
                     >
                       <X size={15} />
                       Cancel
@@ -360,45 +359,45 @@ export default function CustomerDashboard() {
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <p className="flex items-center gap-2 text-[11px] text-[#928273]">
+                    <p className="flex items-center gap-2 text-xs md:text-[11px] text-[#928273]">
                       <UserRound size={15} />
                       Full Name
                     </p>
 
-                    <p className="mt-2 wrap-break-word text-[13px] font-bold">
+                    <p className="mt-2 wrap-break-word text-sm md:text-[13px] font-bold">
                       {customer.name}
                     </p>
                   </div>
 
                   <div>
-                    <p className="flex items-center gap-2 text-[11px] text-[#928273]">
+                    <p className="flex items-center gap-2 text-xs md:text-[11px] text-[#928273]">
                       <Mail size={15} />
                       Email Address
                     </p>
 
-                    <p className="mt-2 break-all text-[13px] font-bold">
+                    <p className="mt-2 break-all text-sm md:text-[13px] font-bold">
                       {customer.email}
                     </p>
                   </div>
 
                   <div>
-                    <p className="flex items-center gap-2 text-[11px] text-[#928273]">
+                    <p className="flex items-center gap-2 text-xs md:text-[11px] text-[#928273]">
                       <Phone size={15} />
                       Phone Number
                     </p>
 
-                    <p className="mt-2 text-[13px] font-bold">
+                    <p className="mt-2 text-sm md:text-[13px] font-bold">
                       {customer.phone || "Not provided"}
                     </p>
                   </div>
 
                   <div>
-                    <p className="flex items-center gap-2 text-[11px] text-[#928273]">
+                    <p className="flex items-center gap-2 text-xs md:text-[11px] text-[#928273]">
                       <ShieldCheck size={15} />
                       Account Type
                     </p>
 
-                    <p className="mt-2 text-[13px] font-bold">
+                    <p className="mt-2 text-sm md:text-[13px] font-bold">
                       Customer · Demo
                     </p>
                   </div>
@@ -415,7 +414,7 @@ export default function CustomerDashboard() {
                 Quick Access
               </h2>
 
-              <p className="mt-1 text-[11px] text-[#938374]">
+              <p className="mt-1 text-xs md:text-[11px] text-[#938374]">
                 Your tickets and bookings
               </p>
             </div>
@@ -435,11 +434,11 @@ export default function CustomerDashboard() {
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold">
+                      <p className="text-sm md:text-[12px] font-bold">
                         {item.title}
                       </p>
 
-                      <p className="mt-1 text-[11px] text-[#978778]">
+                      <p className="mt-1 text-xs md:text-[11px] text-[#978778]">
                         {item.description}
                       </p>
                     </div>
@@ -468,14 +467,14 @@ export default function CustomerDashboard() {
                 Recent Bookings
               </h2>
 
-              <p className="mt-1 text-[11px] text-[#938374]">
+              <p className="mt-1 text-xs md:text-[11px] text-[#938374]">
                 Your latest demo reservations
               </p>
             </div>
 
             <Link
               to="/my-tickets"
-              className="inline-flex items-center gap-2 text-[12px] font-bold text-[#b97820]"
+              className="inline-flex items-center gap-2 text-sm md:text-[12px] font-bold text-[#b97820]"
             >
               View All
               <ArrowRight size={15} />
@@ -489,11 +488,11 @@ export default function CustomerDashboard() {
                 className="mx-auto text-[#cf8a2e]"
               />
 
-              <p className="mt-3 text-[13px] font-semibold">
+              <p className="mt-3 text-sm md:text-[13px] font-semibold">
                 No bookings yet
               </p>
 
-              <p className="mt-1 text-[12px] text-[#8f8071]">
+              <p className="mt-1 text-sm md:text-[12px] text-[#8f8071]">
                 Your bookings will appear here after checkout.
               </p>
             </div>
@@ -505,38 +504,38 @@ export default function CustomerDashboard() {
                   to={`/booking-success?booking=${encodeURIComponent(
                     booking.reference
                   )}`}
-                  className="flex flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-[#fffbf5] sm:px-6"
+                  className="flex flex-wrap items-center gap-3 px-3 py-4 md:gap-4 md:px-5 transition-colors hover:bg-[#fffbf5] sm:px-6"
                 >
                   <img
                     src={booking.eventImage}
                     alt={booking.eventTitle}
-                    className="h-17.5 w-18.75 shrink-0 rounded-xl object-cover"
+                    className="h-14 w-14 md:h-17.5 md:w-18.75 shrink-0 rounded-xl object-cover"
                   />
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold">
+                    <p className="text-sm md:text-[13px] font-bold">
                       {booking.eventTitle}
                     </p>
 
-                    <p className="mt-1 text-[11px] text-[#8c7a69]">
+                    <p className="mt-1 text-xs md:text-[11px] text-[#8c7a69]">
                       {booking.quantity} ticket(s) ·{" "}
                       {booking.ticketTypeLabel}
                     </p>
 
-                    <p className="mt-1 break-all font-mono text-[10px] text-[#aa8f72]">
+                    <p className="mt-1 break-all font-mono text-xs md:text-[10px] text-[#aa8f72]">
                       {booking.reference}
                     </p>
                   </div>
 
                   <div className="text-right">
-                    <p className="text-[13px] font-extrabold text-[#c9790b]">
+                    <p className="text-sm md:text-[13px] font-extrabold text-[#c9790b]">
                       {formatBookingMoney(
                         booking.currency,
                         booking.total
                       )}
                     </p>
 
-                    <p className="mt-1 flex items-center justify-end gap-1 text-[10px] font-semibold text-[#568049]">
+                    <p className="mt-1 flex items-center justify-end gap-1 text-xs md:text-[10px] font-semibold text-[#568049]">
                       <CheckCircle2 size={13} />
                       Demo Confirmed
                     </p>
@@ -547,14 +546,14 @@ export default function CustomerDashboard() {
           )}
         </section>
 
-        <div className="mt-6 rounded-xl border border-[#f0dfc5] bg-[#fff7e9] p-4 text-[11px] leading-relaxed text-[#886c49]">
+        <div className="mt-6 rounded-xl border border-[#f0dfc5] bg-[#fff7e9] p-4 text-xs md:text-[11px] leading-relaxed text-[#886c49]">
           Your tickets and bookings are currently stored
           in this browser for demonstration. They are not
           paid tickets and cannot be used for event entry.
         </div>
       </main>
 
-      <Footer />
+      <div className="hidden md:block"><Footer /></div>
     </div>
   );
 }

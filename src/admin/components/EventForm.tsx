@@ -1,6 +1,10 @@
-
 import {
   useEffect,
+  useLayoutEffect,
+  useRef,
+  useId,
+  Children,
+  isValidElement,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -14,6 +18,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Search,
   ImagePlus,
   Info,
   Map,
@@ -25,7 +30,9 @@ import {
   X,
 } from "lucide-react";
 
+import { createPortal } from "react-dom";
 import "./EventForm.css";
+import { isValidStadiumConfig, type EventStadiumConfig, type EventBookingZone, type VenueSport, type VenueLayoutType, type VenueMapSection } from "@/data/events";
 
 /* ==========================================================
    VIZHATICKETS — ADVANCED EVENT FORM
@@ -78,6 +85,8 @@ export interface AdvancedEvent {
   ticketTiers: EventTicketTier[];
 
   admissionType: VenueAdmissionType;
+  stadiumConfig?: EventStadiumConfig;
+  bookingZones?: EventBookingZone[];
   stagePosition: string;
   venueNotes: string;
 
@@ -412,6 +421,8 @@ function makeDraft(
         ],
 
     admissionType: initial?.admissionType ?? "general",
+    stadiumConfig: initial?.stadiumConfig ? structuredClone(initial.stadiumConfig) : undefined,
+    bookingZones: structuredClone(initial?.bookingZones ?? []),
     stagePosition: initial?.stagePosition ?? "",
     venueNotes: initial?.venueNotes ?? "",
 
@@ -481,63 +492,303 @@ function Field({
   children: ReactNode;
   required?: boolean;
 }) {
+  const Wrapper = isValidElement(children) && children.type === SelectControl ? "div" : "label";
   return (
-    <label className="vef-field">
+    <Wrapper className="vef-field">
       <span>
         {label}
         {required && <b> *</b>}
       </span>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 
-/* Custom aligned dropdown */
+const countryFlags: Record<string, string> = {
+  "Afghanistan": "🇦🇫",
+  "Albania": "🇦🇱",
+  "Algeria": "🇩🇿",
+  "Andorra": "🇦🇩",
+  "Angola": "🇦🇴",
+  "Antigua and Barbuda": "🇦🇬",
+  "Argentina": "🇦🇷",
+  "Armenia": "🇦🇲",
+  "Australia": "🇦🇺",
+  "Austria": "🇦🇹",
+  "Azerbaijan": "🇦🇿",
+  "Bahamas": "🇧🇸",
+  "Bahrain": "🇧🇭",
+  "Bangladesh": "🇧🇩",
+  "Barbados": "🇧🇧",
+  "Belarus": "🇧🇾",
+  "Belgium": "🇧🇪",
+  "Belize": "🇧🇿",
+  "Benin": "🇧🇯",
+  "Bhutan": "🇧🇹",
+  "Bolivia": "🇧🇴",
+  "Bosnia and Herzegovina": "🇧🇦",
+  "Botswana": "🇧🇼",
+  "Brazil": "🇧🇷",
+  "Brunei": "🇧🇳",
+  "Bulgaria": "🇧🇬",
+  "Burkina Faso": "🇧🇫",
+  "Burundi": "🇧🇮",
+  "Cambodia": "🇰🇭",
+  "Cameroon": "🇨🇲",
+  "Canada": "🇨🇦",
+  "Cape Verde": "🇨🇻",
+  "Central African Republic": "🇨🇫",
+  "Chad": "🇹🇩",
+  "Chile": "🇨🇱",
+  "China": "🇨🇳",
+  "Colombia": "🇨🇴",
+  "Comoros": "🇰🇲",
+  "Costa Rica": "🇨🇷",
+  "Croatia": "🇭🇷",
+  "Cuba": "🇨🇺",
+  "Cyprus": "🇨🇾",
+  "Czechia": "🇨🇿",
+  "Democratic Republic of the Congo": "🇨🇩",
+  "Denmark": "🇩🇰",
+  "Djibouti": "🇩🇯",
+  "Dominica": "🇩🇲",
+  "Dominican Republic": "🇩🇴",
+  "Ecuador": "🇪🇨",
+  "Egypt": "🇪🇬",
+  "El Salvador": "🇸🇻",
+  "Equatorial Guinea": "🇬🇶",
+  "Eritrea": "🇪🇷",
+  "Estonia": "🇪🇪",
+  "Eswatini": "🇸🇿",
+  "Ethiopia": "🇪🇹",
+  "Fiji": "🇫🇯",
+  "Finland": "🇫🇮",
+  "France": "🇫🇷",
+  "Gabon": "🇬🇦",
+  "Gambia": "🇬🇲",
+  "Georgia": "🇬🇪",
+  "Germany": "🇩🇪",
+  "Ghana": "🇬🇭",
+  "Greece": "🇬🇷",
+  "Grenada": "🇬🇩",
+  "Guatemala": "🇬🇹",
+  "Guinea": "🇬🇳",
+  "Guinea-Bissau": "🇬🇼",
+  "Guyana": "🇬🇾",
+  "Haiti": "🇭🇹",
+  "Honduras": "🇭🇳",
+  "Hungary": "🇭🇺",
+  "Iceland": "🇮🇸",
+  "India": "🇮🇳",
+  "Indonesia": "🇮🇩",
+  "Iran": "🇮🇷",
+  "Iraq": "🇮🇶",
+  "Ireland": "🇮🇪",
+  "Israel": "🇮🇱",
+  "Italy": "🇮🇹",
+  "Ivory Coast": "🇨🇮",
+  "Jamaica": "🇯🇲",
+  "Japan": "🇯🇵",
+  "Jordan": "🇯🇴",
+  "Kazakhstan": "🇰🇿",
+  "Kenya": "🇰🇪",
+  "Kiribati": "🇰🇮",
+  "Kosovo": "🇽🇰",
+  "Kuwait": "🇰🇼",
+  "Kyrgyzstan": "🇰🇬",
+  "Laos": "🇱🇦",
+  "Latvia": "🇱🇻",
+  "Lebanon": "🇱🇧",
+  "Lesotho": "🇱🇸",
+  "Liberia": "🇱🇷",
+  "Libya": "🇱🇾",
+  "Liechtenstein": "🇱🇮",
+  "Lithuania": "🇱🇹",
+  "Luxembourg": "🇱🇺",
+  "Madagascar": "🇲🇬",
+  "Malawi": "🇲🇼",
+  "Malaysia": "🇲🇾",
+  "Maldives": "🇲🇻",
+  "Mali": "🇲🇱",
+  "Malta": "🇲🇹",
+  "Marshall Islands": "🇲🇭",
+  "Mauritania": "🇲🇷",
+  "Mauritius": "🇲🇺",
+  "Mexico": "🇲🇽",
+  "Micronesia": "🇫🇲",
+  "Moldova": "🇲🇩",
+  "Monaco": "🇲🇨",
+  "Mongolia": "🇲🇳",
+  "Montenegro": "🇲🇪",
+  "Morocco": "🇲🇦",
+  "Mozambique": "🇲🇿",
+  "Myanmar": "🇲🇲",
+  "Namibia": "🇳🇦",
+  "Nauru": "🇳🇷",
+  "Nepal": "🇳🇵",
+  "Netherlands": "🇳🇱",
+  "New Zealand": "🇳🇿",
+  "Nicaragua": "🇳🇮",
+  "Niger": "🇳🇪",
+  "Nigeria": "🇳🇬",
+  "North Korea": "🇰🇵",
+  "North Macedonia": "🇲🇰",
+  "Norway": "🇳🇴",
+  "Oman": "🇴🇲",
+  "Pakistan": "🇵🇰",
+  "Palau": "🇵🇼",
+  "Palestine": "🇵🇸",
+  "Panama": "🇵🇦",
+  "Papua New Guinea": "🇵🇬",
+  "Paraguay": "🇵🇾",
+  "Peru": "🇵🇪",
+  "Philippines": "🇵🇭",
+  "Poland": "🇵🇱",
+  "Portugal": "🇵🇹",
+  "Qatar": "🇶🇦",
+  "Republic of the Congo": "🇨🇬",
+  "Romania": "🇷🇴",
+  "Russia": "🇷🇺",
+  "Rwanda": "🇷🇼",
+  "Saint Kitts and Nevis": "🇰🇳",
+  "Saint Lucia": "🇱🇨",
+  "Saint Vincent and the Grenadines": "🇻🇨",
+  "Samoa": "🇼🇸",
+  "San Marino": "🇸🇲",
+  "Sao Tome and Principe": "🇸🇹",
+  "Saudi Arabia": "🇸🇦",
+  "Senegal": "🇸🇳",
+  "Serbia": "🇷🇸",
+  "Seychelles": "🇸🇨",
+  "Sierra Leone": "🇸🇱",
+  "Singapore": "🇸🇬",
+  "Slovakia": "🇸🇰",
+  "Slovenia": "🇸🇮",
+  "Solomon Islands": "🇸🇧",
+  "Somalia": "🇸🇴",
+  "South Africa": "🇿🇦",
+  "South Korea": "🇰🇷",
+  "South Sudan": "🇸🇸",
+  "Spain": "🇪🇸",
+  "Sri Lanka": "🇱🇰",
+  "Sudan": "🇸🇩",
+  "Suriname": "🇸🇷",
+  "Sweden": "🇸🇪",
+  "Switzerland": "🇨🇭",
+  "Syria": "🇸🇾",
+  "Taiwan": "🇹🇼",
+  "Tajikistan": "🇹🇯",
+  "Tanzania": "🇹🇿",
+  "Thailand": "🇹🇭",
+  "Timor-Leste": "🇹🇱",
+  "Togo": "🇹🇬",
+  "Tonga": "🇹🇴",
+  "Trinidad and Tobago": "🇹🇹",
+  "Tunisia": "🇹🇳",
+  "Turkey": "🇹🇷",
+  "Turkmenistan": "🇹🇲",
+  "Tuvalu": "🇹🇻",
+  "Uganda": "🇺🇬",
+  "Ukraine": "🇺🇦",
+  "United Arab Emirates": "🇦🇪",
+  "United Kingdom": "🇬🇧",
+  "United States": "🇺🇸",
+  "Uruguay": "🇺🇾",
+  "Uzbekistan": "🇺🇿",
+  "Vanuatu": "🇻🇺",
+  "Vatican City": "🇻🇦",
+  "Venezuela": "🇻🇪",
+  "Vietnam": "🇻🇳",
+  "Yemen": "🇾🇪",
+  "Zambia": "🇿🇲",
+  "Zimbabwe": "🇿🇼"
+};
 
-function SelectControl({
-  value,
-  onChange,
-  children,
-  ariaLabel,
-}: {
+/* Shared custom dropdown — rendered outside the scrolling form. */
+function SelectControl({ value, onChange, children, ariaLabel }: {
   value: string;
   onChange: (value: string) => void;
   children: ReactNode;
   ariaLabel: string;
 }) {
-  return (
-    <div
-      className="vef-select-wrap"
-      style={{ position: "relative", width: "100%" }}
-    >
-      <select
-        value={value}
-        aria-label={ariaLabel}
-        onChange={(event) => onChange(event.target.value)}
-        style={{
-          appearance: "none",
-          WebkitAppearance: "none",
-          width: "100%",
-          paddingRight: "42px",
-        }}
-      >
-        {children}
-      </select>
-
-      <ChevronDown
-        size={17}
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          right: "14px",
-          top: "50%",
-          transform: "translateY(-50%)",
-          pointerEvents: "none",
-          color: "#9b8060",
-        }}
-      />
-    </div>
-  );
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 300 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const options: { value: string; label: string }[] = [];
+  function collect(nodes: ReactNode) {
+    Children.forEach(nodes, (node) => {
+      if (!isValidElement<{ value?: string; children?: ReactNode }>(node)) return;
+      if (node.type === "option") options.push({ value: String(node.props.value ?? ""), label: String(node.props.children ?? "") });
+      else collect(node.props.children);
+    });
+  }
+  collect(children);
+  const searchable = /category|organizer|country|currency/i.test(ariaLabel);
+  const filtered = options.filter((option) => `${option.label} ${option.value}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const selected = options.find((option) => option.value === value);
+  const symbol = (label: string) => {
+    if (/country/i.test(ariaLabel)) return countryFlags[label] ?? "🌐";
+    if (/currency/i.test(ariaLabel)) return "¤";
+    if (/organizer/i.test(ariaLabel)) return "◉";
+    if (/stage/i.test(ariaLabel)) return ({ Top: "↑", Bottom: "↓", Left: "←", Right: "→", Center: "⊙" } as Record<string,string>)[label] ?? "–";
+    if (/seating/i.test(ariaLabel)) return "▦";
+    return ({ Concerts: "♫", Cultural: "✦", Comedy: "☺", Theatre: "◈", Festivals: "✧", Education: "▤", Workshops: "⚒", Sports: "★" } as Record<string,string>)[label] ?? "◇";
+  };
+  const close = (restore = false) => { setOpen(false); if (restore) trigger.current?.focus(); };
+  const choose = (next: string) => { onChange(next); close(true); };
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = trigger.current?.getBoundingClientRect();
+      if (!r) return;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const below = viewportHeight - r.bottom - 14;
+      const width = Math.min(r.width, window.innerWidth - 24);
+      setPosition({ left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)), top: r.bottom + 6, width, maxHeight: Math.max(0, Math.min(320, below)) });
+    };
+    const body = trigger.current?.closest<HTMLElement>(".vef-body");
+    const rect = trigger.current?.getBoundingClientRect();
+    if (body && rect) {
+      const available = window.innerHeight - rect.bottom - 14;
+      const needed = Math.min(320, options.length * 46 + (searchable ? 54 : 14));
+      if (available < needed) {
+        body.scrollTop += needed - available;
+      }
+    }
+    place();
+    const outside = (e: PointerEvent) => { if (!trigger.current?.contains(e.target as Node) && !panel.current?.contains(e.target as Node)) setOpen(false); };
+    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) place(); };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    window.addEventListener("scroll", scroll, true);
+    if (searchable) search.current?.focus({ preventScroll: true }); else panel.current?.focus({ preventScroll: true });
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("resize", place); window.visualViewport?.removeEventListener("resize", place); window.removeEventListener("scroll", scroll, true); };
+  }, [open, searchable, options.length]);
+  useEffect(() => { if (open) document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: "nearest" }); }, [active, open, id]);
+  const show = () => { setQuery(""); setActive(Math.max(0, options.findIndex(o => o.value === value))); setOpen(true); };
+  return <div className="vef-select-wrap">
+    <button ref={trigger} type="button" className="vef-select-trigger" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : show()} onKeyDown={e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); show(); } }}>
+      <span className="vef-select-symbol" aria-hidden="true">{symbol(selected?.label ?? "")}</span><span className="vef-select-value">{selected?.label ?? value ?? ariaLabel}</span><ChevronDown size={17} className={open ? "vef-chevron-open" : ""} />
+    </button>
+    {open && createPortal(<div ref={panel} className="vef-select-panel" style={position} tabIndex={-1} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget !== trigger.current) close(); }} onKeyDown={e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setActive(i => Math.max(0, Math.min(filtered.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))); }
+      else if (e.key === "Enter") { e.preventDefault(); if (filtered[active]) choose(filtered[active].value); }
+      else if (e.key === "Tab") { close(true); }
+    }}>
+      {searchable && <div className="vef-select-search"><Search size={16}/><input ref={search} aria-label={`Search ${ariaLabel}`} placeholder="Search options..." value={query} onChange={e => { setQuery(e.target.value); setActive(0); }} /></div>}
+      <div id={id} role="listbox" aria-label={ariaLabel} className="vef-select-options">
+        {filtered.map((option, i) => <div key={option.value} id={`${id}-${i}`} role="option" aria-selected={option.value === value} className={`vef-select-option ${option.value === value ? "is-selected" : ""} ${active === i ? "is-active" : ""}`} onPointerMove={() => setActive(i)} onMouseDown={e => e.preventDefault()} onClick={() => choose(option.value)}><span className="vef-select-symbol" aria-hidden="true">{symbol(option.label)}</span><span>{option.label}</span>{option.value === value && <Check size={16} />}</div>)}
+        {!filtered.length && <div className="vef-select-empty">No matching options</div>}
+      </div>
+    </div>, document.body)}
+  </div>;
 }
 
 /* ==========================================================
@@ -685,6 +936,24 @@ export default function EventForm({
     }
   };
 
+  const stadium = draft.stadiumConfig ?? { id: "", sport: "cricket" as VenueSport, layout: "oval" as VenueLayoutType, demo: true, sections: [] };
+  const zones = draft.bookingZones ?? [];
+  const patchStadium = (patch: Partial<EventStadiumConfig>) => update("stadiumConfig", { ...stadium, id: stadium.id || newId("MAP"), ...patch });
+  const patchZone = (id: string, patch: Partial<EventBookingZone>) => update("bookingZones", zones.map(z => z.id === id ? { ...z, ...patch } : z));
+  const patchSection = (id: string, patch: Partial<VenueMapSection>) => patchStadium({ sections: stadium.sections.map(s => s.id === id ? { ...s, ...patch } : s) });
+  const addSection = () => {
+    const tier = draft.ticketTiers.find(t => t.enabled);
+    if (!tier) { setError("Enable a ticket category first."); return; }
+    const zoneId = newId("ZONE");
+    const section = { id: newId("SECTION"), zoneId, points: [{x:100,y:100},{x:350,y:100},{x:350,y:250},{x:100,y:250}], labelPosition: {x:225,y:175} };
+    setDraft(d => ({ ...d, bookingZones: [...(d.bookingZones ?? []), { id: zoneId, name: `Stand ${zones.length + 1}`, ticketTierId: tier.id, capacity: 1, color: "#c58b30", available: true, demo: true }], stadiumConfig: { ...stadium, id: stadium.id || newId("MAP"), sections: [...stadium.sections, section] } }));
+    setError("");
+  };
+  const removeSection = (section: VenueMapSection) => {
+    const sections = stadium.sections.filter(s => s.id !== section.id);
+    setDraft(d => ({ ...d, stadiumConfig: { ...stadium, sections }, bookingZones: (d.bookingZones ?? []).filter(z => z.id !== section.zoneId || sections.some(s => s.zoneId === z.id)) }));
+  };
+
   /* ========================================================
      TICKET CALCULATIONS
      ======================================================== */
@@ -795,6 +1064,15 @@ export default function EventForm({
       }
     }
 
+    if (index === 3 && draft.admissionType === "stadium") {
+      if (!isValidStadiumConfig(draft.stadiumConfig, zones)) return "Add at least one valid stadium section.";
+      for (const z of zones) {
+        if (!z.name.trim() || !Number.isInteger(z.capacity) || (z.capacity ?? 0) < 1 || !enabledTiers.some(t => t.id === z.ticketTierId)) return "Every stand needs a name, positive capacity and enabled ticket category.";
+      }
+      for (const t of enabledTiers) {
+        if (zones.filter(z => z.ticketTierId === t.id).reduce((n,z) => n + (z.capacity ?? 0), 0) !== t.capacity) return `Stand capacities for ${t.name} must equal its ticket category capacity.`;
+      }
+    }
     if (index === 4) {
       if (
         draft.salesStart &&
@@ -825,7 +1103,7 @@ export default function EventForm({
   };
 
   const validateAll = (): string => {
-    for (const index of [0, 1, 2, 4]) {
+    for (const index of [0, 1, 2, 3, 4]) {
       const message = validateStep(index);
 
       if (message) {
@@ -879,6 +1157,8 @@ export default function EventForm({
     try {
       const record: AdvancedEvent = {
         ...draft,
+        stadiumConfig: draft.admissionType === "stadium" && draft.stadiumConfig ? { ...draft.stadiumConfig, mapImage: draft.venueLayoutImage || undefined } : undefined,
+        bookingZones: draft.admissionType === "stadium" || draft.admissionType === "zones" || draft.admissionType === "reserved" ? draft.bookingZones?.length ? draft.bookingZones : undefined : undefined,
         status,
         id: initialEvent?.id ?? newId("EVT"),
         createdAt:
@@ -1380,6 +1660,30 @@ export default function EventForm({
               )}
             </div>
 
+            {draft.admissionType === "stadium" && <div className="vef-wide vef-tickets">
+              <div className="vef-section-head"><div><h3>Stadium configuration</h3><p>Configure demo stands on a normalized 0–1000 map.</p></div><button type="button" className="vef-add-btn" onClick={addSection}><Plus size={16}/> Add Stand</button></div>
+              <div className="vef-grid">
+                <Field label="Sport"><SelectControl ariaLabel="Sport type" value={stadium.sport} onChange={v => patchStadium({sport: v as VenueSport})}>{["cricket","football","basketball","tennis","athletics","badminton","volleyball","boxing","rugby","hockey","other"].map(v => <option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</SelectControl></Field>
+                <Field label="Venue shape"><SelectControl ariaLabel="Venue shape" value={stadium.layout} onChange={v => patchStadium({layout: v as VenueLayoutType})}>{["oval","rectangular","arena","custom"].map(v => <option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</SelectControl></Field>
+              </div>
+              <svg viewBox="0 0 1000 1000" role="img" aria-label="Stadium section preview" style={{width:"100%",maxHeight:420,background:"#f7f4ee",borderRadius:16}}>
+                {draft.venueLayoutImage ? <image href={draft.venueLayoutImage} width={1000} height={1000} preserveAspectRatio="none"/> : stadium.layout === "oval" ? <ellipse cx={500} cy={500} rx={200} ry={300} fill="#b8d8b1"/> : stadium.layout !== "custom" ? <rect x={300} y={250} width={400} height={500} rx={stadium.layout === "arena" ? 80 : 8} fill="#b8d8b1"/> : null}
+                {stadium.sections.map(section => { const z = zones.find(z => z.id === section.zoneId); return <g key={section.id}><polygon points={section.points.map(p => `${p.x},${p.y}`).join(" ")} fill={z?.color || "#c58b30"} fillOpacity={0.8} stroke="white" strokeWidth={4}/><text x={section.labelPosition.x} y={section.labelPosition.y} textAnchor="middle" dominantBaseline="middle" fontSize={24} fill="#222">{z?.name}</text></g>; })}
+              </svg>
+              {stadium.sections.map((section, index) => { const z = zones.find(z => z.id === section.zoneId); if (!z) return null; return <div className="vef-tier" key={section.id}>
+                <div className="vef-tier-head"><strong>Stand {index+1}</strong><button type="button" className="vef-remove" onClick={() => removeSection(section)} aria-label={`Remove stand ${index+1}`}><Trash2 size={17}/></button></div>
+                <div className="vef-grid">
+                  <Field label="Stand name"><input value={z.name} onChange={e => patchZone(z.id,{name:e.target.value})}/></Field>
+                  <Field label="Ticket category"><SelectControl ariaLabel="Stand ticket category" value={z.ticketTierId} onChange={v => patchZone(z.id,{ticketTierId:v})}>{draft.ticketTiers.filter(t => t.enabled).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectControl></Field>
+                  <Field label="Capacity"><input type="number" min={1} step={1} value={z.capacity ?? 1} onChange={e => patchZone(z.id,{capacity:Number(e.target.value)})}/></Field>
+                  <Field label="Stand colour"><input type="color" value={z.color || "#c58b30"} onChange={e => patchZone(z.id,{color:e.target.value})}/></Field>
+                  <div className="vef-wide"><label className="vef-check"><input type="checkbox" checked={z.available !== false} onChange={e => patchZone(z.id,{available:e.target.checked})}/> Available for booking</label></div>
+                  {section.points.map((point,i) => <div key={i} className="vef-grid"><Field label={`Point ${i+1} X`}><input type="number" min={0} max={1000} value={point.x} onChange={e => patchSection(section.id,{points:section.points.map((p,j)=>j===i?{...p,x:Number(e.target.value)}:p)})}/></Field><Field label={`Point ${i+1} Y`}><input type="number" min={0} max={1000} value={point.y} onChange={e => patchSection(section.id,{points:section.points.map((p,j)=>j===i?{...p,y:Number(e.target.value)}:p)})}/></Field></div>)}
+                  <Field label="Label X"><input type="number" min={0} max={1000} value={section.labelPosition.x} onChange={e=>patchSection(section.id,{labelPosition:{...section.labelPosition,x:Number(e.target.value)}})}/></Field>
+                  <Field label="Label Y"><input type="number" min={0} max={1000} value={section.labelPosition.y} onChange={e=>patchSection(section.id,{labelPosition:{...section.labelPosition,y:Number(e.target.value)}})}/></Field>
+                </div><button type="button" className="vef-add-btn" onClick={()=>patchSection(section.id,{points:[...section.points,{x:500,y:500}]})}>Add polygon point</button>{section.points.length>3 && <button type="button" className="vef-btn vef-btn-outline" onClick={()=>patchSection(section.id,{points:section.points.slice(0,-1)})}>Remove last point</button>}
+              </div>; })}
+            </div>}
             <Field label="Stage Position">
               <SelectControl
                 value={draft.stagePosition}
@@ -1414,10 +1718,7 @@ export default function EventForm({
               <Map size={19} />
 
               <p>
-                The uploaded image will be a visual seating map.
-                Interactive zone clicking and exact numbered seat
-                reservations require a separate seat-map editor
-                and backend inventory system.
+                Uploaded images are visual references. Stadium polygons define demo booking sections; live availability and exact seat reservations require backend inventory.
               </p>
             </div>
           </div>

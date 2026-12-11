@@ -1,4 +1,3 @@
-
 import { useSyncExternalStore } from "react";
 import type { Event } from "@/types";
 
@@ -59,6 +58,36 @@ export type EventBookingMode =
   | "general"
   | "zone"
   | "seat";
+
+export type VenueSport = "cricket" | "football" | "basketball" | "tennis" | "athletics" | "badminton" | "volleyball" | "boxing" | "rugby" | "hockey" | "other";
+export type VenueLayoutType = "oval" | "rectangular" | "arena" | "custom";
+export interface VenueMapPoint { x: number; y: number }
+export interface VenueMapSection {
+  id: string;
+  zoneId: string;
+  points: VenueMapPoint[];
+  labelPosition: VenueMapPoint;
+}
+export interface EventStadiumConfig {
+  id: string;
+  sport: VenueSport;
+  layout: VenueLayoutType;
+  demo: boolean;
+  mapImage?: string;
+  sections: VenueMapSection[];
+}
+
+// Coordinates use a normalized 0–1000 canvas on both axes.
+export function isValidStadiumConfig(config: EventStadiumConfig | undefined, zones: EventBookingZone[]): boolean {
+  if (!config || !Array.isArray(config.sections) || !config.sections.length) return false;
+  const pointValid = (p: VenueMapPoint) => Boolean(p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 1000);
+  const ids = new Set<string>();
+  return config.sections.every(section => {
+    if (!section || !section.id || ids.has(section.id)) return false;
+    ids.add(section.id);
+    return zones.some(zone => zone.id === section.zoneId) && Array.isArray(section.points) && section.points.length >= 3 && section.points.every(pointValid) && pointValid(section.labelPosition);
+  });
+}
 
 export interface EventTicketTier {
   id: string;
@@ -200,6 +229,7 @@ export interface EventDetails extends Event {
   ticketTiers?: EventTicketTier[];
   bookingZones?: EventBookingZone[];
   seatingConfig?: EventSeatingConfig;
+  stadiumConfig?: EventStadiumConfig;
 
   venueDetails?: EventVenueDetails;
 
@@ -279,6 +309,9 @@ interface StoredAdminEvent {
     | "reserved"
     | "stadium";
 
+  stadiumConfig?: EventStadiumConfig;
+  bookingZones?: EventBookingZone[];
+  seatingConfig?: EventSeatingConfig;
   stagePosition?: string;
   venueNotes?: string;
 
@@ -542,6 +575,17 @@ const cricketBookingZones: EventBookingZone[] = [
   },
 ];
 
+// Illustrative cricket ground only; not an actual venue seating plan.
+const cricketStadiumConfig: EventStadiumConfig = {
+  id: "cricket-demo-stadium", sport: "cricket", layout: "oval", demo: true,
+  sections: [
+    { id: "north", zoneId: "vip-stand", points: [{x:250,y:90},{x:750,y:90},{x:680,y:240},{x:320,y:240}], labelPosition: {x:500,y:160} },
+    { id: "west", zoneId: "premium-stand", points: [{x:90,y:250},{x:250,y:170},{x:300,y:330},{x:300,y:670},{x:250,y:830},{x:90,y:750}], labelPosition: {x:190,y:500} },
+    { id: "east", zoneId: "premium-stand", points: [{x:910,y:250},{x:750,y:170},{x:700,y:330},{x:700,y:670},{x:750,y:830},{x:910,y:750}], labelPosition: {x:810,y:500} },
+    { id: "south", zoneId: "general-stand", points: [{x:250,y:910},{x:750,y:910},{x:680,y:760},{x:320,y:760}], labelPosition: {x:500,y:840} },
+  ],
+};
+
 /* GENERAL ADMISSION EVENTS */
 
 const comedyTicketTiers: EventTicketTier[] = [
@@ -760,6 +804,7 @@ export const staticEvents: EventDetails[] = [
 
     ticketTiers: cricketTicketTiers,
     bookingZones: cricketBookingZones,
+    stadiumConfig: cricketStadiumConfig,
 
     venueDetails: {
       name: "Jaffna Stadium",
@@ -1114,17 +1159,17 @@ function convertAdminEvent(
   const venueLayoutImage =
     adminEvent.venueLayoutImage || "";
 
-  const bookingZones: EventBookingZone[] | undefined =
-    mode === "zone"
-      ? reuseDemoConfig
-        ? original?.bookingZones
-        : undefined
-      : undefined;
-
-  const seatingConfig: EventSeatingConfig | undefined =
-    mode === "seat" && reuseDemoConfig
-      ? original?.seatingConfig
-      : undefined;
+  const configuredZones = Array.isArray(adminEvent.bookingZones)
+    ? adminEvent.bookingZones.filter(zone => zone && ticketTiers.some(tier => tier.id === zone.ticketTierId))
+    : undefined;
+  const bookingZones = mode === "zone" || mode === "seat"
+    ? configuredZones ?? (reuseDemoConfig ? original?.bookingZones : undefined)
+    : undefined;
+  const seatingConfig = mode === "seat"
+    ? adminEvent.seatingConfig ?? (reuseDemoConfig ? original?.seatingConfig : undefined)
+    : undefined;
+  const candidateStadium = adminEvent.stadiumConfig ?? (reuseDemoConfig ? original?.stadiumConfig : undefined);
+  const stadiumConfig = isValidStadiumConfig(candidateStadium, bookingZones ?? []) ? candidateStadium : undefined;
 
   /*
    * Reserved seating must not pretend that a visual
@@ -1138,7 +1183,8 @@ function convertAdminEvent(
     mode === "general" ||
     (
       mode === "zone" &&
-      Boolean(bookingZones?.length)
+      Boolean(bookingZones?.length) &&
+      (adminEvent.admissionType !== "stadium" || Boolean(stadiumConfig))
     ) ||
     (
       mode === "seat" &&
@@ -1235,6 +1281,7 @@ function convertAdminEvent(
     ticketTiers,
     bookingZones,
     seatingConfig,
+    stadiumConfig,
 
     venueDetails: {
       name: adminEvent.venue,
@@ -2094,3 +2141,7 @@ export function isEventSalesWindowOpen(
 /* ==========================================================
    END OF SHARED EVENT DATA SYSTEM
    ========================================================== */
+
+export function getEventStadiumConfig(event: EventDetails): EventStadiumConfig | undefined {
+  return isValidStadiumConfig(event.stadiumConfig, event.bookingZones ?? []) ? event.stadiumConfig : undefined;
+}
