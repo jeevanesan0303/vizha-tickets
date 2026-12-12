@@ -1264,6 +1264,18 @@ export default function AdminApp() {
       refresh
     );
 
+    // Initialize the shared demo catalogue only when no saved catalogue exists.
+    try {
+      if (localStorage.getItem(EVENTS_KEY) === null) {
+        if (!persistArray(EVENTS_KEY, readEvents())) {
+          setNotice("Unable to initialize shared event storage.");
+        }
+      }
+    } catch {
+      setNotice("Browser event storage is unavailable.");
+    }
+    refresh();
+
     return () => {
       window.removeEventListener(
         DATA_EVENT,
@@ -2537,7 +2549,7 @@ export default function AdminApp() {
       <p className="va-info-note">
         Ticket tiers and uploaded venue layouts are saved
         in the browser-local event records.
-        Public event listing integration is still required.
+        Public listings should use published records from the same browser-local catalogue.
       </p>
     </>
   );
@@ -2714,7 +2726,7 @@ export default function AdminApp() {
                 <th>Verification</th>
                 <th>Portal Access</th>
                 <th>Status</th>
-                <th>Events</th>
+                <th>Assigned Events</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -2829,6 +2841,12 @@ export default function AdminApp() {
                       <strong>
                         {assignedEvents.length}
                       </strong>
+                      <span className="va-table-secondary">
+                        {assignedEvents.filter(event => event.status === "Published").length} published
+                      </span>
+                      <span className="va-table-secondary">
+                        {assignedEvents.filter(event => event.status === "Draft").length} draft
+                      </span>
                     </td>
 
                     <td>

@@ -10,7 +10,7 @@ import Footer from "@/components/footer/Footer";
 import EventCard from "@/components/events/EventCard";
 
 import { categories } from "@/data/categories";
-import { events } from "@/data/events";
+import { usePublicEvents, type EventDetails } from "@/data/events";
 
 import {
   ArrowLeft,
@@ -154,6 +154,7 @@ function getCategory(slug: string) {
 }
 
 function getCategoryEvents(
+  events: EventDetails[],
   categorySlug: string,
   categoryName: string
 ) {
@@ -181,6 +182,7 @@ function getCategoryEvents(
 
 export default function CategoryDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const events = usePublicEvents();
   const category = getCategory(slug || "");
 
   if (!category) {
@@ -192,6 +194,7 @@ export default function CategoryDetailPage() {
     fallbackTheme;
 
   const categoryEvents = getCategoryEvents(
+    events,
     category.slug,
     category.name
   );

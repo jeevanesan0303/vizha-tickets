@@ -69,6 +69,9 @@ import {
 
 import {
   BOOKINGS_KEY,
+  getAllDemoBookings,
+  resolveBookingTicketAllocations,
+  type CustomerBookingTicketLine,
   notifyCustomerBookingsChanged,
   type CustomerBooking,
   type CustomerBookingSeat,
@@ -858,6 +861,9 @@ function CheckoutContent({
     bookingEnabled: event.bookingEnabled,
     salesStart: event.salesStart,
     salesEnd: event.salesEnd,
+    refundPolicy: event.refundPolicy,
+    terms: event.terms,
+    policyVersion: policy.version,
     stadium: event.stadiumConfig,
     zones: event.bookingZones,
     seating: getEventSeatingConfig(event),
@@ -1201,6 +1207,42 @@ function CheckoutContent({
       return "Please select valid tickets.";
     }
 
+    // Demo inventory is shared only within this browser.
+    const previousBookings = getAllDemoBookings().filter((booking) => {
+      if (booking.bookingStatus !== "demo-confirmed") return false;
+      if (booking.adminEventId) return booking.adminEventId === event.adminEventId;
+      if (booking.eventId) return booking.eventId === event.id || booking.eventId === event.adminEventId;
+      return booking.eventSlug === event.slug;
+    });
+    const usedByTier = new Map<string, number>();
+    const usedByZone = new Map<string, number>();
+    for (const booking of previousBookings) {
+      const allocation = resolveBookingTicketAllocations(booking);
+      if (!allocation.complete) {
+        return "Existing demo bookings have incomplete allocations. Review them before accepting more bookings.";
+      }
+      for (const line of allocation.lines) {
+        usedByTier.set(line.tierId, (usedByTier.get(line.tierId) ?? 0) + line.quantity);
+        const zoneId = line.zoneId ?? booking.zoneId;
+        if (zoneId) usedByZone.set(zoneId, (usedByZone.get(zoneId) ?? 0) + line.quantity);
+      }
+    }
+    const requestedByTier = new Map<string, number>();
+    if (bookingMode === "seat") {
+      for (const seat of selectedSeats) requestedByTier.set(seat.tierId, (requestedByTier.get(seat.tierId) ?? 0) + 1);
+    } else {
+      const tierId = bookingMode === "zone" ? selectedZone?.ticketTierId : selectedTier?.id;
+      if (tierId) requestedByTier.set(tierId, ticketQuantity);
+    }
+    for (const [tierId, requested] of requestedByTier) {
+      const tier = getEventTicketTier(event, tierId);
+      if (typeof tier?.capacity === "number" && requested + (usedByTier.get(tierId) ?? 0) > tier.capacity) {
+        return `Not enough remaining demo tickets in ${tier.name}.`;
+      }
+    }
+    if (bookingMode === "zone" && selectedZone && typeof selectedZone.capacity === "number" && quantity + (usedByZone.get(selectedZone.id) ?? 0) > selectedZone.capacity) {
+      return "Not enough remaining demo tickets in this zone.";
+    }
     return "";
   };
 
@@ -1380,14 +1422,20 @@ function CheckoutContent({
           if (bookingMode === "seat") {
             ticket.seatId = selectedSeats[index]?.id;
             ticket.tierId = selectedSeats[index]?.tierId;
+            ticket.tierName = selectedSeats[index]?.tierName;
+            ticket.unitPrice = selectedSeats[index]?.price;
           }
 
           if (bookingMode === "zone" && selectedZone) {
             ticket.tierId = selectedZone.ticketTierId;
+            ticket.tierName = getEventTicketTier(event, selectedZone.ticketTierId)?.name;
+            ticket.unitPrice = unitPrice;
           }
 
           if (bookingMode === "general" && selectedTier) {
             ticket.tierId = selectedTier.id;
+            ticket.tierName = selectedTier.name;
+            ticket.unitPrice = unitPrice;
           }
 
           return ticket;
@@ -1412,6 +1460,26 @@ function CheckoutContent({
           ? actualTierId
           : "standard";
 
+      const ticketLines: CustomerBookingTicketLine[] = [];
+      if (bookingMode === "seat") {
+        for (const seat of selectedSeats) {
+          const line = ticketLines.find((item) => item.tierId === seat.tierId && item.unitPrice === seat.price);
+          if (line) {
+            line.quantity += 1;
+            line.subtotal += seat.price;
+            line.seatIds?.push(seat.id);
+          } else {
+            ticketLines.push({ tierId: seat.tierId, tierName: seat.tierName, quantity: 1, unitPrice: seat.price, subtotal: seat.price, seatIds: [seat.id] });
+          }
+        }
+      } else {
+        const tier = actualTierId ? getEventTicketTier(event, actualTierId) : undefined;
+        if (!tier) throw new Error("Ticket category is unavailable.");
+        ticketLines.push({ tierId: tier.id, tierName: tier.name, quantity: ticketQuantity, unitPrice, subtotal, ...(selectedZone && bookingMode === "zone" ? { zoneId: selectedZone.id, zoneName: selectedZone.name } : {}) });
+      }
+      if (ticketLines.reduce((sum, line) => sum + line.quantity, 0) !== ticketQuantity || Math.abs(ticketLines.reduce((sum, line) => sum + line.subtotal, 0) - subtotal) >= 0.011) {
+        throw new Error("Ticket allocations do not match the booking total.");
+      }
       const booking: CustomerBooking = {
         id: crypto.randomUUID(),
         reference: bookingReference,
@@ -1420,6 +1488,8 @@ function CheckoutContent({
         customerEmail: customer.email,
 
         eventSlug: event.slug,
+        eventId: event.id,
+        adminEventId: event.adminEventId,
         eventTitle: event.title,
         eventImage: event.image,
         eventDate: String(event.date),
@@ -1448,6 +1518,7 @@ function CheckoutContent({
         bookingStatus: "demo-confirmed",
 
         tickets,
+        ticketLines,
         createdAt,
 
         bookingMode,
