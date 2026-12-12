@@ -1,787 +1,1020 @@
 import {
+  useCallback,
+  useId,
   useEffect,
+  useMemo,
   useRef,
   useState,
-  type ReactNode,
+  type FormEvent,
 } from "react";
 
-import {
-  Link,
-  useParams,
-} from "react-router-dom";
+import { createPortal } from "react-dom";
+import { Link, useSearchParams } from "react-router-dom";
+
+import { motion, useReducedMotion } from "framer-motion";
 
 import {
-  ArrowLeft,
   ArrowRight,
-  ChevronRight,
-  BadgeCheck,
-  Building2,
-  CalendarClock,
   CalendarDays,
+  CalendarSearch,
+  ChevronDown,
   Check,
-  Clock3,
-  FileText,
-  Heart,
-  Hourglass,
-  Info,
-  Languages,
-  LayoutGrid,
-  Map,
-  MapPin,
-  Share2,
-  ShieldCheck,
-  Tag,
-  Ticket,
-  UsersRound,
-  X,
   type LucideIcon,
+  Ellipsis,
+  Globe2,
+  Landmark,
+  LayoutGrid,
+  List,
+  MapPin,
+  Mic2,
+  Music2,
+  PartyPopper,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Theater,
+  Ticket,
+  Trophy,
+  UsersRound,
 } from "lucide-react";
 
 import Header from "../components/header/Header";
 import Footer from "../components/footer/Footer";
+import EventCard from "../components/events/EventCard";
 
 import {
-  formatEventPrice,
-  getEventBookingMode,
-  getEventStartingPrice,
-  getEventTicketTiers,
-  hasEventBookingConfiguration,
-  isEventSalesWindowOpen,
-  useEventBySlug,
+  usePublicEvents,
   type EventDetails,
-  type EventTicketTier,
 } from "../data/events";
 
+import {
+  eventMatchesLocation,
+  useLocationSelection,
+} from "../contexts/LocationContext";
+
 /* ==========================================================
-   VIZHATICKETS — PREMIUM EVENT DETAILS PAGE
+   VIZHATICKETS — EVENTS PAGE
 
-   ADMIN + CUSTOMER CONNECTED VERSION
+   COMPLETE CORRECTED VERSION
 
-   React + Vite + TypeScript + React Router
+   React + Vite + TypeScript
 
    FEATURES
    ----------------------------------------------------------
-   - Reactively loads published events by URL slug
-   - Supports events created through Admin Dashboard
-   - Updates when admin edits event information
-   - Preserves existing public event URL structure
-   - Displays event banner and description
-   - Displays custom ticket categories
-   - Shows ticket prices and configured capacity
-   - Displays uploaded venue / stadium layout
-   - Supports general, zone and seating configuration
-   - Displays organizer and venue information
-   - Displays event refund policy and terms
-   - Respects booking enabled/disabled settings
-   - Respects ticket sales opening/closing dates
-   - Blocks unconfigured zone/seat booking flows
-   - Maintains checkout URL compatibility
-   - Preserves interested and share features
-   - Responsive premium cream/gold interface
+   - Connected to shared admin/public event catalogue
+   - Published events only
+   - Reactive admin event changes
+   - Dynamic event categories
+   - Custom categories without TypeScript errors
+   - Global location filtering
+   - Search and sorting
+   - Date filtering
+   - URL search parameters
+   - Grid/list display
+   - Responsive event cards
+   - Existing hero background
+   - Existing EventCard component
+   - Event details navigation
 
-   IMPORTANT
+   FRONTEND DEVELOPMENT
    ----------------------------------------------------------
-   This is a frontend preview.
+   Browser-local admin changes are visible only within
+   the same origin/browser storage.
 
-   Configured ticket capacity is NOT live inventory.
-   Payment verification and QR issuance need a backend.
+   Production event visibility, booking inventory,
+   payment confirmation and ticket issuance require
+   backend services.
    ========================================================== */
 
-const INTERESTED_KEY = "vizha-event-interested";
-const INTERESTED_EVENT = "vizha-interested-changed";
+type EventItem = EventDetails;
+
+type ViewMode = "grid" | "list";
+
+type SortOption =
+  | "date"
+  | "date-desc"
+  | "price-asc"
+  | "price-desc"
+  | "title";
+
+type DateFilter =
+  | ""
+  | "today"
+  | "this-week"
+  | "this-weekend"
+  | "this-month";
 
 /* ==========================================================
-   INTERESTED EVENT STORAGE
+   CATEGORIES
+
+   IMPORTANT:
+   This is the default visual category list.
+
+   Admin-created categories are added dynamically.
    ========================================================== */
 
-function readInterested(slug: string): boolean {
-  if (!slug) return false;
+const categoryChips = [
+  {
+    name: "All Events",
+    value: "all",
+    icon: LayoutGrid,
+    color: "#e97800",
+  },
+  {
+    name: "Music",
+    value: "music",
+    icon: Music2,
+    color: "#9224c7",
+  },
+  {
+    name: "Cultural",
+    value: "cultural",
+    icon: Landmark,
+    color: "#e87900",
+  },
+  {
+    name: "Sports",
+    value: "sports",
+    icon: Trophy,
+    color: "#159a66",
+  },
+  {
+    name: "Comedy",
+    value: "comedy",
+    icon: Mic2,
+    color: "#e84a58",
+  },
+  {
+    name: "Theatre",
+    value: "theatre",
+    icon: Theater,
+    color: "#8735c8",
+  },
+  {
+    name: "Festivals",
+    value: "festivals",
+    icon: PartyPopper,
+    color: "#ec3761",
+  },
+  {
+    name: "Workshops",
+    value: "workshops",
+    icon: UsersRound,
+    color: "#2188cf",
+  },
+  {
+    name: "Others",
+    value: "others",
+    icon: Ellipsis,
+    color: "#667085",
+  },
+] as const;
 
-  try {
-    const raw = localStorage.getItem(INTERESTED_KEY);
+/*
+ * Explicitly type this record as string-based.
+ * This allows admin-created category values.
+ */
 
-    const parsed: unknown = raw
-      ? JSON.parse(raw)
-      : [];
+const categoryAliases: Record<string, string[]> = {
+  music: ["music", "concert", "concerts"],
+  cultural: ["cultural", "culture"],
+  sports: ["sports", "sport"],
+  comedy: ["comedy"],
+  theatre: ["theatre", "theater"],
+  festivals: ["festival", "festivals"],
+  workshops: [
+    "workshop",
+    "workshops",
+    "education",
+  ],
+  others: ["other", "others"],
+};
 
-    return (
-      Array.isArray(parsed) &&
-      parsed.includes(slug)
-    );
-  } catch {
-    return false;
-  }
-}
-
-function toggleInterested(
-  slug: string,
-  currentlyInterested: boolean
-): boolean {
-  try {
-    const raw = localStorage.getItem(INTERESTED_KEY);
-
-    const parsed: unknown = raw
-      ? JSON.parse(raw)
-      : [];
-
-    const list: string[] = Array.isArray(parsed)
-      ? parsed.filter(
-          (item): item is string =>
-            typeof item === "string"
-        )
-      : [];
-
-    const next = currentlyInterested
-      ? list.filter((item) => item !== slug)
-      : [...new Set([...list, slug])];
-
-    localStorage.setItem(
-      INTERESTED_KEY,
-      JSON.stringify(next)
-    );
-
-    window.dispatchEvent(
-      new Event(INTERESTED_EVENT)
-    );
-
-    return true;
-  } catch {
-    return false;
-  }
-}
+const dateFilterOptions: Array<{
+  label: string;
+  value: DateFilter;
+}> = [
+  { label: "Any Date", value: "" },
+  { label: "Today", value: "today" },
+  { label: "This Week", value: "this-week" },
+  { label: "This Weekend", value: "this-weekend" },
+  { label: "This Month", value: "this-month" },
+];
 
 /* ==========================================================
-   DISPLAY UTILITIES
+   CATEGORY UTILITIES
    ========================================================== */
 
-function formatDate(
-  value?: string
-): string {
-  if (!value) {
-    return "To be announced";
+function normalizeCategory(value: string): string {
+  const normalized = value.trim().toLowerCase();
+
+  if (
+    normalized === "" ||
+    normalized === "all" ||
+    normalized === "all events"
+  ) {
+    return "all";
   }
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const parsed = new Date(`${value}T12:00:00`);
-
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toLocaleDateString("en-GB", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+  for (const [category, aliases] of Object.entries(
+    categoryAliases
+  )) {
+    if (aliases.includes(normalized)) {
+      return category;
     }
   }
 
-  return value;
+  /*
+   * Unknown categories retain their names.
+
+   * Example:
+   * "Exhibitions" -> "exhibitions"
+   */
+
+  return normalized;
 }
 
-function formatSalesDate(
-  value?: string
-): string {
-  if (!value) return "Not specified";
+function matchesCategory(
+  event: EventItem,
+  selected: string
+): boolean {
+  const selectedNormalized =
+    normalizeCategory(selected);
 
-  const parsed = new Date(value);
-
-  if (Number.isNaN(parsed.getTime())) {
-    return value;
+  if (selectedNormalized === "all") {
+    return true;
   }
 
-  return parsed.toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
+  const eventValues = [
+    event.category,
+    ...(event.tags ?? []),
+  ]
+    .filter(Boolean)
+    .map(normalizeCategory);
+
+  return eventValues.includes(selectedNormalized);
+}
+
+/* ==========================================================
+   LOCATION UTILITIES
+   ========================================================== */
+
+function normalizeLocationValue(
+  value: string | null | undefined
+): string {
+  const normalized = value?.trim();
+
+  if (
+    !normalized ||
+    normalized.toLowerCase() === "all" ||
+    normalized.toLowerCase() === "worldwide"
+  ) {
+    return "Worldwide";
+  }
+
+  return normalized;
+}
+
+/* ==========================================================
+   DATE UTILITIES
+   ========================================================== */
+
+function parseDateFilter(
+  value: string | null
+): DateFilter {
+  return (
+    dateFilterOptions.find(
+      (option) => option.value === value
+    )?.value ?? ""
+  );
+}
+
+function getEventDate(event: EventItem): Date | null {
+  const iso = event.dateISO?.trim();
+
+  if (
+    !iso ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(iso)
+  ) {
+    return null;
+  }
+
+  const [year, month, day] = iso
+    .split("-")
+    .map(Number);
+
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function startOfDay(date: Date): Date {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+}
+
+function addDays(date: Date, days: number): Date {
+  const result = new Date(date);
+
+  result.setDate(result.getDate() + days);
+
+  return result;
+}
+
+function matchesDateFilter(
+  event: EventItem,
+  filter: DateFilter
+): boolean {
+  if (!filter) return true;
+
+  const eventDate = getEventDate(event);
+
+  if (!eventDate) return false;
+
+  const target = startOfDay(eventDate);
+  const today = startOfDay(new Date());
+
+  if (filter === "today") {
+    return target.getTime() === today.getTime();
+  }
+
+  if (filter === "this-week") {
+    const weekday = (today.getDay() + 6) % 7;
+
+    const monday = addDays(today, -weekday);
+    const nextMonday = addDays(monday, 7);
+
+    return target >= monday && target < nextMonday;
+  }
+
+  if (filter === "this-weekend") {
+    const weekday = today.getDay();
+
+    const saturday = addDays(
+      today,
+      (6 - weekday + 7) % 7
+    );
+
+    const monday = addDays(saturday, 2);
+
+    return target >= saturday && target < monday;
+  }
+
+  if (filter === "this-month") {
+    return (
+      target.getFullYear() === today.getFullYear() &&
+      target.getMonth() === today.getMonth()
+    );
+  }
+
+  return true;
+}
+
+/* ==========================================================
+   EVENT SEARCH
+   ========================================================== */
+
+function matchesSearch(
+  event: EventItem,
+  query: string
+): boolean {
+  const term = query.trim().toLowerCase();
+
+  if (!term) return true;
+
+  const searchable = [
+    event.title,
+    event.description,
+    event.fullDescription,
+    event.location,
+    event.venue,
+    event.category,
+    event.organizer,
+    event.id,
+    event.adminEventId,
+    ...(event.tags ?? []),
+    ...(event.ticketTiers ?? []).map(
+      (tier) => tier.name
+    ),
+  ];
+
+  return searchable.some(
+    (value) =>
+      typeof value === "string" &&
+      value.toLowerCase().includes(term)
+  );
+}
+
+/* ==========================================================
+   SORT EVENTS
+   ========================================================== */
+
+function sortEvents(
+  items: EventItem[],
+  sortBy: SortOption
+): EventItem[] {
+  return [...items].sort((a, b) => {
+    if (sortBy === "price-asc") {
+      return a.price - b.price;
+    }
+
+    if (sortBy === "price-desc") {
+      return b.price - a.price;
+    }
+
+    if (sortBy === "title") {
+      return a.title.localeCompare(b.title);
+    }
+
+    const aDate = getEventDate(a);
+    const bDate = getEventDate(b);
+
+    if (!aDate && !bDate) return 0;
+    if (!aDate) return 1;
+    if (!bDate) return -1;
+
+    return sortBy === "date-desc"
+      ? bDate.getTime() - aDate.getTime()
+      : aDate.getTime() - bDate.getTime();
   });
 }
 
-function formatPrice(
-  amount: number,
-  currency: string
-): string {
-  try {
-    return new Intl.NumberFormat("en-LK", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount.toLocaleString()}`;
-  }
+/* ==========================================================
+   MAIN EVENTS CONTENT
+   ========================================================== */
+
+type DropdownOption = { label: string; value: string; icon?: LucideIcon; color?: string };
+
+function PremiumDropdown({ value, options, onChange, label, icon: Icon, searchable = false, compact = false }: {
+  value: string; options: DropdownOption[]; onChange: (value: string) => void;
+  label: string; icon: LucideIcon; searchable?: boolean; compact?: boolean;
+}) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 300 });
+  const reduced = useReducedMotion();
+  const selected = options.find(option => option.value === value);
+  const filtered = options.filter(option => option.label.toLowerCase().includes(term.toLowerCase()));
+  const close = (focus = false) => { setOpen(false); if (focus) trigger.current?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const mobile = window.innerWidth < 768;
+      const width = mobile ? Math.min(window.innerWidth - 24, Math.max(rect.width, 220)) : rect.width;
+      const left = mobile ? Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) : rect.left;
+      const maxHeight = 320;
+      setPosition({ left: left + window.scrollX, top: rect.bottom + window.scrollY + 8, width, maxHeight });
+    };
+    update();
+    const outside = (event: PointerEvent) => {
+      if (!trigger.current?.contains(event.target as Node) && !panel.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+  }, [open, compact]);
+  return <>
+    <button ref={trigger} type="button" aria-label={`${label}: ${selected?.label ?? value}`} aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => { setTerm(""); setOpen(!open); }}
+      onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); if (!open) { setTerm(""); setOpen(true); } else panel.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}
+      className={`flex min-w-0 items-center gap-1.5 md:gap-3 border transition-colors focus-visible:outline-2 focus-visible:outline-[#e87500] ${compact ? "min-h-9 rounded-xl bg-[#fff7eb] px-3 text-[12px] font-semibold text-[#bd700a]" : "min-h-11 md:min-h-13.75 w-full rounded-[14px] bg-[#fffdfb] px-2 md:px-4 text-[13px]"} ${open ? "border-[#e9a25c]" : "border-[#eee5dc] hover:border-[#e9a25c]"}`}>
+      <Icon size={compact ? 15 : 19} className="shrink-0 text-[#e87500] max-md:h-4 max-md:w-4" />
+      <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? value}</span>
+      <ChevronDown size={16} className={`shrink-0 text-[#e87500] max-md:h-3 max-md:w-3 transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && createPortal(<motion.div ref={panel} id={id} role="group" aria-label={label} initial={reduced ? false : { opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.15 }}
+      style={{ position: "absolute", ...position, zIndex: 9999 }}
+      className="flex flex-col overflow-hidden rounded-2xl border border-[#efdfcc] bg-white p-2 text-[#171717] shadow-[0_12px_36px_rgba(95,57,19,0.18)]"
+      onKeyDown={event => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>("button") ?? []); if (!buttons.length) return; event.preventDefault(); const index = buttons.indexOf(document.activeElement as HTMLButtonElement); buttons[index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }}>
+      {searchable && <input autoFocus value={term} onChange={event => setTerm(event.target.value)} placeholder="Search locations..." aria-label="Search locations" className="mb-2 min-w-0 rounded-lg border border-[#eee5dc] px-3 py-2 text-sm outline-none focus:border-[#e87500]" />}
+      <div className="min-h-0 overflow-y-auto overscroll-contain" style={{ scrollbarWidth: "thin", scrollbarColor: "#e8c49c transparent" }}>
+        {filtered.map(option => { const OptionIcon = option.icon ?? Icon; const active = option.value === value; return <button key={option.value} type="button" aria-pressed={active} onClick={() => { onChange(option.value); close(true); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors focus-visible:bg-[#fff0df] focus-visible:outline-none ${active ? "bg-[#fff0df] font-semibold text-[#b85f00]" : "hover:bg-[#fff7eb]"}`}><OptionIcon size={18} className="shrink-0" style={{ color: option.color ?? "#e87500" }} /><span className="min-w-0 flex-1 wrap-break-word">{option.label}</span>{active && <Check size={16} className="shrink-0 text-[#e87500]" />}</button>; })}
+        {!filtered.length && <p className="p-3 text-sm text-[#777]">No locations found.</p>}
+      </div>
+    </motion.div>, document.body)}
+  </>;
 }
 
-function getValidTicketTiers(
-  event: EventDetails
-): EventTicketTier[] {
-  return getEventTicketTiers(event).filter(
-    (tier) =>
-      tier.available !== false &&
-      Number.isFinite(tier.price) &&
-      tier.price >= 0
-  );
-}
+function ScrollingCategoryChips({ selectedCategory, extraCategories, setSelectedCategory }: {
+  selectedCategory: string;
+  extraCategories: string[];
+  setSelectedCategory: (value: string) => void;
+}) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const firstGroup = useRef<HTMLDivElement>(null);
+  const pauseUntil = useRef(0);
+  const touching = useRef(false);
+  const hovering = useRef(false);
+  const reducedMotion = useReducedMotion();
 
-function getBookingMessage(
-  event: EventDetails
-): string | null {
-  if (event.bookingEnabled === false) {
-    const bookingMode = getEventBookingMode(event);
-
-    if (
-      bookingMode !== "general" &&
-      !hasEventBookingConfiguration({
-        ...event,
-        bookingEnabled: true,
-      })
-    ) {
-      return bookingMode === "zone"
-        ? "Ticket zone selection has not been configured for this event."
-        : "Numbered seating has not been configured for this event.";
-    }
-
-    return "Online booking is currently unavailable for this event.";
-  }
-
-  if (!hasEventBookingConfiguration(event)) {
-    return "Ticket booking configuration is not yet complete.";
-  }
-
-  if (!getValidTicketTiers(event).length) {
-    return "No ticket categories are currently available.";
-  }
-
-  if (!isEventSalesWindowOpen(event)) {
-    const now = new Date();
-
-    if (event.salesStart) {
-      const start = new Date(event.salesStart);
-
-      if (
-        !Number.isNaN(start.getTime()) &&
-        now < start
-      ) {
-        return `Ticket sales open on ${formatSalesDate(
-          event.salesStart
-        )}.`;
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const mobile = window.matchMedia("(max-width: 767px)");
+    let frame = 0;
+    let last = 0;
+    let fraction = 0;
+    const tick = (now: number) => {
+      const dt = last ? Math.min(now - last, 50) : 0;
+      last = now;
+      const width = firstGroup.current?.getBoundingClientRect().width ?? 0;
+      const keyboardFocus = el.querySelector(":focus-visible") !== null;
+      if (mobile.matches && !reducedMotion && width > el.clientWidth &&
+          !touching.current && !hovering.current && !keyboardFocus &&
+          now >= pauseUntil.current && !document.hidden) {
+        fraction += dt * 0.022;
+        const pixels = Math.floor(fraction);
+        fraction -= pixels;
+        if (pixels) el.scrollLeft += pixels;
+        if (el.scrollLeft >= width) el.scrollLeft -= width;
+      } else {
+        fraction = 0;
       }
-    }
-
-    if (event.salesEnd) {
-      const end = new Date(event.salesEnd);
-
-      if (
-        !Number.isNaN(end.getTime()) &&
-        now > end
-      ) {
-        return "Ticket sales for this event have ended.";
-      }
-    }
-
-    return "Ticket sales are not currently available.";
-  }
-
-  return null;
-}
-
-/* ==========================================================
-   REUSABLE INFORMATION ROW
-   ========================================================== */
-
-function InfoItem({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span
-        className="
-          flex h-10 w-10 shrink-0
-          items-center justify-center
-          rounded-xl bg-[#fff3e2]
-          text-[#c9790b]
-        "
-      >
-        <Icon
-          size={19}
-          strokeWidth={1.8}
-        />
-      </span>
-
-      <div className="min-w-0 pt-0.5">
-        <p
-          className="
-            text-[11px] font-medium
-            text-[#958679]
-          "
-        >
-          {label}
-        </p>
-
-        <div
-          className="
-            mt-1 wrap-break-word
-            text-[13px] font-semibold
-            leading-relaxed
-            text-[#30251b]
-          "
-        >
-          {value}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ==========================================================
-   SECTION HEADER
-   ========================================================== */
-
-function SectionHeading({
-  icon: Icon,
-  title,
-  subtitle,
-}: {
-  icon: LucideIcon;
-  title: string;
-  subtitle?: string;
-}) {
-  return (
-    <div className="mb-3 flex items-start gap-3 md:mb-6">
-      <div
-        className="
-          flex h-10 w-10 shrink-0
-          items-center justify-center
-          rounded-xl bg-[#fff1dc]
-          text-[#c9790b]
-        "
-      >
-        <Icon size={20} />
-      </div>
-
-      <div>
-        <h2
-          className="
-            font-serif text-[20px] md:text-[23px]
-            font-bold tracking-tight
-            text-[#252018]
-            sm:text-[26px]
-          "
-        >
-          {title}
-        </h2>
-
-        {subtitle && (
-          <p
-            className="
-              mt-1 text-[12px]
-              leading-relaxed text-[#968776]
-            "
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ==========================================================
-   TICKET CATEGORY CARD
-
-   Displays configured pricing, NOT live ticket stock.
-   ========================================================== */
-
-function TicketTierCard({
-  tier,
-  currency,
-}: {
-  tier: EventTicketTier;
-  currency: string;
-}) {
-  const isAvailable = tier.available !== false;
+      frame = requestAnimationFrame(tick);
+    };
+    const reset = () => { el.scrollLeft = 0; fraction = 0; };
+    const release = () => { if (touching.current) { touching.current = false; pauseUntil.current = performance.now() + 2500; } };
+    mobile.addEventListener("change", reset);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      mobile.removeEventListener("change", reset);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [reducedMotion]);
 
   return (
-    <div
-      className={`
-        relative rounded-2xl
-        border p-4 transition-all
-        sm:p-5
-        ${
-          isAvailable
-            ? "border-[#ead9c3] bg-[#fffdf9] hover:border-[#d5ac76] hover:shadow-[0_8px_24px_rgba(100,61,13,0.07)]"
-            : "border-[#eee7df] bg-[#f9f6f2] opacity-75"
-        }
-      `}
+    <div ref={viewport} role="group" aria-label="Event categories"
+      className="mb-4 md:mb-8 overflow-x-auto pb-3 vizha-hide-scrollbar"
+      style={{ scrollBehavior: "auto", overscrollBehaviorX: "contain" }}
+      onPointerDown={() => { touching.current = true; }}
+      onPointerEnter={event => { if (event.pointerType === "mouse" && window.matchMedia("(hover: hover)").matches) hovering.current = true; }}
+      onPointerLeave={() => { hovering.current = false; }}
+      onTouchEnd={() => { pauseUntil.current = performance.now() + 2500; }}
+      onWheel={() => { pauseUntil.current = performance.now() + 2500; }}
     >
-      <div
-        className="
-          flex flex-wrap items-start
-          justify-between gap-3
-        "
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="
-                flex h-8 w-8 items-center
-                justify-center rounded-lg
-                bg-[#fff0d7]
-                text-[#be7411]
-              "
-            >
-              <Ticket size={17} />
-            </span>
+      <div className="flex w-max items-center">
+        {(reducedMotion ? [0] : [0, 1, 2]).map(copy => (
+          <div key={copy} ref={copy === 0 ? firstGroup : undefined}
+            className={`flex shrink-0 items-center gap-2.5 ${copy === 0 ? "pr-2.5 md:pr-0" : "pr-2.5 md:hidden"}`}>
+              {categoryChips.map((category) => {
+                const Icon = category.icon;
 
-            <h3
-              className="
-                text-[15px] font-extrabold
-                text-[#292117]
-              "
-            >
-              {tier.name}
-            </h3>
+                const active =
+                  selectedCategory ===
+                  category.value;
+
+                return (
+                  <button
+                    key={category.value}
+                    type="button"
+                    tabIndex={copy === 0 ? 0 : -1}
+                    aria-pressed={active}
+                    onClick={() =>
+                      setSelectedCategory(
+                        category.value
+                      )
+                    }
+                    className={`
+                      group flex min-h-12
+                      shrink-0 items-center gap-2.5
+                      rounded-full border px-4
+                      text-[12px] font-semibold
+                      transition-all duration-300
+                      ${
+                        active
+                          ? "border-[#e99745] bg-[#fff0df] text-[#c96b06] shadow-sm"
+                          : "border-[#efe7dc] bg-white text-[#333] hover:border-[#eebc85] hover:bg-[#fff8ef]"
+                      }
+                    `}
+                  >
+                    <Icon
+                      size={19}
+                      strokeWidth={2}
+                      style={{
+                        color: active
+                          ? "#d97706"
+                          : category.color,
+                      }}
+                    />
+
+                    {category.name}
+                  </button>
+                );
+              })}
+
+              {/* CUSTOM ADMIN CATEGORIES */}
+
+              {extraCategories.map((category) => {
+                const normalized =
+                  normalizeCategory(category);
+
+                const active =
+                  selectedCategory === normalized;
+
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    tabIndex={copy === 0 ? 0 : -1}
+                    aria-pressed={active}
+                    onClick={() =>
+                      setSelectedCategory(normalized)
+                    }
+                    className={`
+                      flex min-h-12 shrink-0
+                      items-center gap-2.5
+                      rounded-full border px-4
+                      text-[12px] font-semibold
+                      transition-all
+                      ${
+                        active
+                          ? "border-[#e99745] bg-[#fff0df] text-[#c96b06]"
+                          : "border-[#efe7dc] bg-white text-[#333] hover:bg-[#fff8ef]"
+                      }
+                    `}
+                  >
+                    <Sparkles
+                      size={18}
+                      className="text-[#d97706]"
+                    />
+
+                    {category}
+                  </button>
+                );
+              })}
           </div>
-
-          {tier.description && (
-            <p
-              className="
-                mt-3 text-[12px]
-                leading-[1.75] text-[#827464]
-              "
-            >
-              {tier.description}
-            </p>
-          )}
-        </div>
-
-        <div className="text-right">
-          <p
-            className="
-              text-[10px] font-medium
-              text-[#9b8b79]
-            "
-          >
-            Ticket Price
-          </p>
-
-          <strong
-            className="
-              mt-1 block text-[17px]
-              font-extrabold text-[#b76c09]
-              sm:text-[19px]
-            "
-          >
-            {formatPrice(tier.price, currency)}
-          </strong>
-        </div>
-      </div>
-
-      <div
-        className="
-          mt-4 flex flex-wrap
-          items-center gap-x-5 gap-y-2
-          border-t border-[#f0e5d6] pt-3
-        "
-      >
-        {typeof tier.maxQuantity === "number" && (
-          <span className="text-[11px] text-[#817466]">
-            Max per booking:{" "}
-            <strong className="text-[#342b20]">
-              {tier.maxQuantity}
-            </strong>
-          </span>
-        )}
-
-        <span
-          className={`
-            ml-auto rounded-full px-3 py-1
-            text-[10px] font-bold
-            ${
-              isAvailable
-                ? "bg-[#e9f6e9] text-[#33824b]"
-                : "bg-[#f0e7df] text-[#8a7766]"
-            }
-          `}
-        >
-          {isAvailable
-            ? "Available category"
-            : "Unavailable"}
-        </span>
+        ))}
       </div>
     </div>
   );
 }
 
-/* ==========================================================
-   EVENT NOT FOUND
+function EventsContent() {
+  const reducedMotion =
+    useReducedMotion() === true;
 
-   Draft, unpublished or deleted events are not
-   accessible through the public catalogue.
-   ========================================================== */
+  const resultsRef = useRef<HTMLElement>(null);
 
-function EventNotFound() {
-  return (
-    <div className="flex min-h-screen flex-col bg-[#fffaf2]">
-      <Header />
+  const [
+    searchParams,
+    setSearchParams,
+  ] = useSearchParams();
 
-      <main
-        className="
-          mx-auto flex w-full max-w-xl
-          flex-1 flex-col items-center
-          justify-center px-5 py-20
-          text-center
-        "
-      >
-        <div
-          className="
-            flex h-20 w-20 items-center
-            justify-center rounded-3xl
-            bg-[#fff0d9] text-[#c9790b]
-          "
-        >
-          <Ticket size={40} />
-        </div>
+  /*
+   * SHARED ADMIN / CUSTOMER EVENTS
 
-        <h1
-          className="
-            mt-6 font-serif
-            text-3xl font-bold
-            text-[#241d16]
-          "
-        >
-          Event Not Found
-        </h1>
+   * This replaces the old static event import.
 
-        <p
-          className="
-            mt-3 text-sm
-            leading-[1.8] text-[#817365]
-          "
-        >
-          This event may have been unpublished,
-          removed, or its link may be incorrect.
-        </p>
+   * When the admin saves or publishes an event,
+   * the shared data hook receives the change.
+   */
 
-        <Link
-          to="/events"
-          className="
-            mt-7 inline-flex items-center
-            gap-2 rounded-full
-            bg-[#c9790b] px-6 py-3
-            text-sm font-bold text-white
-            transition hover:bg-[#aa6407]
-          "
-        >
-          <ArrowLeft size={17} />
-          Back to Events
-        </Link>
-      </main>
+  const events = usePublicEvents();
 
-      <Footer />
-    </div>
+  /* ========================================================
+     GLOBAL LOCATION
+     ======================================================== */
+
+  const {
+    location,
+    setLocation,
+    resetLocation,
+  } = useLocationSelection();
+
+  const urlLocation = searchParams.get("loc");
+
+  const selectedLocation =
+    urlLocation !== null
+      ? normalizeLocationValue(urlLocation)
+      : normalizeLocationValue(location);
+
+  /* ========================================================
+     FILTER STATE
+
+     FIX:
+     Explicit string types support unlimited categories.
+
+     This prevents TS2345 when admin categories are added.
+     ======================================================== */
+
+  const [query, setQuery] = useState<string>(
+    () => searchParams.get("q") ?? ""
   );
-}
 
-/* ==========================================================
-   MAIN EVENT DETAILS COMPONENT
-
-   CRITICAL:
-   useEventBySlug() subscribes to the shared
-   admin/customer event catalogue.
-
-   Previous implementation used:
-     getEventBySlug(slug)
-
-   That did not cause React to update automatically
-   after an admin event changed.
-   ========================================================== */
-
-function PolicyDialog({ title, content, onClose }: { title: string; content: string; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    const previous = document.body.style.overflow;
-    dialog?.showModal();
-    document.body.style.overflow = "hidden";
-    return () => { dialog?.close(); document.body.style.overflow = previous; };
-  }, []);
-  return (
-    <dialog ref={ref} aria-labelledby="event-policy-title"
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none max-h-[88dvh] overflow-hidden rounded-t-3xl border-0 bg-white p-0 shadow-2xl backdrop:bg-black/60 md:inset-0 md:m-auto md:max-w-2xl md:rounded-2xl">
-      <div className="flex max-h-[88dvh] flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#eee3d6] px-5 py-4">
-          <h2 id="event-policy-title" className="font-serif text-xl font-bold text-[#30251b]">{title}</h2>
-          <button type="button" autoFocus aria-label="Close policy" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fff1df] text-[#a66b19]"><X size={22}/></button>
-        </header>
-        <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-break-word px-5 py-5 text-sm leading-7 text-[#655a4f] md:px-7">{content}</div>
-        <footer className="shrink-0 border-t border-[#eee3d6] bg-white px-5 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
-          <button type="button" onClick={onClose} className="min-h-12 w-full rounded-xl bg-[#a96309] px-5 font-bold text-white hover:bg-[#8e5105]">Okay, Got It</button>
-        </footer>
-      </div>
-    </dialog>
+  const [
+    selectedCategory,
+    setSelectedCategory,
+  ] = useState<string>(() =>
+    normalizeCategory(
+      searchParams.get("category") ?? "all"
+    )
   );
-}
 
-export default function EventDetailsPage() {
-  const { slug } = useParams<{
-    slug: string;
-  }>();
-
-  const event = useEventBySlug(slug);
-
-  const [interestedOverrides, setInterestedOverrides] =
-    useState<Record<string, boolean>>({});
-
-  const [policy, setPolicy] = useState<{ title: string; content: string } | null>(null);
-
-  const [shareStatus, setShareStatus] =
-    useState("");
-
-  const [layoutPreviewOpen, setLayoutPreviewOpen] =
-    useState(false);
-
-  /* ========================================================
-     UPDATE INTERACTION STATE WHEN URL CHANGES
-     ======================================================== */
-
-  useEffect(() => {
-    setShareStatus("");
-    setPolicy(null);
-    setLayoutPreviewOpen(false);
-  }, [slug]);
-
-  if (!event) {
-    return <EventNotFound />;
-  }
-
-  /* ========================================================
-     DERIVED EVENT DETAILS
-     ======================================================== */
-
-  const interested =
-    interestedOverrides[event.slug] ??
-    readInterested(event.slug);
-
-  const tags = event.tags?.length
-    ? event.tags
-    : [event.category];
-
-  const ticketTiers = getEventTicketTiers(event);
-
-  const enabledTiers = getValidTicketTiers(event);
-
-  const startingPrice = enabledTiers.length
-    ? formatEventPrice(
-        event,
-        getEventStartingPrice(event)
-      )
-    : "Not available";
-
-  const bookingMode = getEventBookingMode(event);
-
-  const bookingActionLabel = bookingMode === "zone"
-    ? "Select Section"
-    : bookingMode === "seat"
-      ? "Select Seats"
-      : "Book Now";
-
-  const bookingMessage = getBookingMessage(event);
-
-  const canBook = bookingMessage === null;
-
-  const bookingUrl =
-    `/checkout?event=${encodeURIComponent(event.slug)}`;
-
-  const venueLayoutImage =
-    event.venueLayoutImage ||
-    event.venueDetails?.mapImage ||
-    event.seatingConfig?.mapImage ||
-    "";
-
-  const eventDate = event.dateISO
-    ? formatDate(event.dateISO)
-    : `${event.date} · Year to be confirmed`;
-
-  const endDate = event.endDate
-    ? formatDate(event.endDate)
-    : "";
-
-  const venueLabel = [
-    event.venue,
-    event.location,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const stagePosition =
-    event.seatingConfig?.stagePosition ||
-    "";
-
-  /* ========================================================
-     INTERESTED BUTTON
-     ======================================================== */
-
-  const handleInterested = () => {
-    const saved = toggleInterested(
-      event.slug,
-      interested
+  const [dateFilter, setDateFilter] =
+    useState<DateFilter>(() =>
+      parseDateFilter(searchParams.get("date"))
     );
 
-    if (saved) {
-      setInterestedOverrides((current) => ({
-        ...current,
-        [event.slug]: !interested,
-      }));
+  const [sortBy, setSortBy] =
+    useState<SortOption>("date");
+
+  const [viewMode, setViewMode] =
+    useState<ViewMode>("grid");
+
+  /* ========================================================
+     URL PARAMETERS
+     ======================================================== */
+
+  const urlQuery = searchParams.get("q") ?? "";
+
+  const urlCategory =
+    searchParams.get("category") ?? "all";
+
+  const urlDate = searchParams.get("date");
+
+  useEffect(() => {
+    setQuery(urlQuery);
+
+    setSelectedCategory(
+      normalizeCategory(urlCategory)
+    );
+
+    setDateFilter(
+      parseDateFilter(urlDate)
+    );
+  }, [urlQuery, urlCategory, urlDate]);
+
+  /* ========================================================
+     SYNCHRONIZE URL LOCATION
+     ======================================================== */
+
+  useEffect(() => {
+    if (urlLocation === null) return;
+
+    const normalized =
+      normalizeLocationValue(urlLocation);
+
+    if (normalized !== location) {
+      setLocation(normalized);
     }
+  }, [
+    urlLocation,
+    location,
+    setLocation,
+  ]);
+
+  /* ========================================================
+     AVAILABLE LOCATIONS
+
+     Derived from shared published events.
+     ======================================================== */
+
+  const locations = useMemo<string[]>(() => {
+    const values = new Set<string>();
+
+    for (const event of events) {
+      const eventLocation =
+        event.location.trim();
+
+      if (!eventLocation) continue;
+
+      values.add(eventLocation);
+
+      const parts = eventLocation
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+
+      if (parts.length >= 2) {
+        values.add(
+          parts[parts.length - 1]
+        );
+      }
+    }
+
+    if (selectedLocation !== "Worldwide") {
+      values.add(selectedLocation);
+    }
+
+    return Array.from(values).sort(
+      (a, b) => a.localeCompare(b)
+    );
+  }, [events, selectedLocation]);
+
+  /* ========================================================
+     DYNAMIC CATEGORY OPTIONS
+
+     IMPORTANT TS2345 FIX:
+
+     Set<string> allows any normalized category name.
+     The original code inferred a fixed literal union.
+     ======================================================== */
+
+  const extraCategories = useMemo<string[]>(() => {
+    const known = new Set<string>(
+      categoryChips.map(
+        (category) => category.value
+      )
+    );
+
+    const extras = new Set<string>();
+
+    for (const event of events) {
+      const category = event.category.trim();
+
+      if (!category) continue;
+
+      const normalized =
+        normalizeCategory(category);
+
+      if (!known.has(normalized)) {
+        extras.add(category);
+      }
+    }
+
+    return Array.from(extras).sort(
+      (a, b) => a.localeCompare(b)
+    );
+  }, [events]);
+
+  /* ========================================================
+     LOCATION CHANGES
+     ======================================================== */
+
+  const handleLocationChange = useCallback(
+    (value: string) => {
+      const next =
+        normalizeLocationValue(value);
+
+      setLocation(next);
+
+      const updated =
+        new URLSearchParams(searchParams);
+
+      if (next === "Worldwide") {
+        updated.delete("loc");
+      } else {
+        updated.set("loc", next);
+      }
+
+      setSearchParams(updated, {
+        replace: true,
+      });
+    },
+    [
+      searchParams,
+      setSearchParams,
+      setLocation,
+    ]
+  );
+
+  /* ========================================================
+     FILTERED EVENTS
+
+     Publication status is handled in usePublicEvents().
+     This component applies visitor filters.
+     ======================================================== */
+
+  const filteredEvents = useMemo<EventItem[]>(() => {
+    const matching = events.filter((event) => {
+      const searchMatch =
+        matchesSearch(event, query);
+
+      const categoryMatch =
+        matchesCategory(
+          event,
+          selectedCategory
+        );
+
+      const locationMatch =
+        eventMatchesLocation(
+          event.location,
+          selectedLocation,
+          event.venue
+        );
+
+      const dateMatch =
+        matchesDateFilter(
+          event,
+          dateFilter
+        );
+
+      return (
+        searchMatch &&
+        categoryMatch &&
+        locationMatch &&
+        dateMatch
+      );
+    });
+
+    return sortEvents(matching, sortBy);
+  }, [
+    events,
+    query,
+    selectedCategory,
+    selectedLocation,
+    dateFilter,
+    sortBy,
+  ]);
+
+  const isWorldwide =
+    selectedLocation === "Worldwide";
+
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    selectedCategory !== "all" ||
+    !isWorldwide ||
+    dateFilter !== "";
+
+  const displayLocation = isWorldwide
+    ? "Worldwide"
+    : selectedLocation.split(",")[0].trim();
+
+  /* ========================================================
+     SEARCH
+     ======================================================== */
+
+  const handleSearch = (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
+    const updated = new URLSearchParams();
+
+    if (query.trim()) {
+      updated.set("q", query.trim());
+    }
+
+    if (selectedCategory !== "all") {
+      updated.set(
+        "category",
+        selectedCategory
+      );
+    }
+
+    if (!isWorldwide) {
+      updated.set(
+        "loc",
+        selectedLocation
+      );
+    }
+
+    if (dateFilter) {
+      updated.set("date", dateFilter);
+    }
+
+    setSearchParams(updated, {
+      replace: true,
+    });
+
+    resultsRef.current?.scrollIntoView({
+      behavior: reducedMotion
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
   };
 
   /* ========================================================
-     SHARE BUTTON
+     RESET FILTERS
      ======================================================== */
 
-  const handleShare = async () => {
-    const url = window.location.href;
+  const resetFilters = () => {
+    setQuery("");
+    setSelectedCategory("all");
+    setDateFilter("");
+    setSortBy("date");
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: event.title,
-          text: `Check out ${event.title} on VizhaTickets`,
-          url,
-        });
+    resetLocation();
 
-        return;
-      }
-
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-
-        setShareStatus(
-          "Event link copied!"
-        );
-      } else {
-        setShareStatus(
-          "Sharing is unavailable."
-        );
-      }
-    } catch (error) {
-      if (
-        error instanceof DOMException &&
-        error.name === "AbortError"
-      ) {
-        return;
-      }
-
-      setShareStatus(
-        "Unable to share this event."
-      );
-    }
+    setSearchParams(
+      new URLSearchParams(),
+      { replace: true }
+    );
   };
 
   /* ========================================================
@@ -789,1122 +1022,776 @@ export default function EventDetailsPage() {
      ======================================================== */
 
   return (
-    <div
-      className="
-        min-h-screen bg-[#fffaf2]
-        text-[#211b15]
-      "
-    >
-      <div className="hidden md:contents"><Header /></div>
-      <div className="sticky top-0 z-50 border-b border-[#eadbc8] bg-white md:hidden">
-        <div className="flex min-h-14 items-center gap-2 px-3">
-          <Link to="/events" aria-label="Back to events" className="flex h-11 w-11 shrink-0 items-center justify-center"><ArrowLeft size={22} /></Link>
-          <h1 className="min-w-0 flex-1 wrap-break-word text-[17px] font-bold leading-tight">{event.title}</h1>
-          <button type="button" onClick={() => void handleShare()} aria-label="Share event" className="flex h-11 w-11 shrink-0 items-center justify-center"><Share2 size={21} /></button>
-        </div>
-        {shareStatus && <p role="status" className="px-4 pb-2 text-xs text-[#8a6b43]">{shareStatus}</p>}
-      </div>
-      <main>
-        {/* ==================================================
-            BREADCRUMB
-            ================================================== */}
-
-        <div
-          className="
-            hidden border-b border-[#f0e7db]
-            bg-white md:block
-          "
-        >
-          <div
-            className="
-              vizha-container flex min-h-14
-              items-center gap-2
-              text-[12px]
-            "
-          >
-            <Link
-              to="/events"
-              className="
-                inline-flex items-center gap-1.5
-                font-semibold text-[#b97817]
-                hover:text-[#df8a11]
-              "
-            >
-              <ArrowLeft size={15} />
-              Events
-            </Link>
-
-            <span className="text-[#baa999]">
-              /
-            </span>
-
-            <span
-              className="
-                truncate font-medium
-                text-[#77685b]
-              "
-            >
-              {event.title}
-            </span>
-          </div>
-        </div>
-
-        {/* ==================================================
-            EVENT DETAILS
-            ================================================== */}
-
-        <section className="py-4 md:py-10 lg:py-12">
-          <div className="vizha-container">
-
-            {/* EVENT HEADING */}
-
-            <div
-              className="
-                mb-7 hidden flex-wrap md:flex
-                items-start justify-between gap-4
-              "
-            >
-              <div className="max-w-220">
-                <p
-                  className="
-                    mb-2 text-[11px] font-bold
-                    uppercase tracking-[0.15em]
-                    text-[#c9790b]
-                  "
-                >
-                  Discover Live Experiences
-                </p>
-
-                <h1
-                  className="
-                    font-serif
-                    text-[clamp(2rem,3.4vw,3.15rem)]
-                    font-bold leading-[1.13]
-                    tracking-tight
-                  "
-                >
-                  {event.title}
-                </h1>
-
-                <p
-                  className="
-                    mt-3 flex items-start gap-2
-                    text-[13px] text-[#877869]
-                  "
-                >
-                  <MapPin
-                    size={16}
-                    className="
-                      mt-0.5 shrink-0
-                      text-[#c9790b]
-                    "
-                  />
-
-                  {event.location}
-                </p>
-              </div>
-
-              {/* SHARE */}
-
-              <div className="flex flex-col items-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => void handleShare()}
-                  aria-label="Share event"
-                  className="
-                    flex h-11 w-11
-                    items-center justify-center
-                    rounded-full border
-                    border-[#eadbc8]
-                    bg-white text-[#996924]
-                    transition-all
-                    hover:border-[#c9790b]
-                    hover:bg-[#fff5e6]
-                  "
-                >
-                  <Share2 size={19} />
-                </button>
-
-                {shareStatus && (
-                  <span
-                    role="status"
-                    className="
-                      text-[10px]
-                      text-[#8a6b43]
-                    "
-                  >
-                    {shareStatus}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* ==================================================
-                MAIN TWO-COLUMN LAYOUT
-                ================================================== */}
-
-            <div
-              className="
-                grid items-start gap-4 md:gap-7
-                lg:grid-cols-[minmax(0,1fr)_370px]
-                xl:gap-9
-              "
-            >
-              {/* ================================================
-                  LEFT COLUMN
-                  ================================================ */}
-
-              <div className="min-w-0">
-
-                {/* EVENT BANNER */}
-
-                <div
-                  className="
-                    relative aspect-video
-                    overflow-hidden rounded-xl md:rounded-[23px]
-                    border border-[#eee2d4]
-                    bg-[#181512]
-                    shadow-[0_14px_35px_rgba(74,43,13,0.1)]
-                  "
-                >
-                  <img
-                    src={event.image}
-                    alt={event.title}
-                    className="
-                      h-full w-full object-contain
-                    "
-                  />
-
-                  <div
-                    className="
-                      absolute inset-x-0 bottom-0
-                      h-[30%]
-                      bg-linear-to-t
-                      from-black/25 to-transparent
-                    "
-                  />
-                </div>
-
-                {/* EVENT TAGS AND INTERESTED */}
-
-                <div
-                  className="
-                    mt-3 flex flex-wrap md:mt-5
-                    items-center justify-between gap-4
-                  "
-                >
-                  <div
-                    className="
-                      flex flex-wrap
-                      items-center gap-2
-                    "
-                  >
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="
-                          inline-flex items-center
-                          gap-1.5 rounded-lg
-                          border border-[#efdbc0]
-                          bg-[#fff0dc]
-                          px-3 py-1.5
-                          text-[11px] font-bold
-                          text-[#ab6b18]
-                        "
-                      >
-                        <Tag size={12} />
-                        {tag}
-                      </span>
-                    ))}
-
-                    {event.eventSource === "admin" && (
-                      <span
-                        className="
-                          inline-flex items-center
-                          gap-1.5 rounded-lg
-                          border border-[#dfebd7]
-                          bg-[#f0faeb]
-                          px-3 py-1.5
-                          text-[11px] font-bold
-                          text-[#51834b]
-                        "
-                      >
-                        <BadgeCheck size={13} />
-                        Published Event
-                      </span>
-                    )}
-                  </div>
-
-                  <div
-                    className="
-                      flex items-center gap-3
-                    "
-                  >
-                    {typeof event.interestedCount ===
-                      "number" && (
-                      <span
-                        className="
-                          text-[12px] font-semibold
-                          text-[#746455]
-                        "
-                      >
-                        {event.interestedCount.toLocaleString()}{" "}
-                        interested
-                      </span>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleInterested}
-                      aria-pressed={interested}
-                      className={`
-                        inline-flex min-h-10
-                        items-center gap-2
-                        rounded-full border px-4
-                        text-[12px] font-bold
-                        transition-all
-                        ${
-                          interested
-                            ? "border-[#eab879] bg-[#fff0d9] text-[#b16b0e]"
-                            : "border-[#e5c9a5] bg-white text-[#b67722] hover:bg-[#fff6e9]"
-                        }
-                      `}
-                    >
-                      {interested ? (
-                        <Check size={16} />
-                      ) : (
-                        <Heart size={16} />
-                      )}
-
-                      {interested
-                        ? "Interested"
-                        : "I'm Interested"}
-                    </button>
-                  </div>
-                </div>
-
-                <section aria-label="Event information" className="mt-4 space-y-4 border-y border-[#eee3d6] py-5 md:hidden">
-                  {[
-                    { icon: CalendarDays, label: "Date", value: eventDate },
-                    { icon: Clock3, label: "Time", value: event.time || "To be announced" },
-                    ...(endDate ? [{ icon: CalendarClock, label: "End date", value: endDate }] : []),
-                    ...(event.endTime ? [{ icon: Clock3, label: "End time", value: event.endTime }] : []),
-                    { icon: Hourglass, label: "Duration", value: event.duration || "To be announced" },
-                    { icon: UsersRound, label: "Age limit", value: event.ageLimit || "To be announced" },
-                    { icon: Languages, label: "Language", value: event.language || "To be announced" },
-                    { icon: Ticket, label: "Event type", value: event.eventType || event.category },
-                    { icon: MapPin, label: "Venue", value: venueLabel || "To be announced" },
-                  ].map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="flex items-start gap-3">
-                      <Icon size={20} className="mt-0.5 shrink-0 text-[#b97817]" />
-                      <div className="min-w-0 text-[14px] leading-relaxed">
-                        <span className="text-[#77685b]">{label}: </span>
-                        <span className="font-semibold wrap-break-word">{value}</span>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-
-                {/* ARTISTS & PERFORMERS */}
-                {!!event.artists?.some((artist) => artist.name?.trim()) && (
-                  <section className="mt-4 rounded-xl border border-[#eee3d6] bg-white p-4 md:mt-5 md:rounded-[22px] md:p-6 sm:p-5">
-                    <SectionHeading icon={UsersRound} title="Artists & Performers" />
-                    <div className="flex gap-4 overflow-x-auto pb-2 md:gap-6">
-                      {event.artists.filter((artist) => artist.name?.trim()).map((artist) => (
-                        <div key={artist.id} className="w-25 shrink-0 text-center md:w-29">
-                          <div className="mx-auto flex aspect-square w-full max-w-28 items-center justify-center overflow-hidden rounded-full border border-[#eadbc8] bg-[#fff0dc] text-[#b97817]">
-                            {artist.imageUrl ? (
-                              <img src={artist.imageUrl} alt={artist.name} loading="lazy" className="h-full w-full object-cover" />
-                            ) : (
-                              <UsersRound size={32} aria-hidden="true" />
-                            )}
-                          </div>
-                          <h3 className="mt-2 wrap-break-word text-[13px] font-bold leading-snug text-[#30251b] md:text-sm">{artist.name}</h3>
-                          {artist.role && <p className="mt-1 wrap-break-word text-xs text-[#77685b]">{artist.role}</p>}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* ================================================
-                    ABOUT EVENT
-                    ================================================ */}
-
-                <article
-                  className="
-                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
-                    border border-[#eee3d6]
-                    bg-white p-4 md:p-6
-                    shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-5
-                  "
-                >
-                  <SectionHeading
-                    icon={FileText}
-                    title="About The Event"
-                    subtitle="Experience details and event information"
-                  />
-
-                  <p
-                    className="
-                      whitespace-pre-line
-                      text-[14px] leading-[1.95]
-                      text-[#62574b]
-                    "
-                  >
-                    {event.fullDescription ||
-                      event.description}
-                  </p>
-
-                  {event.organizer && (
-                    <div
-                      className="
-                        mt-7 border-t
-                        border-[#f0e6da] pt-5
-                      "
-                    >
-                      <p
-                        className="
-                          text-[11px] font-semibold
-                          uppercase tracking-wide
-                          text-[#968678]
-                        "
-                      >
-                        Presented By
-                      </p>
-
-                      <div
-                        className="
-                          mt-3 flex items-center
-                          gap-3
-                        "
-                      >
-                        <div
-                          className="
-                            flex h-10 w-10
-                            items-center justify-center
-                            rounded-xl bg-[#fff0da]
-                            text-[#bd7819]
-                          "
-                        >
-                          <Building2 size={20} />
-                        </div>
-
-                        <p
-                          className="
-                            text-[14px] font-bold
-                            text-[#30251b]
-                          "
-                        >
-                          {event.organizer}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </article>
-
-                {/* ================================================
-                    TICKET CATEGORIES
-                    ================================================ */}
-
-                <section
-                  id="event-ticket-categories"
-                  className="
-                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
-                    border border-[#eee3d6]
-                    bg-white p-4 md:p-6
-                    shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-5
-                  "
-                >
-                  <div
-                    className="
-                      mb-5 flex flex-wrap
-                      items-start justify-between
-                      gap-3
-                    "
-                  >
-                    <SectionHeading
-                      icon={Ticket}
-                      title="Ticket Categories"
-                      subtitle="Explore the available ticket options and their prices"
-                    />
-
-                    <span
-                      className="
-                        rounded-full
-                        border border-[#eedbbd]
-                        bg-[#fff4e3] px-3 py-1.5
-                        text-[11px] font-bold
-                        text-[#a76a18]
-                      "
-                    >
-                      {ticketTiers.length}{" "}
-                      {ticketTiers.length === 1
-                        ? "Category"
-                        : "Categories"}
-                    </span>
-                  </div>
-
-                  {ticketTiers.length > 0 ? (
-                    <div className="space-y-3">
-                      {ticketTiers.map((tier) => (
-                        <TicketTierCard
-                          key={tier.id}
-                          tier={tier}
-                          currency={event.currency}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p
-                      className="
-                        rounded-xl bg-[#fff7ed]
-                        p-4 text-[12px]
-                        text-[#866f54]
-                      "
-                    >
-                      Ticket information has not been
-                      published for this event.
-                    </p>
-                  )}
-
-                </section>
-
-                {/* ================================================
-                    VENUE INFORMATION
-                    ================================================ */}
-
-                <section
-                  className="
-                    mt-4 rounded-xl md:mt-5 md:rounded-[22px]
-                    border border-[#eee3d6]
-                    bg-white p-4 md:p-6
-                    shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                    sm:p-5
-                  "
-                >
-                  <SectionHeading
-                    icon={MapPin}
-                    title="Venue & Location"
-                    subtitle="Plan your visit before the event"
-                  />
-
-                  <div
-                    className="
-                      grid gap-5
-                      sm:grid-cols-2
-                    "
-                  >
-                    <div className="hidden md:block">
-                    <InfoItem
-                      icon={MapPin}
-                      label="Venue"
-                      value={event.venue}
-                    />
-                    </div>
-
-                    <div className="hidden md:block">
-                    <InfoItem
-                      icon={Map}
-                      label="Location"
-                      value={event.location}
-                    />
-                    </div>
-
-                    <InfoItem
-                      icon={LayoutGrid}
-                      label="Admission Type"
-                      value={
-                        bookingMode === "general"
-                          ? "General Admission"
-                          : bookingMode === "zone"
-                            ? "Zone / Area Selection"
-                            : "Reserved Numbered Seating"
-                      }
-                    />
-
-                    {stagePosition && (
-                      <InfoItem
-                        icon={UsersRound}
-                        label="Stage Position"
-                        value={stagePosition}
-                      />
-                    )}
-                  </div>
-
-                  {event.venueDetails
-                    ?.entranceInstructions && (
-                    <div
-                      className="
-                        mt-5 rounded-xl
-                        bg-[#fff8ed] p-4
-                      "
-                    >
-                      <p
-                        className="
-                          text-[11px] font-bold
-                          text-[#a16a22]
-                        "
-                      >
-                        Venue Instructions
-                      </p>
-
-                      <p
-                        className="
-                          mt-2 whitespace-pre-line
-                          text-[12px] leading-[1.8]
-                          text-[#796754]
-                        "
-                      >
-                        {
-                          event.venueDetails
-                            .entranceInstructions
-                        }
-                      </p>
-                    </div>
-                  )}
-                </section>
-
-                {/* ================================================
-                    UPLOADED VENUE / STADIUM MAP
-                    ================================================ */}
-
-                {venueLayoutImage && (
-                  <section
-                    className="
-                      mt-4 rounded-xl md:mt-5 md:rounded-[22px]
-                      border border-[#eee3d6]
-                      bg-white p-4 md:p-6
-                      shadow-[0_7px_22px_rgba(72,43,15,0.04)]
-                      sm:p-5
-                    "
-                  >
-                    <SectionHeading
-                      icon={Map}
-                      title="Venue Seating Layout"
-                      subtitle="View the stage, sections and venue arrangement"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLayoutPreviewOpen(true)
-                      }
-                      className="
-                        group block w-full
-                        overflow-hidden rounded-2xl
-                        border border-[#eadac8]
-                        bg-[#f8f4ef]
-                        text-left transition-all
-                        hover:border-[#c99755]
-                        hover:shadow-lg
-                      "
-                      aria-label="Enlarge venue layout"
-                    >
-                      <img
-                        src={venueLayoutImage}
-                        alt={`Venue seating layout for ${event.title}`}
-                        className="
-                          block max-h-125 w-full
-                          object-contain
-                          transition-transform
-                          duration-300
-                          group-hover:scale-[1.015]
-                        "
-                      />
-                    </button>
-
-                    <p
-                      className="
-                        mt-3 flex items-start
-                        gap-2 text-[11px]
-                        leading-[1.75]
-                        text-[#897a69]
-                      "
-                    >
-                      <Info
-                        size={15}
-                        className="
-                          mt-0.5 shrink-0
-                          text-[#c9790b]
-                        "
-                      />
-
-                      This layout is a visual reference.
-                      Ticket-zone or individual-seat
-                      selection requires an actual
-                      mapped booking configuration.
-                    </p>
-                  </section>
-                )}
-
-                {/* ================================================
-                    REFUND POLICY
-                    ================================================ */}
-
-                {(event.refundPolicy || event.terms) && (
-                  <section className="mt-4 rounded-xl border border-[#eee3d6] bg-white p-4 md:mt-5 md:p-5">
-                    <SectionHeading icon={FileText} title="Important Information" />
-                    <div className="divide-y divide-[#eee3d6]">
-                      {[
-                        { title: "Refund & Cancellation Policy", content: event.refundPolicy, icon: ShieldCheck },
-                        { title: "Terms & Conditions", content: event.terms, icon: FileText },
-                      ].map(({ title, content, icon: Icon }) => content ? (
-                        <button key={title} type="button" onClick={() => setPolicy({ title, content })} className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-3 text-left text-sm font-semibold text-[#30251b] hover:bg-[#fff8ed]">
-                          <Icon size={20} className="shrink-0 text-[#b97817]" />
-                          <span className="flex-1">{title}</span>
-                          <ChevronRight size={19} className="shrink-0 text-[#b97817]" />
-                        </button>
-                      ) : null)}
-                    </div>
-                  </section>
-                )}
-
-              </div>
-
-              {/* ================================================
-                  RIGHT COLUMN — STICKY EVENT PANEL
-                  ================================================ */}
-
-              <aside
-                className="
-                  hidden md:block lg:sticky lg:top-32
-                "
-              >
-                <div
-                  className="
-                    overflow-hidden rounded-3xl
-                    border border-[#eadac5]
-                    bg-white
-                    shadow-[0_12px_36px_rgba(79,49,16,0.075)]
-                  "
-                >
-                  <div
-                    className="
-                      border-b border-[#f1e8dc]
-                      bg-[#fffcf7]
-                      px-6 py-5
-                    "
-                  >
-                    <h2
-                      className="
-                        font-serif
-                        text-[21px] font-bold
-                      "
-                    >
-                      Book Your Tickets
-                    </h2>
-
-                    <p
-                      className="
-                        mt-1 text-[11px]
-                        text-[#948274]
-                      "
-                    >
-                      {bookingMode === "zone" ? "Choose your preferred section" : bookingMode === "seat" ? "Choose your preferred seats" : "Choose your tickets and plan your visit"}
-                    </p>
-                  </div>
-
-                  <div className="space-y-3 px-5 py-4">
-                    {/* TICKET SUMMARY */}
-
-                    <div
-                      className="
-                        border-b border-[#f0e5d8]
-                        pb-4
-                      "
-                    >
-                      <p
-                        className="
-                          text-[11px] font-medium
-                          text-[#8b7b6b]
-                        "
-                      >
-                        Tickets starting from
-                      </p>
-
-                      <p
-                        className="
-                          mt-1 text-[25px]
-                          font-extrabold
-                          tracking-tight
-                          text-[#c9790b]
-                        "
-                      >
-                        {startingPrice}
-                      </p>
-
-                      <p
-                        className="
-                          mt-1 text-[11px]
-                          text-[#9a8a79]
-                        "
-                      >
-                        {enabledTiers.length}{" "}
-                        {enabledTiers.length === 1
-                          ? "ticket category"
-                          : "ticket categories"}
-                      </p>
-
-                      <a
-                        href="#event-ticket-categories"
-                        className="
-                          mt-3 inline-flex
-                          items-center gap-1.5
-                          text-[12px] font-bold
-                          text-[#aa690d]
-                          hover:text-[#d3881d]
-                        "
-                      >
-                        View Ticket Categories
-                        <ArrowRight size={14} />
-                      </a>
-
-                      {/* BOOK NOW */}
-
-                      {canBook ? (
-                        <Link
-                          to={bookingUrl}
-                          className="
-                            group mt-5 flex
-                            min-h-12.5 w-full
-                            items-center justify-center
-                            gap-2 rounded-xl
-                            bg-linear-to-r
-                            from-[#f6a019]
-                            to-[#dc7600]
-                            px-5 text-[13px]
-                            font-bold text-white
-                            shadow-[0_8px_19px_rgba(201,121,11,0.2)]
-                            transition-all duration-300
-                            hover:-translate-y-0.5
-                            hover:shadow-lg
-                          "
-                        >
-                          <Ticket size={18} />
-
-                          {bookingActionLabel}
-
-                          <ArrowRight
-                            size={17}
-                            className="
-                              transition-transform
-                              group-hover:translate-x-1
-                            "
-                          />
-                        </Link>
-                      ) : (
-                        <div
-                          className="
-                            mt-5 rounded-xl
-                            border border-[#e9ddd0]
-                            bg-[#f7f2ec]
-                            px-4 py-4
-                            text-center
-                          "
-                        >
-                          <p
-                            className="
-                              text-[12px]
-                              font-bold
-                              text-[#756456]
-                            "
-                          >
-                            Booking Unavailable
-                          </p>
-
-                          <p
-                            className="
-                              mt-2 text-[11px]
-                              leading-[1.65]
-                              text-[#928272]
-                            "
-                          >
-                            {bookingMessage}
-                          </p>
-                        </div>
-                      )}
-
-                      <p
-                        className="
-                          mt-3 text-center
-                          text-[10px]
-                          text-[#928577]
-                        "
-                      >
-                        Demo checkout only · No live payment
-                      </p>
-                    </div>
-
-                    <h3 className="font-serif text-lg font-bold">Event Information</h3>
-                    <InfoItem
-                      icon={CalendarDays}
-                      label="Event Date"
-                      value={eventDate}
-                    />
-
-                    <InfoItem
-                      icon={Clock3}
-                      label="Event Time"
-                      value={
-                        event.time ||
-                        "To be announced"
-                      }
-                    />
-
-                    {endDate && (
-                      <InfoItem
-                        icon={CalendarClock}
-                        label="Event End Date"
-                        value={endDate}
-                      />
-                    )}
-
-                    {event.endTime && (
-                      <InfoItem
-                        icon={Clock3}
-                        label="End Time"
-                        value={event.endTime}
-                      />
-                    )}
-
-                    <InfoItem
-                      icon={Hourglass}
-                      label="Duration"
-                      value={
-                        event.duration ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={UsersRound}
-                      label="Age Limit"
-                      value={
-                        event.ageLimit ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={Languages}
-                      label="Language"
-                      value={
-                        event.language ||
-                        "To be announced"
-                      }
-                    />
-
-                    <InfoItem
-                      icon={Ticket}
-                      label="Event Type"
-                      value={
-                        event.eventType ||
-                        event.category
-                      }
-                    />
-
-                    <InfoItem
-                      icon={MapPin}
-                      label="Venue & Location"
-                      value={venueLabel}
-                    />
-
-                    {event.organizer && (
-                      <InfoItem
-                        icon={Building2}
-                        label="Organizer"
-                        value={event.organizer}
-                      />
-                    )}
-
-                    {/* SALES DATES */}
-
-                    {(event.salesStart ||
-                      event.salesEnd) && (
-                      <div
-                        className="
-                          space-y-3
-                          border-t border-[#f0e5d8]
-                          pt-5
-                        "
-                      >
-                        <h3
-                          className="
-                            text-[12px]
-                            font-extrabold
-                            text-[#4b3e2e]
-                          "
-                        >
-                          Ticket Sales Schedule
-                        </h3>
-
-                        {event.salesStart && (
-                          <InfoItem
-                            icon={CalendarClock}
-                            label="Sales Open"
-                            value={formatSalesDate(
-                              event.salesStart
-                            )}
-                          />
-                        )}
-
-                        {event.salesEnd && (
-                          <InfoItem
-                            icon={CalendarClock}
-                            label="Sales Close"
-                            value={formatSalesDate(
-                              event.salesEnd
-                            )}
-                          />
-                        )}
-                      </div>
-                    )}
-
-                  </div>
-                </div>
-              </aside>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <div className="md:hidden px-4 pb-4">
-        {(event.salesStart || event.salesEnd) && <div className="space-y-3 rounded-xl border border-[#eee3d6] bg-white p-4">
-          <h2 className="font-bold">Ticket Sales Schedule</h2>
-          {event.salesStart && <InfoItem icon={CalendarClock} label="Sales Open" value={formatSalesDate(event.salesStart)} />}
-          {event.salesEnd && <InfoItem icon={CalendarClock} label="Sales Close" value={formatSalesDate(event.salesEnd)} />}
-        </div>}
-        {!canBook && <p className="mt-3 text-sm text-[#806d53]">{bookingMessage}</p>}
-      </div>
-      <Footer />
-      <div aria-hidden="true" className="h-[calc(112px+env(safe-area-inset-bottom))] md:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#eadbc8] bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] md:hidden">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-[#77685b]">Starting from</p>
-            <p className="wrap-break-word text-lg font-extrabold text-[#b76c09]">{startingPrice}</p>
-          </div>
-          {canBook ? <Link to={bookingUrl} className="flex min-h-12 w-[48%] items-center justify-center gap-2 rounded-xl bg-[#b76c09] px-2 text-sm font-bold text-white">{bookingActionLabel} <ArrowRight size={17} /></Link> : <button disabled className="min-h-12 w-[48%] rounded-xl bg-[#eee7df] px-2 text-sm font-bold text-[#756456]">Booking unavailable</button>}
-        </div>
-        <p className="mt-1 text-center text-[11px] text-[#77685b]">Demo checkout only · No live payment</p>
-      </div>
-
+    <>
       {/* ==================================================
-          FULL-SCREEN VENUE LAYOUT PREVIEW
+          EVENT HERO
           ================================================== */}
 
-      {policy && <PolicyDialog title={policy.title} content={policy.content} onClose={() => setPolicy(null)} />}
+      <section
+        aria-labelledby="events-page-title"
+        className="
+          relative isolate overflow-hidden
+          bg-[#fffaf4]
+        "
+      >
+        {/* EXISTING BACKGROUND */}
 
-      {layoutPreviewOpen && venueLayoutImage && (
         <div
-          role="presentation"
+          aria-hidden="true"
           className="
-            fixed inset-0 z-200
-            flex items-center justify-center
-            bg-black/85 p-4
-            backdrop-blur-md
-            sm:p-5
+            pointer-events-none absolute inset-0 z-0
           "
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setLayoutPreviewOpen(false);
-            }
-          }}
+        >
+          <img
+            src="/images/events/events-hero.webp"
+            alt=""
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            draggable={false}
+            className="
+              h-full w-full object-cover
+              object-[65%_center]
+              sm:object-[60%_center]
+              lg:object-center
+            "
+          />
+        </div>
+
+        {/* MOBILE OVERLAY */}
+
+        <div
+          aria-hidden="true"
+          className="
+            pointer-events-none absolute inset-0 z-1
+            bg-linear-to-r
+            from-[#fffaf4]/95
+            via-[#fffaf4]/75
+            to-[#fffaf4]/35
+            lg:hidden
+          "
+        />
+
+        {/* DESKTOP OVERLAY */}
+
+        <div
+          aria-hidden="true"
+          className="
+            pointer-events-none absolute inset-0 z-1
+            hidden
+            bg-linear-to-r
+            from-[#fffaf4]/35
+            via-transparent
+            to-transparent
+            lg:block
+          "
+        />
+
+        {/* HERO CONTENT */}
+
+        <div
+          className="
+            vizha-container relative z-10
+            mx-auto w-full
+          "
         >
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Venue layout preview"
             className="
-              relative flex max-h-[94dvh]
-              w-full max-w-6xl
-              flex-col overflow-hidden
-              rounded-2xl bg-white
+              grid min-h-0 items-center gap-4 py-7 md:gap-8 md:py-12
+              md:min-h-105
+              lg:min-h-107.5
+              lg:grid-cols-[1.1fr_0.9fr]
+              lg:py-10
+              xl:min-h-113.75
+            "
+          >
+            <motion.div
+              initial={
+                reducedMotion
+                  ? false
+                  : { opacity: 0, x: -24 }
+              }
+              animate={{
+                opacity: 1,
+                x: 0,
+              }}
+              transition={{
+                duration: reducedMotion
+                  ? 0
+                  : 0.65,
+              }}
+              className="relative z-10 max-w-157.5"
+            >
+              <div
+                className="
+                  mb-3 flex items-center gap-2.5 md:mb-5
+                  text-[11px] font-extrabold uppercase
+                  tracking-[0.14em] text-[#d84a0a]
+                  sm:text-[12px]
+                "
+              >
+                <Sparkles
+                  size={18}
+                  strokeWidth={2}
+                />
+
+                Explore Live Experiences
+              </div>
+
+              <h1
+                id="events-page-title"
+                className="
+                  text-[clamp(1.9rem,8vw,2.7rem)] md:text-[clamp(2.7rem,4.3vw,4rem)]
+                  font-extrabold leading-[1.12]
+                  tracking-[-0.045em] text-[#171717]
+                "
+              >
+                Upcoming{" "}
+                <span className="text-[#df4b0b]">
+                  Events
+                </span>
+              </h1>
+
+              <p
+                className="
+                  mt-3 max-w-132.5 md:mt-5
+                  text-[14px] leading-[1.8]
+                  text-[#555d67]
+                  sm:text-[16px]
+                "
+              >
+                Find and book tickets for the best
+                concerts, cultural shows, sports
+                and festivals near you and
+                around the world.
+              </p>
+
+              {/* HERO BENEFITS */}
+
+              <div
+                className="
+                  mt-8 hidden max-w-107.5 md:grid
+                  grid-cols-1 gap-4
+                  min-[480px]:grid-cols-2
+                  min-[480px]:gap-5
+                "
+              >
+                <div className="flex items-center gap-3">
+                  <Ticket
+                    size={28}
+                    className="
+                      shrink-0 text-[#e45d0b]
+                    "
+                  />
+
+                  <div>
+                    <p className="text-[15px] font-bold text-[#171717]">
+                      Easy Booking
+                    </p>
+
+                    <p className="mt-1 text-[14px] font-medium leading-snug text-[#51453a]">
+                      Get tickets in minutes
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className="
+                    flex items-center gap-3
+                    min-[480px]:border-l
+                    min-[480px]:border-[#ead7c3]
+                    min-[480px]:pl-5
+                  "
+                >
+                  <ShieldCheck
+                    size={28}
+                    className="
+                      shrink-0 text-[#e45d0b]
+                    "
+                  />
+
+                  <div>
+                    <p className="text-[15px] font-bold text-[#171717]">
+                      Secure Payments
+                    </p>
+
+                    <p className="mt-1 text-[14px] font-medium leading-snug text-[#51453a]">
+                      Safe transactions
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+            </motion.div>
+
+            <div
+              aria-hidden="true"
+              className="hidden lg:block"
+            />
+          </div>
+        </div>
+
+        {/* ==================================================
+            FILTER BAR
+            ================================================== */}
+
+        <div
+          className="
+            vizha-container relative z-20
+            mx-auto w-full pb-4 md:pb-6
+          "
+        >
+          <form
+            role="search"
+            onSubmit={handleSearch}
+            className="
+              rounded-2xl md:rounded-[22px]
+              border border-[#f1e6db]
+              bg-white/95 p-2.5 md:p-3
+              shadow-[0_12px_38px_rgba(95,57,19,0.11)]
+              backdrop-blur-xl
             "
           >
             <div
               className="
-                flex items-center
-                justify-between gap-3
-                border-b border-[#eee2d5]
-                px-5 py-4
+                grid grid-cols-2 gap-2 md:gap-3
+                xl:grid-cols-[1.6fr_1fr_1fr_auto]
               "
             >
-              <div>
-                <h2
-                  className="
-                    text-[15px]
-                    font-extrabold
-                    text-[#241d17]
-                  "
-                >
-                  Venue Seating Layout
-                </h2>
+              {/* SEARCH INPUT */}
 
-                <p
-                  className="
-                    mt-1 text-[11px]
-                    text-[#837669]
-                  "
-                >
-                  {event.title}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                aria-label="Close layout preview"
-                onClick={() =>
-                  setLayoutPreviewOpen(false)
-                }
+              <label
                 className="
-                  flex h-10 w-10
-                  items-center justify-center
-                  rounded-xl bg-[#fff1e1]
-                  text-[#a66b19]
-                  hover:bg-[#ffe6c4]
+                  col-span-2 md:col-span-1 flex min-h-11 md:min-h-13.75 min-w-0
+                  items-center gap-2 md:gap-3
+                  rounded-[14px]
+                  border border-[#eee5dc]
+                  bg-[#fffdfb] px-4
+                  focus-within:border-[#e9a25c]
                 "
               >
-                <X size={21} />
+                <Search
+                  size={20}
+                  className="
+                    shrink-0 text-[#e87500]
+                  "
+                />
+
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) =>
+                    setQuery(event.target.value)
+                  }
+                  placeholder="Search event or artist..."
+                  aria-label="Search events"
+                  className="
+                    w-full min-w-0
+                    bg-transparent text-[14px] md:text-[13px]
+                    outline-none
+                    placeholder:text-[#909090]
+                  "
+                />
+              </label>
+
+              {/* LOCATION SELECT */}
+              <PremiumDropdown label="Filter by location" icon={MapPin} value={selectedLocation} onChange={handleLocationChange} searchable options={[{ label: "Worldwide", value: "Worldwide", icon: Globe2 }, ...locations.filter(item => item !== "Worldwide").map(item => ({ label: item, value: item, icon: MapPin }))]} />
+
+              {/* SORT SELECT */}
+              <PremiumDropdown label="Sort events" icon={CalendarDays} value={sortBy} onChange={value => setSortBy(value as SortOption)} options={[{value:"date",label:"Date: Earliest First"},{value:"date-desc",label:"Date: Latest First"},{value:"price-asc",label:"Price: Low to High"},{value:"price-desc",label:"Price: High to Low"},{value:"title",label:"Name: A to Z"}]} />
+
+              {/* MOBILE DATE FILTER */}
+              <div className="col-span-2 min-w-0 md:hidden">
+                <PremiumDropdown label="Filter events by date" icon={CalendarDays} value={dateFilter} onChange={value => setDateFilter(value as DateFilter)} options={dateFilterOptions} />
+              </div>
+
+              {/* SEARCH BUTTON */}
+
+              <button
+                type="submit"
+                className="
+                  col-span-2 md:col-span-1 group flex min-h-11 md:min-h-13.75
+                  items-center justify-center gap-2.5
+                  rounded-[14px]
+                  bg-linear-to-r
+                  from-[#ff9400] to-[#ed7800]
+                  px-6 text-[13px] font-bold
+                  text-white
+                  shadow-[0_6px_18px_rgba(245,130,0,0.2)]
+                  transition-all hover:brightness-95
+                  hover:shadow-lg
+                "
+              >
+                Search Events
+
+                <ArrowRight
+                  size={18}
+                  className="
+                    transition-transform
+                    group-hover:translate-x-1
+                  "
+                />
               </button>
             </div>
 
-            <div
-              className="
-                min-h-0 flex-1
-                overflow-auto
-                bg-[#f4f0eb] p-3
-                sm:p-6
-              "
-            >
-              <img
-                src={venueLayoutImage}
-                alt={`Enlarged seating layout for ${event.title}`}
-                className="
-                  mx-auto block max-h-[72dvh]
-                  max-w-full object-contain
-                "
-              />
-            </div>
+            {/* DATE FILTER */}
 
             <div
               className="
-                border-t border-[#eee2d5]
-                px-5 py-3
-                text-[11px]
-                leading-relaxed
-                text-[#847669]
+                mt-3 hidden md:flex flex-wrap
+                items-center gap-2 px-1
               "
             >
-              Reference layout only. Seat availability
-              must be confirmed during booking.
+              <CalendarDays
+                size={15}
+                className="text-[#d77700]"
+              />
+
+              <span className="text-[12px] text-[#666]">
+                Date:
+              </span>
+
+              <PremiumDropdown compact label="Filter events by date" icon={CalendarDays} value={dateFilter} onChange={value => setDateFilter(value as DateFilter)} options={dateFilterOptions} />
+            </div>
+
+            {/* LOCATION INDICATOR */}
+
+            {!isWorldwide && (
+              <div
+                className="
+                  mt-3 flex flex-wrap
+                  items-center gap-2 px-1
+                  text-[11px]
+                "
+              >
+                <span className="text-[#817260]">
+                  Showing events in:
+                </span>
+
+                <span
+                  className="
+                    inline-flex items-center gap-1.5
+                    rounded-full border
+                    border-[#ecd3ac]
+                    bg-[#fff2dd] px-3 py-1.5
+                    font-semibold text-[#ad6d16]
+                  "
+                >
+                  <MapPin size={13} />
+
+                  {selectedLocation}
+                </span>
+              </div>
+            )}
+          </form>
+        </div>
+      </section>
+
+      {/* ==================================================
+          EVENT RESULTS
+          ================================================== */}
+
+      <section
+        id="events-results"
+        ref={resultsRef}
+        aria-labelledby="events-results-title"
+        className="
+          scroll-mt-27.5 bg-[#fffaf4]
+          py-5 md:py-10
+        "
+      >
+        <div
+          className="
+            vizha-container mx-auto w-full
+          "
+        >
+          {/* CATEGORY CHIPS */}
+          <ScrollingCategoryChips selectedCategory={selectedCategory}
+            extraCategories={extraCategories} setSelectedCategory={setSelectedCategory} />
+
+          {/* RESULTS HEADER */}
+
+          <div
+            className="
+              mb-6 flex flex-wrap
+              items-center justify-between gap-4
+            "
+          >
+            <div
+              className="
+                flex flex-wrap items-center gap-4
+              "
+            >
+              <h2
+                id="events-results-title"
+                className="
+                  text-[20px] font-extrabold
+                  tracking-tight sm:text-[24px]
+                "
+              >
+                Showing{" "}
+                <span className="text-[#df4b0b]">
+                  {filteredEvents.length}{" "}
+                  {filteredEvents.length === 1
+                    ? "event"
+                    : "events"}
+                </span>
+              </h2>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="
+                    inline-flex items-center gap-1.5
+                    rounded-full border
+                    border-[#f0d5b5]
+                    bg-white px-3 py-2
+                    text-[11px] font-semibold
+                    text-[#bb6c08]
+                    transition hover:bg-[#fff2e3]
+                  "
+                >
+                  <RotateCcw size={13} />
+
+                  Clear Filters
+                </button>
+              )}
+            </div>
+
+            {/* VIEW SWITCHER */}
+
+           {/* VIEW SWITCHER — TABLET AND DESKTOP ONLY */}
+
+<div
+  role="group"
+  aria-label="Event display mode"
+  className="
+    hidden md:flex items-center gap-1
+    rounded-xl bg-[#f0eeeb] p-1
+  "
+>
+              <button
+                type="button"
+                onClick={() =>
+                  setViewMode("grid")
+                }
+                aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
+                className={`
+                  flex h-9.5 w-11.25
+                  items-center justify-center
+                  rounded-[9px] transition-all
+                  ${
+                    viewMode === "grid"
+                      ? "bg-[#f58200] text-white shadow-sm"
+                      : "text-[#707070] hover:text-[#222]"
+                  }
+                `}
+              >
+                <LayoutGrid size={19} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setViewMode("list")
+                }
+                aria-label="List view"
+                aria-pressed={viewMode === "list"}
+                className={`
+                  flex h-9.5 w-11.25
+                  items-center justify-center
+                  rounded-[9px] transition-all
+                  ${
+                    viewMode === "list"
+                      ? "bg-[#f58200] text-white shadow-sm"
+                      : "text-[#707070] hover:text-[#222]"
+                  }
+                `}
+              >
+                <List size={20} />
+              </button>
             </div>
           </div>
+
+          {/* ==================================================
+              EVENT CARDS
+              ================================================== */}
+
+          {filteredEvents.length > 0 ? (
+            <div
+              className={
+                viewMode === "grid"
+                  ? "grid grid-cols-2 items-stretch gap-3 md:gap-5 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid grid-cols-2 items-stretch gap-3 md:gap-5 lg:grid-cols-2"
+              }
+            >
+              {filteredEvents.map((event, index) => {
+                const eventId =
+                  String(event.id);
+
+
+                /*
+                 * The existing EventCard controls
+                 * event-detail navigation.
+
+                 * No full-card overlay is added here,
+                 * avoiding interference with the
+                 * card's own buttons and links.
+                 */
+
+                return (
+                  <motion.div
+                    key={eventId}
+                    initial={
+                      reducedMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            y: 16,
+                          }
+                    }
+                    whileInView={{
+                      opacity: 1,
+                      y: 0,
+                    }}
+                    viewport={{
+                      once: true,
+                      amount: 0.08,
+                    }}
+                    transition={{
+                      duration: reducedMotion
+                        ? 0
+                        : 0.4,
+                      delay: reducedMotion
+                        ? 0
+                        : Math.min(index * 0.04, 0.2),
+                    }}
+                    className="
+                      group/event relative min-w-0
+                    "
+                  >
+                    <EventCard
+                      event={event}
+                      compactOnMobile
+                      priority={index === 0}
+                      loading={
+                        index < 4
+                          ? "eager"
+                          : "lazy"
+                      }
+                    />
+
+                  </motion.div>
+                );
+              })}
+            </div>
+          ) : (
+            /* EMPTY RESULTS */
+
+            <div
+              className="
+                rounded-3xl border
+                border-dashed border-[#e6d7c4]
+                bg-white px-6 py-16
+                text-center shadow-sm
+              "
+            >
+              <div
+                className="
+                  mx-auto flex h-16.25 w-16.25
+                  items-center justify-center
+                  rounded-full
+                  bg-[#fff0df] text-[#e87500]
+                "
+              >
+                <CalendarSearch size={28} />
+              </div>
+
+              <h3
+                className="
+                  mt-5 text-[21px]
+                  font-extrabold leading-snug
+                "
+              >
+                {!isWorldwide
+                  ? `No Events Found in ${displayLocation}`
+                  : "No Events Match Your Search"}
+              </h3>
+
+              <p
+                className="
+                  mx-auto mt-3 max-w-115
+                  text-[13px] leading-[1.8]
+                  text-[#777]
+                "
+              >
+                {!isWorldwide
+                  ? `There are currently no published events in ${selectedLocation} matching your filters. Try another location or view worldwide events.`
+                  : events.length === 0
+                    ? "There are currently no published events. Please check again later."
+                    : "Try another search term, category or date to discover more events."}
+              </p>
+
+              <div
+                className="
+                  mt-7 flex flex-wrap
+                  items-center justify-center gap-3
+                "
+              >
+                {!isWorldwide && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="
+                      inline-flex min-h-11.5
+                      items-center justify-center
+                      gap-2 rounded-xl
+                      bg-[#f58200] px-6
+                      text-[13px] font-bold
+                      text-white
+                      transition-colors
+                      hover:bg-[#de7100]
+                    "
+                  >
+                    <Globe2 size={17} />
+
+                    Show Worldwide Events
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="
+                    inline-flex min-h-11.5
+                    items-center justify-center
+                    gap-2 rounded-xl
+                    border border-[#eadac6]
+                    bg-white px-6
+                    text-[13px] font-bold
+                    text-[#a76510]
+                    transition hover:bg-[#fff5e7]
+                  "
+                >
+                  <RotateCcw size={16} />
+
+                  Reset All Filters
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ==================================================
+              EXPLORE BANNER
+              ================================================== */}
+
+          <div
+            className="
+              mt-14 flex flex-col
+              items-start justify-between gap-6
+              rounded-3xl
+              border border-[#f1e5d7]
+              bg-linear-to-r
+              from-[#fff2e1]
+              via-[#fff6ea]
+              to-[#fffaf4]
+              px-6 py-9
+              sm:flex-row sm:items-center
+              sm:px-9 sm:py-10
+            "
+          >
+            <div className="max-w-167.5">
+              <p
+                className="
+                  text-[11px] font-bold
+                  uppercase tracking-[0.16em]
+                  text-[#d86f00]
+                "
+              >
+                Make Memories
+              </p>
+
+              <h3
+                className="
+                  mt-3 text-[21px]
+                  font-extrabold leading-tight
+                  tracking-tight sm:text-[26px]
+                "
+              >
+                Your Next Great Experience
+                Starts Here.
+              </h3>
+
+              <p
+                className="
+                  mt-3 text-[13px]
+                  leading-[1.7]
+                  text-[#696969]
+                  sm:text-[14px]
+                "
+              >
+                Explore different events and
+                find something worth looking
+                forward to.
+              </p>
+            </div>
+
+            <Link
+              to="/categories"
+              className="
+                group inline-flex min-h-12
+                shrink-0 items-center
+                justify-center gap-2
+                rounded-xl
+                bg-linear-to-r
+                from-[#f69400]
+                to-[#e77800]
+                px-6 text-[13px] font-bold
+                text-white
+                shadow-[0_5px_17px_rgba(242,130,0,0.18)]
+                transition-all duration-300
+                hover:-translate-y-0.5
+                hover:shadow-lg
+              "
+            >
+              Explore Categories
+
+              <ArrowRight
+                size={18}
+                className="
+                  transition-transform
+                  group-hover:translate-x-1
+                "
+              />
+            </Link>
+          </div>
         </div>
-      )}
+      </section>
+    </>
+  );
+}
+
+/* ==========================================================
+   EXPORTED PAGE
+   ========================================================== */
+
+export default function EventsPage() {
+  return (
+    <div
+      className="
+        min-h-screen overflow-x-clip
+        bg-[#fffaf4] text-[#171717]
+      "
+    >
+      <Header />
+
+      <main>
+        <EventsContent />
+      </main>
+
+      <Footer />
     </div>
   );
 }
