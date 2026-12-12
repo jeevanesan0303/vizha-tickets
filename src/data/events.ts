@@ -613,7 +613,7 @@ const foodFestivalTicketTiers: EventTicketTier[] = [
 /* ==========================================================
    ORIGINAL STATIC EVENTS
 
-   These records are retained as fallback demo events.
+   These records are retained as legacy presentation and booking templates.
 
    When the admin has saved an event catalogue, the
    admin catalogue becomes the source of publication
@@ -1320,8 +1320,8 @@ function convertAdminEvent(
 
    Rules:
 
-   1. Without saved admin data, use the original static
-      demo events.
+   1. Without saved admin data, use the default admin
+      catalogue and apply the same publication filter.
 
    2. With saved admin data, the admin catalogue is
       authoritative.
@@ -1336,20 +1336,91 @@ function convertAdminEvent(
    This avoids duplicate and inconsistent events.
    ========================================================== */
 
+function createDefaultAdminEvent(data: StoredAdminEvent): StoredAdminEvent {
+  return {
+    ...data,
+    admissionType: "general",
+    bookingEnabled: true,
+    ticketTiers: [{ id: `${data.id}-GENERAL`, name: "General Admission", price: data.price ?? 0, capacity: data.capacity ?? 0, maxPerBooking: Math.min(10, data.capacity ?? 0), description: "", enabled: true }],
+  };
+}
+
+const defaultAdminEvents: StoredAdminEvent[] = [
+  createDefaultAdminEvent({
+    id: "EVT-001",
+    title: "Yuvan Live in Concert",
+    category: "Concerts",
+    description: "Live music event.",
+    country: "Sri Lanka",
+    city: "Jaffna",
+    venue: "Jaffna Cultural Centre",
+    date: "2026-10-25",
+    time: "19:00",
+    price: 2500,
+    capacity: 1200,
+    currency: "LKR",
+    organizerId: "ORG-001",
+    status: "Published",
+    createdAt: "2026-10-01T10:00:00.000Z",
+  }),
+  createDefaultAdminEvent({
+    id: "EVT-002",
+    title: "Bharathanatyam Arangetram",
+    category: "Cultural",
+    description: "Classical dance performance.",
+    country: "Sri Lanka",
+    city: "Colombo",
+    venue: "Colombo Music Hall",
+    date: "2026-10-28",
+    time: "18:30",
+    price: 1000,
+    capacity: 350,
+    currency: "LKR",
+    organizerId: "ORG-001",
+    status: "Published",
+    createdAt: "2026-10-02T10:00:00.000Z",
+  }),
+  createDefaultAdminEvent({
+    id: "EVT-003",
+    title: "Tamil Stand-up Comedy Night",
+    category: "Comedy",
+    description: "An evening of stand-up comedy.",
+    country: "Sri Lanka",
+    city: "Batticaloa",
+    venue: "Batticaloa Town Hall",
+    date: "2026-11-05",
+    time: "19:30",
+    price: 1500,
+    capacity: 300,
+    currency: "LKR",
+    organizerId: "ORG-001",
+    status: "Draft",
+    createdAt: "2026-10-03T10:00:00.000Z",
+  }),
+  createDefaultAdminEvent({
+    id: "EVT-004",
+    title: "International Music Festival",
+    category: "Concerts",
+    description: "International festival concept.",
+    country: "United Kingdom",
+    city: "London",
+    venue: "Venue to be confirmed",
+    date: "",
+    time: "",
+    price: 25,
+    capacity: 2000,
+    currency: "GBP",
+    organizerId: "ORG-002",
+    status: "Draft",
+    createdAt: "2026-11-01T10:00:00.000Z",
+  }),
+];
+
 export function getPublicEvents(): EventDetails[] {
   const adminEvents =
     readStorageArray<StoredAdminEvent>(
       ADMIN_EVENTS_STORAGE_KEY
-    );
-
-  /*
-   * No admin catalogue saved yet.
-   * Retain existing frontend demo events.
-   */
-
-  if (adminEvents === null) {
-    return staticEvents;
-  }
+    ) ?? defaultAdminEvents;
 
   const organizers =
     readStorageArray<StoredAdminOrganizer>(
@@ -1357,7 +1428,7 @@ export function getPublicEvents(): EventDetails[] {
     ) ?? [];
 
   const published = adminEvents.filter(
-    (event) => event.status === "Published"
+    (event) => event && event.status === "Published"
   );
 
   return published.map((event) =>
@@ -1379,6 +1450,8 @@ export function getPublicEvents(): EventDetails[] {
    Customer components that need live updates must
    call usePublicEvents() or getPublicEvents().
    ========================================================== */
+
+const defaultPublicEvents = defaultAdminEvents.filter(event => event.status === "Published").map(event => convertAdminEvent(event, []));
 
 export const events: EventDetails[] = getPublicEvents();
 
@@ -1501,7 +1574,7 @@ export function usePublicEvents(): EventDetails[] {
   return useSyncExternalStore(
     subscribeToPublicEvents,
     getPublicEventsSnapshot,
-    () => staticEvents
+    () => defaultPublicEvents
   );
 }
 
