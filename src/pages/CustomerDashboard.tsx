@@ -119,7 +119,7 @@ export default function CustomerDashboard() {
   const accountLinks = [
     {
       title: "My Tickets",
-      description: "View your individual QR tickets",
+      description: "View your tickets and booking details",
       href: "/my-tickets",
       icon: Ticket,
     },
@@ -135,18 +135,18 @@ export default function CustomerDashboard() {
         {/* WELCOME BANNER */}
 
         <section className="relative overflow-hidden rounded-[27px] border border-[#ecd7b8] bg-linear-to-r from-[#fff9ed] to-[#fbe5c0] p-4 shadow-[0_12px_34px_rgba(85,48,15,0.075)] sm:p-9">
-          <div className="flex flex-wrap items-center gap-3 md:gap-5">
-            <div className="flex h-12 w-12 md:h-19 md:w-19 shrink-0 items-center justify-center rounded-[21px] border border-[#e9c68e] bg-linear-to-br from-[#fff0ce] to-[#f9ca7a] text-[29px] font-extrabold text-[#b36e12]">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-5">
+            <div className="flex h-12 w-12 md:h-19 md:w-19 shrink-0 items-center justify-center rounded-full md:rounded-[21px] border border-[#e9c68e] bg-linear-to-br from-[#fff0ce] to-[#f9ca7a] text-[29px] font-extrabold text-[#b36e12]">
               {initial}
             </div>
 
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0">
               <p className="flex items-center gap-2 text-xs md:text-[11px] font-bold uppercase tracking-[0.14em] text-[#a7752e]">
-                <Sparkles size={16} />
+                <Sparkles size={16} className="shrink-0" />
                 VizhaTickets Customer
               </p>
 
-              <h1 className="mt-2 font-serif wrap-break-word text-xl md:text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
+              <h1 className="mt-2 font-serif wrap-break-word leading-tight text-xl md:text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
                 Welcome,{" "}
                 <span className="text-[#c9790b]">
                   {customer.name}
@@ -154,13 +154,13 @@ export default function CustomerDashboard() {
               </h1>
 
               <p className="mt-2 text-sm md:text-[13px] text-[#82715f]">
-                Manage your profile, bookings and demo QR tickets.
+                Manage your profile and demo tickets.
               </p>
             </div>
 
             <Link
               to="/events"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#dc800d] px-5 text-sm md:text-[12px] font-bold text-white transition-colors hover:bg-[#b96c09]"
+              className="col-span-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full md:col-span-1 md:w-auto md:whitespace-nowrap bg-[#dc800d] px-5 text-sm md:text-[12px] font-bold text-white transition-colors hover:bg-[#b96c09]"
             >
               Explore Events
               <ArrowRight size={16} />
@@ -176,14 +176,14 @@ export default function CustomerDashboard() {
           </h2>
 
           <p className="mt-1 text-sm md:text-[12px] text-[#89796a]">
-            Live counts from your saved demo bookings
+            Your saved demo tickets and reservations
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-4">
+        <div className="grid grid-cols-2 gap-3 md:gap-4">
           {[
             {
-              label: "Total Tickets",
+              label: "My Tickets",
               value: totalTickets,
               icon: Ticket,
               href: "/my-tickets",
@@ -194,12 +194,6 @@ export default function CustomerDashboard() {
               icon: CalendarDays,
               href: "/my-tickets",
             },
-            {
-              label: "Demo Confirmed",
-              value: totalBookings,
-              icon: CheckCircle2,
-              href: "/my-tickets",
-            },
           ].map((item) => {
             const Icon = item.icon;
 
@@ -207,7 +201,7 @@ export default function CustomerDashboard() {
               <Link
                 key={item.label}
                 to={item.href}
-                className="rounded-[21px] border border-[#ece0d2] bg-white p-3 md:p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#e6bf87] hover:shadow-md"
+                className="min-w-0 rounded-[21px] border border-[#ece0d2] bg-white p-3 md:p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#e6bf87] hover:shadow-md"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff0dc] text-[#c9790b]">
@@ -234,7 +228,7 @@ export default function CustomerDashboard() {
 
         {/* PROFILE AND QUICK ACCESS */}
 
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.3fr_0.85fr]">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.85fr)]">
 
           {/* PERSONAL DETAILS */}
 
@@ -258,7 +252,7 @@ export default function CustomerDashboard() {
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#ebd3b0] min-h-11 px-4 py-2 text-sm md:text-xs md:text-[11px] font-bold text-[#a96e21] hover:bg-[#fff6e8]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#ebd3b0] min-h-11 px-4 py-2 text-sm md:text-[11px] font-bold text-[#a96e21] hover:bg-[#fff6e8]"
                 >
                   <Edit3 size={14} />
                   Edit Profile
@@ -504,7 +498,7 @@ export default function CustomerDashboard() {
                   to={`/booking-success?booking=${encodeURIComponent(
                     booking.reference
                   )}`}
-                  className="flex flex-wrap items-center gap-3 px-3 py-4 md:gap-4 md:px-5 transition-colors hover:bg-[#fffbf5] sm:px-6"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3 py-4 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4 md:px-5 transition-colors hover:bg-[#fffbf5] sm:px-6"
                 >
                   <img
                     src={booking.eventImage}
@@ -527,7 +521,7 @@ export default function CustomerDashboard() {
                     </p>
                   </div>
 
-                  <div className="text-right">
+                  <div className="col-start-2 text-left md:col-start-auto md:text-right">
                     <p className="text-sm md:text-[13px] font-extrabold text-[#c9790b]">
                       {formatBookingMoney(
                         booking.currency,
@@ -535,7 +529,7 @@ export default function CustomerDashboard() {
                       )}
                     </p>
 
-                    <p className="mt-1 flex items-center justify-end gap-1 text-xs md:text-[10px] font-semibold text-[#568049]">
+                    <p className="mt-1 flex items-center justify-start md:justify-end gap-1 text-xs md:text-[10px] font-semibold text-[#568049]">
                       <CheckCircle2 size={13} />
                       Demo Confirmed
                     </p>
