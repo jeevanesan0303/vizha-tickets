@@ -5,26 +5,28 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
+import { getLocationByCountryCode } from "@/config/locations";
+
 /* ==========================================================
    VIZHATICKETS — GLOBAL LOCATION CONTEXT
 
-   FEATURES:
-   - Shares location between all website pages
-   - Supports Worldwide, countries and cities
-   - Saves selection in localStorage
-   - Restores selection after refresh
-   - Synchronizes changes across browser tabs
-   - Provides helpers for event location filtering
-   - No external libraries required
-
+   - Automatic Cloudflare country detection
+   - Manual location selection
+   - Persistent customer preferences
+   - Worldwide fallback
+   - Cross-tab synchronization
+   - Country and city event filtering
    ========================================================== */
 
-const LOCATION_STORAGE_KEY =
-  "vizha_selected_location";
+const LOCATION_STORAGE_KEY = "vizha_selected_location";
+
+const LOCATION_PREFERENCE_KEY =
+  "vizha_location_preference_v2";
 
 export const DEFAULT_LOCATION = "Worldwide";
 
@@ -43,6 +45,8 @@ interface LocationContextValue {
   location: string;
   selectedLocation: SelectedLocation;
 
+  isDetectingLocation: boolean;
+
   setLocation: (location: string) => void;
   resetLocation: () => void;
 
@@ -52,16 +56,13 @@ interface LocationContextValue {
   ) => boolean;
 }
 
+interface LocationPreference {
+  location: string;
+  source: "manual";
+}
+
 /* ==========================================================
    PARSE LOCATION
-
-   Supported examples:
-   Worldwide
-   Sri Lanka
-   United Kingdom
-   London, United Kingdom
-   Jaffna, Sri Lanka
-
    ========================================================== */
 
 export function parseSelectedLocation(
@@ -81,9 +82,7 @@ export function parseSelectedLocation(
   const commaIndex = label.indexOf(",");
 
   if (commaIndex !== -1) {
-    const city = label
-      .slice(0, commaIndex)
-      .trim();
+    const city = label.slice(0, commaIndex).trim();
 
     const country = label
       .slice(commaIndex + 1)
@@ -108,41 +107,125 @@ export function parseSelectedLocation(
 }
 
 /* ==========================================================
-   READ SAVED LOCATION
+   READ SAVED MANUAL PREFERENCE
    ========================================================== */
 
-function getSavedLocation(): string {
+function getSavedPreference(): LocationPreference | null {
   if (typeof window === "undefined") {
-    return DEFAULT_LOCATION;
+    return null;
   }
 
   try {
-    const saved = window.localStorage.getItem(
-      LOCATION_STORAGE_KEY
+    const raw = window.localStorage.getItem(
+      LOCATION_PREFERENCE_KEY
     );
 
-    return saved?.trim() || DEFAULT_LOCATION;
+    if (raw) {
+      const preference = JSON.parse(raw);
+
+      if (
+        preference?.source === "manual" &&
+        typeof preference.location === "string" &&
+        preference.location.trim()
+      ) {
+        return {
+          location: preference.location.trim(),
+          source: "manual",
+        };
+      }
+    }
+
+    // Preserve previously selected countries.
+    // Old Worldwide values are treated as the default
+    // so existing customers can receive auto detection.
+
+    const legacy = window.localStorage
+      .getItem(LOCATION_STORAGE_KEY)
+      ?.trim();
+
+    if (
+      legacy &&
+      legacy.toLowerCase() !== "worldwide"
+    ) {
+      return {
+        location: legacy,
+        source: "manual",
+      };
+    }
+
+    return null;
   } catch {
-    return DEFAULT_LOCATION;
+    return null;
   }
 }
 
 /* ==========================================================
+   SAVE MANUAL PREFERENCE
+   ========================================================== */
+
+function savePreference(location: string): void {
+  try {
+    const preference: LocationPreference = {
+      location,
+      source: "manual",
+    };
+
+    window.localStorage.setItem(
+      LOCATION_PREFERENCE_KEY,
+      JSON.stringify(preference)
+    );
+
+    window.localStorage.setItem(
+      LOCATION_STORAGE_KEY,
+      location
+    );
+  } catch {
+    // Selection still works without browser storage.
+  }
+}
+
+/* ==========================================================
+   AUTOMATIC COUNTRY DETECTION
+   ========================================================== */
+
+async function detectCustomerLocation(
+  signal: AbortSignal
+): Promise<string> {
+  const response = await fetch("/api/location", {
+    method: "GET",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: {
+      Accept: "application/json",
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    return DEFAULT_LOCATION;
+  }
+
+  const contentType =
+    response.headers.get("content-type") ?? "";
+
+  if (!contentType.includes("application/json")) {
+    return DEFAULT_LOCATION;
+  }
+
+  const data = await response.json();
+
+  if (
+    data?.success !== true ||
+    typeof data.countryCode !== "string"
+  ) {
+    return DEFAULT_LOCATION;
+  }
+
+  return getLocationByCountryCode(data.countryCode);
+}
+
+/* ==========================================================
    EVENT LOCATION MATCHING
-
-   Uses location strings already present in events.ts.
-
-   Example event:
-   location: "Jaffna, Sri Lanka"
-
-   When selection is:
-   - Worldwide -> matches all events
-   - Sri Lanka -> matches every Sri Lankan event
-   - Jaffna, Sri Lanka -> matches only Jaffna
-
-   This is a frontend helper for the demo catalogue.
-   A production backend should use normalized
-   country/city identifiers.
    ========================================================== */
 
 function normalizeLocation(value: string): string {
@@ -201,17 +284,13 @@ export function eventMatchesLocation(
     return true;
   }
 
-  // Optional fallback when the city is stored
-  // in the venue rather than the location field.
   const normalizedVenue = normalizeLocation(
     eventVenue
   );
 
   return (
     normalizedVenue === city ||
-    normalizedVenue.includes(
-      `, ${city}`
-    )
+    normalizedVenue.includes(`, ${city}`)
   );
 }
 
@@ -220,9 +299,7 @@ export function eventMatchesLocation(
    ========================================================== */
 
 const LocationContext =
-  createContext<LocationContextValue | null>(
-    null
-  );
+  createContext<LocationContextValue | null>(null);
 
 /* ==========================================================
    PROVIDER
@@ -233,11 +310,104 @@ export function LocationProvider({
 }: {
   children: ReactNode;
 }) {
+  const [initialPreference] = useState(
+    getSavedPreference
+  );
+
   const [location, setLocationState] =
-    useState<string>(getSavedLocation);
+    useState<string>(
+      initialPreference?.location ??
+        DEFAULT_LOCATION
+    );
+
+  const [
+    isDetectingLocation,
+    setIsDetectingLocation,
+  ] = useState(!initialPreference);
+
+  const manualSelectionRef = useRef(
+    Boolean(initialPreference)
+  );
+
+  const detectionRef =
+    useRef<AbortController | null>(null);
 
   /* ========================================================
-     SET LOCATION
+     AUTOMATIC DETECTION ON WEBSITE OPEN
+     ======================================================== */
+
+  useEffect(() => {
+    if (manualSelectionRef.current) {
+      setIsDetectingLocation(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    detectionRef.current = controller;
+
+    let active = true;
+
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+    }, 5000);
+
+    setIsDetectingLocation(true);
+
+    const detect = async () => {
+      try {
+        const detectedLocation =
+          await detectCustomerLocation(
+            controller.signal
+          );
+
+        if (
+          active &&
+          !controller.signal.aborted &&
+          !manualSelectionRef.current
+        ) {
+          setLocationState(detectedLocation);
+        }
+      } catch {
+        if (
+          active &&
+          !manualSelectionRef.current
+        ) {
+          setLocationState(DEFAULT_LOCATION);
+        }
+      } finally {
+        window.clearTimeout(timeout);
+
+        if (active) {
+          setIsDetectingLocation(false);
+        }
+
+        if (
+          detectionRef.current === controller
+        ) {
+          detectionRef.current = null;
+        }
+      }
+    };
+
+    void detect();
+
+    return () => {
+      active = false;
+
+      window.clearTimeout(timeout);
+      controller.abort();
+
+      if (
+        detectionRef.current === controller
+      ) {
+        detectionRef.current = null;
+      }
+    };
+  }, []);
+
+  /* ========================================================
+     MANUAL LOCATION SELECTION
      ======================================================== */
 
   const setLocation = useCallback(
@@ -245,23 +415,22 @@ export function LocationProvider({
       const normalized =
         nextLocation.trim() || DEFAULT_LOCATION;
 
+      // Manual selection always takes priority.
+
+      manualSelectionRef.current = true;
+
+      detectionRef.current?.abort();
+
+      setIsDetectingLocation(false);
       setLocationState(normalized);
 
-      try {
-        window.localStorage.setItem(
-          LOCATION_STORAGE_KEY,
-          normalized
-        );
-      } catch {
-        // The selection still works for this session
-        // when browser storage is unavailable.
-      }
+      savePreference(normalized);
     },
     []
   );
 
   /* ========================================================
-     RESET LOCATION
+     RESET TO WORLDWIDE
      ======================================================== */
 
   const resetLocation = useCallback(() => {
@@ -269,7 +438,7 @@ export function LocationProvider({
   }, [setLocation]);
 
   /* ========================================================
-     KEEP TABS IN SYNC
+     KEEP BROWSER TABS IN SYNC
      ======================================================== */
 
   useEffect(() => {
@@ -277,13 +446,29 @@ export function LocationProvider({
       event: StorageEvent
     ) => {
       if (
-        event.key === LOCATION_STORAGE_KEY ||
-        event.key === null
+        event.key !== LOCATION_PREFERENCE_KEY &&
+        event.key !== LOCATION_STORAGE_KEY &&
+        event.key !== null
       ) {
-        setLocationState(
-          event.newValue?.trim() ||
-            DEFAULT_LOCATION
-        );
+        return;
+      }
+
+      const preference = getSavedPreference();
+
+      if (preference) {
+        manualSelectionRef.current = true;
+
+        detectionRef.current?.abort();
+
+        setLocationState(preference.location);
+        setIsDetectingLocation(false);
+      } else {
+        manualSelectionRef.current = false;
+
+        detectionRef.current?.abort();
+
+        setLocationState(DEFAULT_LOCATION);
+        setIsDetectingLocation(false);
       }
     };
 
@@ -326,10 +511,15 @@ export function LocationProvider({
     [location]
   );
 
+  /* ========================================================
+     CONTEXT VALUE
+     ======================================================== */
+
   const contextValue = useMemo(
     () => ({
       location,
       selectedLocation,
+      isDetectingLocation,
       setLocation,
       resetLocation,
       matchesLocation,
@@ -337,6 +527,7 @@ export function LocationProvider({
     [
       location,
       selectedLocation,
+      isDetectingLocation,
       setLocation,
       resetLocation,
       matchesLocation,
@@ -353,12 +544,7 @@ export function LocationProvider({
 }
 
 /* ==========================================================
-   HOOK
-
-   Example:
-
-   const { location, setLocation } = useLocationSelection();
-
+   LOCATION HOOK
    ========================================================== */
 
 export function useLocationSelection() {
