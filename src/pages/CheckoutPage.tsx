@@ -1502,7 +1502,7 @@ function CheckoutContent({
         <header className="sticky top-0 z-30 border-b border-[#eee3d4] bg-white">
           <div className="vizha-container flex min-h-16 items-center gap-3 py-3">
             <Link to={`/events/${encodeURIComponent(event.slug)}`} aria-label="Back to event" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#eadfce]"><ArrowLeft size={21} /></Link>
-            <div className="min-w-0 flex-1"><h1 className="break-words text-base font-bold sm:text-xl">{event.title}</h1><p className="text-sm text-[#766554]">{event.date} · {event.time} · {event.venue}</p></div>
+            <div className="min-w-0 flex-1"><h1 className="wrap-break-word text-base font-bold sm:text-xl">{event.title}</h1><p className="text-sm text-[#766554]">{event.date} · {event.time} · {event.venue}</p></div>
           </div>
         </header>
       ) : <Header />}
@@ -2223,7 +2223,7 @@ function CheckoutContent({
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#eadfce] bg-white px-4 pt-3 shadow-lg lg:hidden" style={{paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))"}}>
           {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
           <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1"><p className="truncate text-xs text-[#766554]">{ticketLabel} · {ticketQuantity} tickets</p><p className="break-words text-lg font-bold text-[#a85f08]">{money(event.currency, total)}</p><p className="text-xs text-[#766554]">Demo total incl. fee</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-xs text-[#766554]">{ticketLabel} · {ticketQuantity} tickets</p><p className="wrap-break-word text-lg font-bold text-[#a85f08]">{money(event.currency, total)}</p><p className="text-xs text-[#766554]">Demo total incl. fee</p></div>
             <button type="button" onClick={handleProceed} disabled={!canProceed} className="min-h-12 rounded-xl bg-[#b66b08] px-4 text-sm font-bold text-white disabled:opacity-50">{isAuthenticated ? "Proceed" : "Sign in to proceed"}</button>
           </div>
           {!canProceed && <p className="mt-1 text-xs text-[#766554]">{selectionValid ? "Accept the booking conditions above." : selectionError}</p>}

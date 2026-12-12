@@ -91,6 +91,7 @@ import {
 ========================================================== */
 
 import AdminGuard from "./admin/AdminGuard";
+import OrganizerGuard from "./components/auth/OrganizerGuard";
 
 /* ==========================================================
    LEGAL & POLICY PAGES
@@ -117,6 +118,14 @@ const PrivacyPolicyPage = lazy(
 
 const AdminApp = DEMO_MODE
   ? lazy(() => import("./admin/AdminApp"))
+  : null;
+
+/* ==========================================================
+   ORGANIZER DASHBOARD — DEMO MODE
+========================================================== */
+
+const OrganizerApp = DEMO_MODE
+  ? lazy(() => import("./organizer/OrganizerApp"))
   : null;
 
 /* ==========================================================
@@ -258,6 +267,29 @@ function AdminPreviewRoute() {
       }
     >
       <AdminApp />
+    </Suspense>
+  );
+}
+
+/* ==========================================================
+   ORGANIZER DEMO ROUTE
+========================================================== */
+
+function OrganizerPreviewRoute() {
+  if (!DEMO_MODE || OrganizerApp === null) {
+    return <Navigate to="/" replace />;
+  }
+
+  return (
+    <Suspense
+      fallback={
+        <PageLoading
+          title="VizhaTickets Organizer"
+          message="Loading organizer dashboard..."
+        />
+      }
+    >
+      <OrganizerApp />
     </Suspense>
   );
 }
@@ -496,6 +528,19 @@ function AppRoutes() {
         />
       )}
 
+      {/* ORGANIZER DASHBOARD — DEMO MODE */}
+
+      {DEMO_MODE && (
+        <Route
+          path="/organizer/*"
+          element={
+            <OrganizerGuard>
+              <OrganizerPreviewRoute />
+            </OrganizerGuard>
+          }
+        />
+      )}
+
       {/* FALLBACK ROUTE */}
 
       <Route
@@ -521,13 +566,19 @@ function AppContent() {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/+$/, "") || "/";
   const showMobileNavigation =
-    !/^\/(admin|checkout|booking-success|login|register|forgot-password|event)(\/|$)/.test(path) &&
+    !/^\/(admin|organizer|checkout|booking-success|login|register|forgot-password|event)(\/|$)/.test(path) &&
     !/^\/events\/.+/.test(path);
 
   return (
     <>
       <ScrollToTop />
-      <div className={showMobileNavigation && path !== "/mobile-profile" ? "pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pb-0" : undefined}>
+      <div
+        className={
+          showMobileNavigation && path !== "/mobile-profile"
+            ? "pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pb-0"
+            : undefined
+        }
+      >
         <AppRoutes />
       </div>
       {showMobileNavigation && <MobileBottomNav />}

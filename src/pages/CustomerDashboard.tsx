@@ -146,7 +146,7 @@ export default function CustomerDashboard() {
                 VizhaTickets Customer
               </p>
 
-              <h1 className="mt-2 font-serif break-words text-xl md:text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
+              <h1 className="mt-2 font-serif wrap-break-word text-xl md:text-[clamp(1.8rem,3vw,2.75rem)] font-bold">
                 Welcome,{" "}
                 <span className="text-[#c9790b]">
                   {customer.name}

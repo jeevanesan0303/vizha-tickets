@@ -112,6 +112,9 @@ export interface AdvancedOrganizer {
   verificationStatus: VerificationStatus;
   status: OrganizerStatus;
   adminNotes: string;
+  portalEnabled?: boolean;
+  portalEmail?: string;
+  portalPasswordVerifier?: string;
 }
 
 export interface OrganizerFormProps {
@@ -296,7 +299,19 @@ function getInitialDraft(
       organizer?.verificationStatus ?? "Not Started",
     status: organizer?.status ?? "Draft",
     adminNotes: organizer?.adminNotes ?? "",
+    portalEnabled: organizer?.portalEnabled ?? false,
+    portalEmail: organizer?.portalEmail ?? "",
+    portalPasswordVerifier: organizer?.portalPasswordVerifier ?? "",
   };
+}
+
+// Demo verifier only. Browser storage is not an authentication boundary.
+async function createDemoVerifier(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, key, 256);
+  const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  return `pbkdf2-sha256$600000$${hex(salt)}$${hex(new Uint8Array(bits))}`;
 }
 
 function readLogo(file: File): Promise<string> {
@@ -603,6 +618,8 @@ export default function OrganizerForm({
   const [whatsappNumber, setWhatsappNumber] =
     useState(initialWhatsapp.local);
 
+  const [portalPassword, setPortalPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -750,11 +767,16 @@ export default function OrganizerForm({
       }
     }
 
+    if (index === 3) {
+      if (draft.portalEnabled && !validEmail(draft.portalEmail ?? "")) return "Enter a valid portal login email.";
+      if (draft.portalEnabled && !portalPassword && !draft.portalPasswordVerifier) return "Set a demo portal password.";
+      if (portalPassword && portalPassword.length < 12) return "Use at least 12 characters for the demo password.";
+    }
     return "";
   };
 
   const validateComplete = (): string => {
-    for (const index of [0, 1, 2]) {
+    for (const index of [0, 1, 2, 3]) {
       const result = validateStep(index);
 
       if (result) {
@@ -809,8 +831,11 @@ export default function OrganizerForm({
       return;
     }
 
+    const portalError = validateStep(3);
+    if (portalError) { setStep(3); setError(portalError); return; }
     setSaving(true);
     setError("");
+    try {
 
     const record: AdvancedOrganizer = {
       ...draft,
@@ -859,11 +884,13 @@ export default function OrganizerForm({
         draft.customSettlementTerms.trim(),
 
       adminNotes: draft.adminNotes.trim(),
+      portalEnabled: status !== "Draft" && Boolean(draft.portalEnabled),
+      portalEmail: (draft.portalEmail ?? "").trim().toLowerCase(),
+      portalPasswordVerifier: portalPassword ? await createDemoVerifier(portalPassword) : draft.portalPasswordVerifier,
 
       status,
     };
 
-    try {
       const result = await onSave(record);
 
       if (result === false) {
@@ -1311,6 +1338,32 @@ export default function OrganizerForm({
               <OrganizerSelect label="Organizer Account Status"  value={draft.status} options={simpleOptions(["Draft", "Active", "Inactive", "Suspended"])} onChange={value => update("status", value as OrganizerStatus)} />
             </Field>
 
+            <div className="vof-divider vof-wide">
+              <strong>Portal Access &amp; Login Credentials</strong>
+              <span>Separate from organizer profile status</span>
+            </div>
+            <div className="vof-wide">
+              <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}>
+                <input type="checkbox" checked={Boolean(draft.portalEnabled)} onChange={e => update("portalEnabled", e.target.checked)} style={{ width: 20, height: 20, minHeight: 0 }} />
+                Enable organizer portal access
+              </label>
+            </div>
+            <Field label="Portal Login Email" required={Boolean(draft.portalEnabled)}>
+              <input type="email" autoComplete="off" value={draft.portalEmail ?? ""} onChange={e => update("portalEmail", e.target.value)} placeholder="organizer@example.com" />
+            </Field>
+            <div style={{ alignSelf: "end" }}>
+              <button type="button" className="vof-btn vof-btn-outline" onClick={() => update("portalEmail", draft.email)}>Use Contact Email</button>
+            </div>
+            <div className="vof-wide">
+              <Field label={draft.portalPasswordVerifier ? "Reset Demo Password" : "Demo Password"} hint={draft.portalPasswordVerifier ? "Leave blank to retain the existing password." : "At least 12 characters. Use fictional credentials only."}>
+                <input type={showPassword ? "text" : "password"} autoComplete="new-password" value={portalPassword} onChange={e => { setPortalPassword(e.target.value); setError(""); }} />
+              </Field>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                <button type="button" className="vof-btn vof-btn-outline" onClick={() => setShowPassword(v => !v)}>{showPassword ? "Hide" : "Show"} Password</button>
+                <button type="button" className="vof-btn vof-btn-outline" onClick={() => { const bytes = crypto.getRandomValues(new Uint8Array(18)); setPortalPassword(Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("")); setShowPassword(true); setError(""); }}>Generate Password</button>
+              </div>
+            </div>
+            <div className="vof-info vof-wide"><Info size={20} /><p>Demo only. Do not use real credentials. Portal access is not secure until server-side authentication is implemented. Draft organizers cannot sign in.</p></div>
             <div className="vof-wide">
               <Field label="Internal Admin Notes">
                 <textarea
@@ -1436,6 +1489,9 @@ export default function OrganizerForm({
                 label="Status"
                 value={draft.status}
               />
+              <ReviewItem label="Portal Login Email" value={draft.portalEmail ?? ""} />
+              <ReviewItem label="Portal Access" value={draft.portalEnabled && draft.status !== "Draft" ? "Enabled" : "Disabled"} />
+              <ReviewItem label="Demo Password" value={portalPassword ? "New password set" : draft.portalPasswordVerifier ? "Existing password retained" : "Not configured"} />
             </div>
 
             <div className="vof-info">

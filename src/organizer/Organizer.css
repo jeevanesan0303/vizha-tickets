@@ -1,0 +1,1018 @@
+/* ==========================================================
+   VIZHATICKETS — PREMIUM ORGANIZER PORTAL
+   ========================================================== */
+
+.vop {
+  --gold: #a66b18;
+  --ink: #29231c;
+  --line: #e8dfd1;
+  --muted: #746b60;
+  --gold-gradient: linear-gradient(110deg, #bd8a36, #85500d);
+  --surface: #fffdfa;
+  --shadow: 0 5px 18px rgba(82, 53, 18, 0.055);
+  display: flex;
+  min-height: 100dvh;
+  background: #faf7f1;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vop * {
+  box-sizing: border-box;
+}
+
+.vop button,
+.vop select,
+.vop input {
+  font: inherit;
+}
+
+.vop button {
+  cursor: pointer;
+}
+
+.vop button:focus-visible,
+.vop select:focus-visible,
+.vop input:focus-visible {
+  outline: 2px solid #b77b23;
+  outline-offset: 3px;
+}
+
+.vop small,
+.vop-muted {
+  color: var(--muted);
+}
+
+.vop-muted {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   SIDEBAR
+   ========================================================== */
+
+.vop-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: 238px;
+  flex: 0 0 238px;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 18px;
+  overflow: auto;
+  background: linear-gradient(180deg, #fffdfa, #faf7f0);
+  border-right: 1px solid var(--line);
+}
+
+.vop-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 7px 28px;
+}
+
+.vop-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--gold);
+}
+
+.vop-brand-copy {
+  min-width: 0;
+}
+
+.vop-brand strong {
+  display: block;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+
+.vop-brand small,
+.vop-account small {
+  display: block;
+  font-size: 12px;
+}
+
+.vop-nav-label {
+  padding: 10px 12px;
+  color: #817568;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.vop-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.vop-nav-item,
+.vop-logout {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #51483e;
+  text-align: left;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.vop-nav-item:hover,
+.vop-logout:hover {
+  background: #f3eadb;
+}
+
+.vop-nav-item.is-active {
+  background: var(--gold-gradient);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 10px #93601924;
+}
+
+.vop-nav-item svg,
+.vop-logout svg {
+  flex: none;
+}
+
+.vop-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.vop-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 5px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.vop-account-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vop-account-info strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.vop-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff1ce, #e9cb8c);
+  color: #87540e;
+  font-weight: 700;
+}
+
+/* ==========================================================
+   HEADER AND WORKSPACE
+   ========================================================== */
+
+.vop-main {
+  flex: 1;
+  min-width: 0;
+  background:
+    radial-gradient(ellipse at 98% 0%, #e8c98b35, transparent 34%),
+    #faf7f1;
+}
+
+.vop-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 14px 28px;
+  background: #fffdfa;
+  border-bottom: 1px solid var(--line);
+}
+
+.vop-header small {
+  font-size: 12px;
+}
+
+.vop-header h1 {
+  margin: 2px 0 0;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+
+.vop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.vop-demo {
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #f8edda;
+  color: #79571f;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.vop-header-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #c69a54;
+  border-radius: 50%;
+  background: var(--gold-gradient);
+  color: white;
+}
+
+.vop-content {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  max-width: 1440px;
+  margin: auto;
+  padding: 24px 28px 32px;
+}
+
+.vop-content::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(430px, 65%);
+  height: 110px;
+  background: radial-gradient(ellipse at 80% -40%, #e9c37b55 0%, #f8e9ca55 53%, transparent 54%);
+  border-radius: 0 0 0 80%;
+  pointer-events: none;
+  content: "";
+}
+
+/* ==========================================================
+   OVERVIEW BANNER AND STATISTICS
+   ========================================================== */
+
+.vop-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 148px;
+  padding: 25px 28px;
+  border: 1px solid #e5c99a;
+  border-radius: 14px;
+  background-color: #f0d9b4;
+  background-image:
+    linear-gradient(90deg, #f9e8cc 0%, #f9e8ccf5 38%, #e5b66a80 70%, #50300c66 100%),
+    url('/images/auth/login-concert.webp');
+  background-size: cover;
+  background-position: center, center 60%;
+  box-shadow: var(--shadow);
+}
+
+.vop-welcome > div {
+  min-width: 0;
+}
+
+.vop-welcome small {
+  color: #684b28;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1px;
+}
+
+.vop-welcome h2 {
+  margin: 7px 0;
+  font-family: Georgia, serif;
+  font-size: clamp(23px, 2.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.vop-welcome p {
+  margin: 0;
+  color: #59452d;
+  font-size: 14px;
+}
+
+.vop-welcome button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #d6ad65;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #fff2d4, #f1d18e);
+  color: #50330e;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #57350e20;
+}
+
+.vop-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vop-stat,
+.vop-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.vop-stat {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 116px;
+}
+
+.vop-stat svg,
+.vop-detail-item > svg {
+  color: var(--gold);
+}
+
+.vop-stat span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.vop-stat strong {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.vop-panel h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+/* ==========================================================
+   EVENT CARDS
+   ========================================================== */
+
+.vop-events {
+  display: grid;
+  gap: 12px;
+}
+
+.vop-event {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: linear-gradient(110deg, #fffdfa, #fcf8f0);
+  color: inherit;
+  text-align: left;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.vop-event:hover {
+  border-color: #bc8b43;
+  box-shadow: var(--shadow);
+}
+
+.vop-event-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f4e3c5, #d8b578);
+  color: #87540e;
+}
+
+.vop-event-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vop-event-copy {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vop-event-copy strong {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.vop-status {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #f5e8d0;
+  color: #79551d;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.vop-event-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.vop-event-meta svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.vop-event-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid #c8a36b;
+  border-radius: 8px;
+  color: #85500d;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   FILTERS, EVENT DETAILS AND TABLES
+   ========================================================== */
+
+.vop-filter {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vop-filter select,
+.vop-report-filters input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffdfa;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.vop-details {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.vop-details > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vop-details small {
+  font-size: 12px;
+}
+
+.vop-details strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.vop-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 7px;
+}
+
+.vop table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.vop th,
+.vop td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #eee7dc;
+  white-space: nowrap;
+}
+
+.vop th {
+  background: #f5efe4;
+  color: #584a38;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.vop tbody tr:hover {
+  background: #faf6ee;
+}
+
+.vop-empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 38px 16px;
+  text-align: center;
+}
+
+.vop-empty svg {
+  margin-bottom: 5px;
+  color: var(--gold);
+  transform: rotate(-12deg);
+}
+
+.vop-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.vop-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #f0dfbd;
+  border-radius: 8px;
+  background: #fff5df;
+  color: #75521c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   REPORTS AND PROFILE
+   ========================================================== */
+
+.vop-report-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.vop-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.vop-report-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #a36b20;
+  border-radius: 9px;
+  background: var(--gold-gradient);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 10px #93601920;
+}
+
+.vop-report-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vop-profile-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 0;
+}
+
+.vop-profile-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 106px;
+  height: 106px;
+  border: 1px solid #e7ca92;
+  border-radius: 19px;
+  background: linear-gradient(135deg, #fff2d5, #efd19a);
+  color: var(--gold);
+  box-shadow: var(--shadow);
+}
+
+.vop-profile-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.vop-profile-copy .vop-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ==========================================================
+   RESPONSIVE LAYOUT
+   ========================================================== */
+
+.vop-mobile,
+.vop-overlay {
+  display: none;
+}
+
+.vop-icon {
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+@media (max-width: 1100px) {
+  .vop-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vop-details {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vop-report-filters {
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .vop-sidebar {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 100;
+    width: min(300px, 85vw);
+    height: 100dvh;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 10px 0 40px #38230e20;
+  }
+
+  .vop-sidebar.is-open {
+    display: flex;
+  }
+
+  .vop-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    border: 0;
+    background: #21180e70;
+  }
+
+  .vop-mobile {
+    display: inline-flex;
+  }
+
+  .vop-close {
+    margin-left: auto;
+  }
+
+  .vop-header {
+    min-height: 70px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .vop-header h1 {
+    font-size: 20px;
+  }
+
+  .vop-header-actions {
+    gap: 7px;
+  }
+
+  .vop-demo {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+
+  .vop-content {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .vop-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    background-image:
+      linear-gradient(90deg, #f9e8ccf5, #f9e8ccde 70%, #e5b66a99),
+      url('/images/auth/login-concert.webp');
+  }
+
+  .vop-stat,
+  .vop-panel {
+    padding: 15px;
+  }
+
+  .vop-stat strong {
+    font-size: 22px;
+  }
+
+  .vop-stats {
+    gap: 10px;
+  }
+
+  .vop-event {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .vop-event-link {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+
+  .vop-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .vop-filter select,
+  .vop-report-filters input {
+    font-size: 16px;
+  }
+
+  .vop-report-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .vop-report-actions button {
+    flex: 1 1 150px;
+  }
+
+  .vop-profile-layout {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .vop-profile-mark {
+    width: 76px;
+    height: 76px;
+  }
+
+  .vop-profile-copy {
+    width: 100%;
+  }
+
+  .vop-profile-copy .vop-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 380px) {
+  .vop-header-actions {
+    gap: 4px;
+  }
+
+  .vop-header h1 {
+    font-size: 17px;
+  }
+
+  .vop-header small {
+    font-size: 10px;
+  }
+
+  .vop-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vop *,
+  .vop *::before,
+  .vop *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Compact selectable cards — My Events only */
+.vop .vop-event-select {
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+.vop .vop-event-select.is-selected {
+  border-color: #bd934f;
+  background: linear-gradient(110deg, #fffdfa, #faf3e5);
+  box-shadow: inset 3px 0 0 #b68738;
+}
+.vop .vop-event-select .vop-event-cover { aspect-ratio: 4 / 3; }
+@media (max-width: 767px) {
+  .vop .vop-event-select { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+}
+/* Organizer profile — append to Organizer.css */
+
+.vop-profile-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.vop .vop-profile-hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 30px;
+  background: linear-gradient(115deg, #fffdfa 45%, #f5e8cf);
+}
+
+.vop-profile-hero .vop-profile-mark {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff2d6, #e9c98b);
+  color: var(--gold);
+}
+
+.vop-profile-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+
+.vop-profile-heading {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vop .vop-profile-heading h2 {
+  font-size: 26px;
+  margin: 6px 0 10px;
+}
+
+.vop-profile-heading p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #716b61;
+  margin: 0;
+}
+
+.vop-profile-heading svg {
+  flex: none;
+}
+
+.vop-profile-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 30px;
+  background: #eaf2e8;
+  color: #376344;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vop-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.vop .vop-profile-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.vop-profile-card h2 svg {
+  color: var(--gold);
+  flex: none;
+}
+
+.vop-profile-card dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.vop-profile-card dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.vop-profile-card dl > div:last-child {
+  border-bottom: 0;
+}
+
+.vop-profile-card dt {
+  color: #716b61;
+  font-size: 14px;
+}
+
+.vop-profile-card dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vop-profile-footnote {
+  margin: 0;
+  color: #716b61;
+  font-size: 14px;
+}
+
+@media (max-width: 1000px) {
+  .vop-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .vop .vop-profile-hero {
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .vop-profile-hero .vop-profile-mark {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+    border-radius: 14px;
+  }
+
+  .vop .vop-profile-heading h2 {
+    font-size: 20px;
+  }
+
+  .vop-profile-active {
+    margin-left: 0;
+  }
+
+  .vop-profile-card dl > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}

@@ -26,12 +26,12 @@ export default function MobileBottomNav() {
     >
       {items.map(({ label, to, Icon, active }) => (
         <Link key={to} to={to} aria-current={active ? "page" : undefined}
-          className="group flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9790b]">
+          className="group flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center outline-none touch-manipulation focus-visible:ring-2 focus-visible:ring-[#c9790b]">
           <span className={`flex h-8 w-14 items-center justify-center rounded-xl transition-colors duration-200 motion-reduce:transition-none ${active ? "bg-[#fff0dc] text-[#b66b08]" : "text-[#666666] group-hover:bg-[#fff7ed]"}`}>
             <Icon size={23} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
           </span>
           <span className={`text-[12px] leading-4 ${active ? "font-bold text-[#a85f08]" : "font-medium text-[#666666]"}`}>{label}</span>
-          <span aria-hidden="true" className={`h-[3px] w-[18px] rounded-full ${active ? "bg-[#c58b30]" : "bg-transparent"}`} />
+          <span aria-hidden="true" className={`h-0.75 w-4.5 rounded-full ${active ? "bg-[#c58b30]" : "bg-transparent"}`} />
         </Link>
       ))}
     </nav>

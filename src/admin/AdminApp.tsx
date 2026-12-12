@@ -646,6 +646,11 @@ function readEvents(): AdvancedEvent[] {
    continue pointing to the same organizers.
    ========================================================== */
 
+function validPortalCredentials(organizer: AdvancedOrganizer): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((organizer.portalEmail ?? "").trim()) &&
+    /^pbkdf2-sha256\$600000\$[a-f0-9]{32}\$[a-f0-9]{64}$/.test(organizer.portalPasswordVerifier ?? "");
+}
+
 function normalizeOrganizer(
   organizer: AdvancedOrganizer
 ): AdvancedOrganizer {
@@ -710,6 +715,9 @@ function normalizeOrganizer(
 
     status: organizer.status ?? "Active",
 
+    portalEmail: (organizer.portalEmail ?? "").trim().toLowerCase(),
+    portalPasswordVerifier: organizer.portalPasswordVerifier ?? "",
+    portalEnabled: organizer.status === "Active" && organizer.portalEnabled === true && validPortalCredentials(organizer),
     adminNotes: organizer.adminNotes ?? "",
     createdAt:
       organizer.createdAt ?? new Date().toISOString(),
@@ -1381,6 +1389,8 @@ export default function AdminApp() {
         organizer.country,
         organizer.status,
         organizer.verificationStatus,
+        organizer.portalEmail ?? "",
+        organizer.portalEnabled ? "Portal Enabled" : "Portal Disabled",
       ]
         .join(" ")
         .toLowerCase();
@@ -1389,7 +1399,8 @@ export default function AdminApp() {
         searchable.includes(term) &&
         (
           organizerFilter === "All" ||
-          organizer.status === organizerFilter
+          (organizerFilter === "Portal Enabled" ? organizer.portalEnabled === true :
+           organizerFilter === "Portal Disabled" ? !organizer.portalEnabled : organizer.status === organizerFilter)
         )
       );
     });
@@ -1625,6 +1636,14 @@ export default function AdminApp() {
     record: AdvancedOrganizer
   ): boolean => {
     const normalized = normalizeOrganizer(record);
+    if (record.portalEnabled && (record.status !== "Active" || !validPortalCredentials(record))) {
+      setNotice("Portal access requires an active organizer, valid login email and demo password.");
+      return false;
+    }
+    if (normalized.portalEmail && readOrganizers().some(item => item.id !== normalized.id && item.portalEmail === normalized.portalEmail)) {
+      setNotice("This portal login email is already assigned to another organizer.");
+      return false;
+    }
 
     if (!normalized.name.trim()) {
       setNotice(
@@ -1700,6 +1719,29 @@ export default function AdminApp() {
     );
 
     return true;
+  };
+
+  const toggleOrganizerPortal = (organizer: AdvancedOrganizer) => {
+    const current = readOrganizers();
+    const target = current.find(item => item.id === organizer.id);
+    if (!target) return;
+    const enabled = !target.portalEnabled;
+    if (enabled && (target.status !== "Active" || !validPortalCredentials(target))) {
+      openEditOrganizer(target);
+      setNotice("Set valid portal credentials and active organizer status before enabling access.");
+      return;
+    }
+    if (enabled && current.some(item => item.id !== target.id && item.portalEmail === target.portalEmail)) {
+      setNotice("Portal login email is already assigned to another organizer.");
+      return;
+    }
+    const next = current.map(item => item.id === target.id ? { ...item, portalEnabled: enabled } : item);
+    if (!persistArray(ORGANIZERS_KEY, next)) {
+      setNotice("Unable to update portal access.");
+      return;
+    }
+    setOrganizers(next);
+    setNotice(enabled ? "Organizer portal access enabled." : "Organizer portal access disabled. Event records retained.");
   };
 
   const deleteOrganizer = (
@@ -1844,6 +1886,8 @@ export default function AdminApp() {
           "Settlement Schedule",
           "Verification",
           "Status",
+          "Portal Login Email",
+          "Portal Access",
         ],
         ...organizers.map((organizer) => [
           organizer.id,
@@ -1859,6 +1903,8 @@ export default function AdminApp() {
           organizer.settlementSchedule,
           organizer.verificationStatus,
           organizer.status,
+          organizer.portalEmail ?? "",
+          organizer.portalEnabled ? "Enabled" : "Disabled",
         ]),
       ]
     );
@@ -2611,11 +2657,11 @@ export default function AdminApp() {
 
         <div>
           <ClipboardList size={23} />
-          <span>Draft Organizers</span>
+          <span>Portal Enabled</span>
           <strong>
             {organizers.filter(
               (organizer) =>
-                organizer.status === "Draft"
+                organizer.portalEnabled === true
             ).length}
           </strong>
         </div>
@@ -2642,13 +2688,15 @@ export default function AdminApp() {
               onChange={(event) =>
                 setOrganizerFilter(event.target.value)
               }
-              aria-label="Filter organizer status"
+              aria-label="Filter organizer status or portal access"
             >
               <option value="All">All Statuses</option>
               <option value="Active">Active</option>
               <option value="Draft">Draft</option>
               <option value="Inactive">Inactive</option>
               <option value="Suspended">Suspended</option>
+              <option value="Portal Enabled">Portal Enabled</option>
+              <option value="Portal Disabled">Portal Disabled</option>
             </select>
 
             <ChevronDown size={16} />
@@ -2664,6 +2712,7 @@ export default function AdminApp() {
                 <th>Country</th>
                 <th>Commission</th>
                 <th>Verification</th>
+                <th>Portal Access</th>
                 <th>Status</th>
                 <th>Events</th>
                 <th>Actions</th>
@@ -2764,6 +2813,14 @@ export default function AdminApp() {
                       />
                     </td>
 
+                    <td>
+                      <Status value={organizer.portalEnabled ? "Active" : "Inactive"} />
+                      <span className="va-table-secondary">{organizer.portalEnabled ? "Login enabled" : "Login disabled"}</span>
+                      <span className="va-table-secondary" style={{ overflowWrap: "anywhere" }}>{organizer.portalEmail || "Not configured"}</span>
+                      <button type="button" className="va-mini-btn" style={{ marginTop: 8 }} onClick={() => toggleOrganizerPortal(organizer)}>
+                        <LockKeyhole size={14} /> {organizer.portalEnabled ? "Disable" : "Enable"}
+                      </button>
+                    </td>
                     <td>
                       <Status value={organizer.status} />
                     </td>

@@ -1166,3 +1166,73 @@
 .vof-dial-select .vof-select-symbol { flex-basis:23px; }
 .vof-phone-control > input[type="tel"] { flex:1; min-width:0; border:0; border-radius:0 9px 9px 0; box-shadow:none; }
 @media(max-width:720px) { .vof-select-trigger,.vof-select-search input { font-size:16px; } .vof-dial-select .vof-select-trigger { font-size:13px; } }
+
+
+/* ==========================================================
+   ORGANIZER PORTAL ACCESS — scoped to verification fields
+   ========================================================== */
+.vof-grid > .vof-wide:has(> label > input[type="checkbox"]) {
+  padding: 12px 16px;
+  border: 1px solid #e8dacb;
+  border-radius: 12px;
+  background: #fff9ef;
+}
+.vof-grid > .vof-wide > label:has(> input[type="checkbox"]) {
+  color: #59483a;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.vof-grid > .vof-wide > label > input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: 0 0 46px;
+  width: 46px !important;
+  height: 26px !important;
+  margin: 0;
+  border: 1px solid #b8aea2;
+  border-radius: 20px;
+  background: #b8aea2;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+.vof-grid > .vof-wide > label > input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform .18s;
+}
+.vof-grid > .vof-wide > label > input[type="checkbox"]:checked {
+  background: #b67517;
+  border-color: #b67517;
+}
+.vof-grid > .vof-wide > label > input[type="checkbox"]:checked::after { transform: translateX(20px); }
+.vof-grid > .vof-wide > label > input[type="checkbox"]:focus-visible,
+.vof-grid .vof-btn:focus-visible { outline: 2px solid #a86a19; outline-offset: 3px; }
+.vof-grid > div > .vof-btn-outline { min-height: 47px; max-width: 100%; }
+.vof-grid > .vof-wide:has(> .vof-field input[autocomplete="new-password"]) {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e8dacb;
+  border-radius: 12px;
+  background: #fffaf3;
+}
+.vof-field input[autocomplete="new-password"] { font-size: 14px; }
+.vof-field:has(input[autocomplete="new-password"]) > small { font-size: 12px; color: #796550; }
+@media (max-width: 720px) {
+  .vof-field input:not([type="file"]), .vof-field textarea { font-size: 16px; }
+  .vof-grid > div > .vof-btn-outline { width: 100%; min-height: 44px; }
+  .vof-grid > .vof-wide:has(> .vof-field input[autocomplete="new-password"]) { padding: 12px; }
+  .vof-grid > .vof-wide:has(> .vof-field input[autocomplete="new-password"]) .vof-btn { flex: 1 1 140px; min-height: 44px; white-space: normal; }
+  .vof-grid > .vof-wide > label:has(> input[type="checkbox"]) { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vof-grid > .vof-wide > label > input[type="checkbox"],
+  .vof-grid > .vof-wide > label > input[type="checkbox"]::after { transition: none; }
+}

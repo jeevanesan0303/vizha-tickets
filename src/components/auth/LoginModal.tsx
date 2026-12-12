@@ -18,6 +18,7 @@ import { DEMO_MODE } from "../../lib/demoMode";
 
 import {
   saveCustomerSession,
+  logoutCustomer,
 } from "../../lib/customerSession";
 
 import {
@@ -26,6 +27,12 @@ import {
   startAdminPreviewSession,
   logoutAdminPreview,
 } from "../../lib/adminPreviewSession";
+
+import {
+  isOrganizerEmail,
+  signInOrganizer,
+  logoutOrganizer,
+} from "../../lib/organizerSession";
 
 /* ==========================================================
    VIZHATICKETS — PREMIUM CINEMATIC LOGIN
@@ -667,6 +674,9 @@ export default function LoginModal() {
           );
         }
 
+        logoutCustomer();
+        logoutOrganizer();
+
         saveRememberedEmail(
           rememberMe,
           normalizedEmail
@@ -683,6 +693,23 @@ export default function LoginModal() {
         return;
       }
 
+      // Reserved customer email takes precedence over organizer records.
+      if (
+        DEMO_MODE &&
+        normalizedEmail !== DEMO_CUSTOMER_EMAIL &&
+        normalizedEmail !== "google.demo@vizhatickets.lk" &&
+        isOrganizerEmail(normalizedEmail)
+      ) {
+        await signInOrganizer(normalizedEmail, password);
+        logoutAdminPreview();
+        logoutCustomer();
+        saveRememberedEmail(rememberMe, normalizedEmail);
+        setPassword("");
+        closeModal();
+        navigate("/organizer", { replace: true });
+        return;
+      }
+
       /* ====================================================
          DEMO CUSTOMER LOGIN
          ==================================================== */
@@ -692,8 +719,6 @@ export default function LoginModal() {
         normalizedEmail === DEMO_CUSTOMER_EMAIL &&
         password === DEMO_CUSTOMER_PASSWORD
       ) {
-        logoutAdminPreview();
-
         const saved = saveCustomerSession(
           {
             id: "vizha-demo-customer-001",
@@ -709,6 +734,9 @@ export default function LoginModal() {
             "Unable to start your customer session."
           );
         }
+
+        logoutAdminPreview();
+        logoutOrganizer();
 
         saveRememberedEmail(
           rememberMe,
@@ -803,8 +831,6 @@ export default function LoginModal() {
         );
       }
 
-      logoutAdminPreview();
-
       const saved = saveCustomerSession(
         {
           id: "vizha-google-demo-001",
@@ -820,6 +846,9 @@ export default function LoginModal() {
           "Unable to start Google demo session."
         );
       }
+
+      logoutAdminPreview();
+      logoutOrganizer();
 
       setPassword("");
 
