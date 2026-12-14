@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState, useRef, useLayoutEffect, useId, type ComponentType, type FormEvent } from "react";
 
 import PhoneInput, {
   isValidPhoneNumber,
+  getCountryCallingCode,
+  type Country,
 } from "react-phone-number-input";
 
 import "react-phone-number-input/style.css";
@@ -32,6 +34,65 @@ import {
 /* ==========================================================
    VIZHATICKETS — PREMIUM REGISTRATION MODAL
    ========================================================== */
+
+interface CountryPickerProps {
+  value?: Country;
+  onChange: (value?: Country) => void;
+  options: { value?: Country; label: string; divider?: boolean }[];
+  disabled?: boolean;
+  readOnly?: boolean;
+  name?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  iconComponent: ComponentType<{ country?: Country; label?: string }>;
+}
+
+function CountryPicker({ value, onChange, options, disabled, readOnly, name, onFocus, onBlur, iconComponent: Flag }: CountryPickerProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 280, maxHeight: 250 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const selected = options.find(option => !option.divider && option.value === value);
+  const filtered = options.filter(option => !option.divider && `${option.label} ${option.value ?? ""} ${option.value ? '+' + getCountryCallingCode(option.value) : ''}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const close = () => { setOpen(false); trigger.current?.focus(); };
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const below = window.innerHeight - rect.bottom - 12;
+      const above = rect.top - 12;
+      const upward = below < 220 && above > below;
+      const maxHeight = Math.min(270, Math.max(80, upward ? above : below));
+      const width = Math.min(300, window.innerWidth - 24);
+      setPosition({ top: upward ? Math.max(8, rect.top - maxHeight - 6) : rect.bottom + 6, left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)), width, maxHeight });
+    };
+    place();
+    search.current?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open]);
+  return <div className="relative shrink-0" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) { setOpen(false); onBlur?.(); } }}>
+    <button ref={trigger} type="button" name={name} disabled={disabled || readOnly} onFocus={onFocus} aria-label={`Phone country: ${selected?.label ?? 'International'}`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => { setQuery(''); setOpen(previous => !previous); }} className="flex h-9 items-center gap-2 border-r border-[#e6ddd4] pr-3 text-[#c9790b]">
+      <Flag country={value} label={selected?.label} /><span aria-hidden="true" className="text-xs">⌄</span>
+    </button>
+    {open && <div ref={panel} id={id} role="group" aria-label="Choose phone country" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }} style={{ position: 'fixed', ...position, zIndex: 100000, display: 'flex', flexDirection: 'column' }} className="rounded-xl border border-[#e7d9c6] bg-white p-2 shadow-xl">
+      <input ref={search} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search country or code" aria-label="Search countries" className="mb-2 min-h-9 w-full rounded-lg border border-[#e7d9c6] px-3 text-sm outline-none focus:border-orange-500" />
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        {filtered.map(option => <button key={option.value ?? 'international'} type="button" aria-pressed={option.value === value} onClick={() => { onChange(option.value); close(); }} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-orange-50 focus-visible:bg-orange-50 ${option.value === value ? 'bg-orange-100 text-[#a94b08]' : 'text-[#29211c]'}`}><Flag country={option.value} label={option.label} /><span className="flex-1">{option.label}</span><span className="text-xs text-[#786b60]">{option.value ? '+' + getCountryCallingCode(option.value) : ''}</span></button>)}
+        {!filtered.length && <p className="p-3 text-sm text-gray-500">No countries found.</p>}
+      </div>
+    </div>}
+  </div>;
+}
 
 const BRAND_LOGO =
   "/images/branding/vizha-logo.png";
@@ -163,14 +224,14 @@ const fieldClass = `
 
   block h-[43px] w-full min-w-0
 
-  rounded-[13px]
+  rounded-[18px]
   border border-[#ded6ce]
   bg-white/90
 
   pl-11 pr-3
 
   text-[16px]
-  sm:text-[13px]
+  sm:text-[14px]
   text-[#29211c]
 
   outline-none
@@ -202,7 +263,7 @@ const iconClass = `
 const labelClass = `
   mb-1 block
 
-  text-[12px]
+  text-[14px]
   font-semibold
   leading-tight
 
@@ -284,12 +345,12 @@ function GoogleIcon() {
 function RegisterArtwork() {
   const features = [
     {
-      icon: CalendarDays,
+      icon: Ticket,
       title: "Book",
       subtitle: "Events",
     },
     {
-      icon: Ticket,
+      icon: CalendarDays,
       title: "Manage",
       subtitle: "Tickets",
     },
@@ -302,6 +363,15 @@ function RegisterArtwork() {
 
   return (
     <div className="vizha-register-artwork">
+      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+        <defs><clipPath id="vizha-register-artwork-clip" clipPathUnits="objectBoundingBox">
+          <path d="M0 0 H1 C.78 .24 .83 .40 .85 .58 C.88 .77 .78 .92 .67 1 H0 Z" />
+        </clipPath></defs>
+      </svg>
+      <svg className="vizha-register-artwork-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M100 0 C78 24 83 40 85 58 C88 77 78 92 67 100" fill="none" stroke="#ffbd42" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+
 
       {/* CINEMATIC BACKGROUND */}
 
@@ -325,23 +395,6 @@ function RegisterArtwork() {
         />
 
       </div>
-
-      {/* GOLDEN CURVED BORDER */}
-
-      <svg
-        className="vizha-register-artwork-curve"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M100 0 C78 24 83 40 85 58 C88 77 78 92 67 100"
-          stroke="#ffb52c"
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
 
       {/* HEADLINE */}
 
@@ -738,6 +791,13 @@ export default function RegisterModal() {
 
           </div>
 
+          <div className="vizha-register-social-row">
+            <button type="button" disabled={isSubmitting || !DEMO_MODE} onClick={googleDemo} className="vizha-register-google flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#ded4cc] bg-white font-semibold transition-all hover:-translate-y-0.5 hover:border-[#e8a967] hover:shadow-md disabled:opacity-60 motion-reduce:transform-none"><GoogleIcon /> Google</button>
+            <button type="button" aria-disabled="true" title="Apple registration requires backend configuration" className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#ded4cc] bg-white text-[14px] font-semibold text-[#28221e] cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5 hover:border-[#e8a967] hover:shadow-md motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#ed7b0b]"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M17.1 12.3c0-2 1.7-3 1.8-3.1-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.9 2.2 1.2 0 1.6-.7 3.1-.7 1.4 0 1.8.7 3.1.7 1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.8-1.1-2.8-3.8ZM15 5.9c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.7-1 2.8 1 .1 2.1-.5 2.8-1.3Z"/></svg> Apple</button>
+          </div>
+          <p className="text-center text-[11px] text-[#777]">Apple sign-in coming soon</p>
+          <div className="vizha-register-divider"><div className="h-px flex-1 bg-[#e2d6ca]"/><span className="text-[12px] text-[#77706a]">or continue with email</span><div className="h-px flex-1 bg-[#e2d6ca]"/></div>
+
           {/* REGISTRATION FORM */}
 
           <form
@@ -886,6 +946,7 @@ export default function RegisterModal() {
                 id="modal-register-phone"
                 name="phone"
                 international
+                countrySelectComponent={CountryPicker}
                 defaultCountry="LK"
                 countryCallingCodeEditable={false}
                 value={form.phone || undefined}
@@ -1322,70 +1383,6 @@ export default function RegisterModal() {
 
           </form>
 
-          {/* SOCIAL LOGIN DIVIDER */}
-
-          <div className="vizha-register-divider">
-
-            <div className="h-px flex-1 bg-[#e2d6ca]" />
-
-            <span className="shrink-0 text-[11px] text-[#77706a]">
-              or continue with
-            </span>
-
-            <div className="h-px flex-1 bg-[#e2d6ca]" />
-
-          </div>
-
-          {/* GOOGLE REGISTRATION */}
-
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={googleDemo}
-            className="
-              vizha-register-google
-
-              flex w-full
-              cursor-pointer
-              items-center justify-center
-              gap-2.5
-
-              rounded-full
-              border border-[#ded4cc]
-              bg-white
-
-              text-[13px]
-              font-semibold
-              text-[#28221e]
-
-              shadow-[0_3px_10px_rgba(30,15,0,0.04)]
-
-              transition-all duration-300
-
-              hover:-translate-y-0.5
-              hover:border-[#e8a967]
-              hover:shadow-md
-
-              active:scale-[0.98]
-
-              focus-visible:outline-2
-              focus-visible:outline-[#ed7b0b]
-
-              disabled:cursor-not-allowed
-              disabled:opacity-60
-            "
-          >
-
-            <GoogleIcon />
-
-            Continue with Google
-
-            <span className="text-[10px] text-[#a66b24]">
-              (Demo)
-            </span>
-
-          </button>
-
           {/* SWITCH TO LOGIN */}
 
           <p className="vizha-register-login-link">
@@ -1530,9 +1527,9 @@ export default function RegisterModal() {
           max-width: none;
 
           object-fit: cover;
-          object-position: left center;
+          object-position: center center;
 
-          transform: scale(1.3);
+          transform: none;
           transform-origin: left center;
 
           pointer-events: none;
@@ -2292,6 +2289,79 @@ export default function RegisterModal() {
           }
         }
 
+        /* Final reference refinements */
+        .vizha-register-modal-grid,
+        .vizha-register-modal-panel { background: #fcfaf7; }
+        .vizha-register-input, .vizha-register-phone-field .PhoneInput {
+          border-radius: 18px; border-color: #dedbd7; background: #fff;
+        }
+        .vizha-register-description { font-size: 15px; color: #292929; }
+        .vizha-register-terms, .vizha-register-login-link { font-size: 14px; }
+        .vizha-register-submit { font-size: 17px; }
+        .vizha-register-google { font-size: 14px; }
+        .vizha-register-artwork-heading { width: 86%; }
+        .vizha-register-artwork-features { left: 6%; width: 66%; }
+        .vizha-register-feature:not(:last-child)::after { display: none; }
+        .vizha-register-feature-subtitle { font-size: 12px; }
+        .vizha-register-feature-title { font-size: 14px; }
+        @media (min-width: 1024px) {
+          .vizha-register-modal-grid { grid-template-columns: minmax(0,48%) minmax(0,52%); }
+          .vizha-register-modal-panel { padding: 20px 38px 20px 0; }
+          .vizha-register-artwork-heading { padding: 46px 12px 0 44px; }
+          .vizha-register-artwork-title { font-size: clamp(29px, 3vw, 40px); }
+          .vizha-register-artwork-features { bottom: 32px; }
+          .vizha-register-logo { width: 210px; max-height: 64px; }
+          .vizha-register-password-input { font-size: 13px; }
+          .vizha-register-submit { height: 50px; }
+          .vizha-register-google { height: 46px; }
+        }
+        @media (min-width: 1024px) and (max-height: 780px) {
+          .vizha-register-modal-panel { padding-top: 14px; padding-bottom: 14px; }
+          .vizha-register-logo { max-height: 52px; }
+          .vizha-register-submit { height: 44px; }
+          .vizha-register-google { height: 42px; }
+        }
+        @media (max-width: 639px) {
+          .vizha-register-description { font-size: 14px; }
+          .vizha-register-password-input { font-size: 16px; }
+        }
+
+        /* Crop the white area baked into the source image.
+           The panel owns the single visible golden curve. */
+        .vizha-register-artwork-mask {
+          clip-path: url(#vizha-register-artwork-clip);
+          background: #160703;
+        }
+        .vizha-register-artwork-image {
+          width: 250%;
+          height: 100%;
+          object-fit: cover;
+          object-position: left center;
+        }
+        .vizha-register-artwork-overlay {
+          background: linear-gradient(180deg, rgba(15,4,0,.65), transparent 52%, rgba(15,4,0,.88));
+        }
+        .vizha-register-artwork-features { left: 3%; width: 62%; bottom: 48px; }
+        .vizha-register-feature { transition: transform 250ms ease; }
+        .vizha-register-feature-icon { transition: background 250ms, box-shadow 250ms, border-color 250ms; }
+        .vizha-register-feature:hover { transform: translateY(-5px); }
+        .vizha-register-feature:hover .vizha-register-feature-icon { background: #a65c16; border-color: #ffdc86; box-shadow: 0 0 18px #ffad3280; }
+        .vizha-register-feature-title, .vizha-register-feature-subtitle { color: white; text-shadow: 0 1px 4px black, 0 1px 8px black; font-size: 11px; }
+        .vizha-register-social-row { display: flex; gap: 8px; margin-top: 10px; }
+        .vizha-register-social-row button { height: 40px; font-size: 14px; }
+        .vizha-register-divider { margin: 7px 0; }
+        .vizha-register-form { margin-top: 0; }
+        @media (min-width: 1024px) {
+          .vizha-register-modal-grid { grid-template-columns: minmax(0,43%) minmax(0,57%); }
+          .vizha-register-modal-panel { padding: 16px 24px; }
+          .vizha-register-artwork-heading { padding: 42px 8px 0 22px; width: 82%; }
+          .vizha-register-artwork-title { font-size: 27px; }
+          .vizha-register-logo { width: 155px; max-height: 48px; }
+          .vizha-register-title { font-size: 26px; }
+          .vizha-register-description { font-size: 13px; }
+          .vizha-register-artwork-features { bottom: 48px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .vizha-register-feature, .vizha-register-feature-icon { transition: none; } .vizha-register-feature:hover { transform: none; } }
       `}</style>
 
     </div>

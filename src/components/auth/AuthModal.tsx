@@ -224,17 +224,17 @@ export default function AuthModal() {
             className="
               absolute inset-0
 
-              bg-[#130b08]/65
+              bg-[#130b08]/55
 
-              backdrop-blur-[6px]
+              backdrop-blur-[5px]
             "
           />
 
           {/* =================================================
               PREMIUM MODAL CONTAINER
 
-              Login: 1080px
-              Register: 1080px
+              Login: 1020px
+              Register: 1020px
 
               Natural content height.
               Responsive viewport limits.
@@ -278,7 +278,7 @@ export default function AuthModal() {
               flex w-full min-w-0
               flex-col
 
-              max-w-270
+              max-w-255
 
               max-h-[calc(100dvh-24px)]
               sm:max-h-[calc(100dvh-32px)]
@@ -287,9 +287,9 @@ export default function AuthModal() {
               overflow-hidden
 
               rounded-[22px]
-              sm:rounded-[28px]
+              sm:rounded-4xl
 
-              border border-[#efc27e]
+              border-2 border-[#edc66c]
 
               bg-white
 
@@ -311,9 +311,9 @@ export default function AuthModal() {
 
                 sm:right-4 sm:top-4
 
-                flex h-9 w-9
+                flex h-11 w-11
 
-                sm:h-10 sm:w-10
+                sm:h-11 sm:w-11
 
                 shrink-0
 
@@ -333,7 +333,7 @@ export default function AuthModal() {
 
                 transition-all duration-300
 
-                hover:rotate-90
+                hover:scale-105
                 hover:border-[#efb36a]
                 hover:bg-[#fff1df]
                 hover:text-[#d65c0b]
@@ -450,14 +450,12 @@ export default function AuthModal() {
             .vizha-auth-content {
               box-sizing: border-box;
 
-              scrollbar-width: none;
-              -ms-overflow-style: none;
+              scrollbar-width: thin;
+              
             }
 
             .vizha-auth-content::-webkit-scrollbar {
-              display: none;
-              width: 0;
-              height: 0;
+              width: 5px;
             }
 
             /* ===============================================
@@ -467,7 +465,7 @@ export default function AuthModal() {
             @media (min-width: 1024px) {
               .vizha-auth-modal {
                 width: 100%;
-                max-width: 1080px;
+                max-width: ${isLogin ? 780 : 860}px;
               }
             }
 
@@ -479,7 +477,7 @@ export default function AuthModal() {
               and (max-width: 1023px) {
 
               .vizha-auth-modal {
-                max-width: 680px;
+                max-width: 540px;
               }
             }
 

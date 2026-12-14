@@ -339,23 +339,8 @@ export function TicketArtwork({
         lg:flex lg:flex-col
       "
     >
-      {/* ORIGINAL CONCERT BACKGROUND */}
-
-      <img
-        src={LOGIN_LEFT_IMAGE}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        loading="eager"
-        decoding="async"
-        className="
-          pointer-events-none
-          absolute inset-0
-          block h-full w-full
-          select-none
-          object-fill
-        "
-      />
+      <img src={LOGIN_LEFT_IMAGE} alt="" aria-hidden="true" draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill" />
 
       {/* ====================================================
           CORRECTED TOP BRANDING
@@ -368,50 +353,18 @@ export function TicketArtwork({
         className="
           relative z-10
 
-          px-8 pt-5 pr-16
+          pl-6 pt-10 pr-4
 
-          xl:px-10 xl:pt-6 xl:pr-20
+          xl:pl-6 xl:pt-12 xl:pr-4
         "
       >
-        {/* ORIGINAL TAMIL LOGO */}
-
-        <img
-          src={BRAND_LOGO}
-          alt="VizhaTickets"
-          draggable={false}
-          className="
-            block h-auto
-
-            w-45
-            max-h-15
-            max-w-full
-
-            xl:w-48.75
-
-            object-contain
-            object-left
-
-            select-none
-
-            drop-shadow-[0_3px_12px_rgba(0,0,0,0.4)]
-          "
-        />
-
-        {/* ==================================================
-            CORRECTED CINEMATIC HEADLINE
-
-            Smaller responsive font size.
-            Reduced line height.
-            Reduced logo-to-headline spacing.
-            ================================================== */}
-
         <h2
           className="
-            mt-3
+            mt-0
 
             font-serif
 
-            text-[clamp(1.7rem,2.5vw,2.3rem)]
+            text-[26px]
 
             font-bold
             leading-[1.08]
@@ -491,12 +444,12 @@ export function TicketArtwork({
           mt-auto
           w-[70%]
 
-          pb-5 pl-5 pr-3 pt-5
+          pb-10 pl-2 pr-2 pt-3
 
-          xl:pl-7
+          xl:pl-2
         "
       >
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1">
           {features.map(
             ({
               icon: Icon,
@@ -506,16 +459,17 @@ export function TicketArtwork({
               <div
                 key={title}
                 className="
-                  flex min-w-0
+                  group flex min-w-0
                   flex-col items-center
-                  text-center
+                  text-center transition-transform duration-300
+                  hover:-translate-y-1 motion-reduce:transform-none
                 "
               >
                 <div
                   className="
                     mb-1.5
 
-                    flex h-10 w-10
+                    flex h-9 w-9
                     items-center justify-center
 
                     rounded-full
@@ -527,7 +481,9 @@ export function TicketArtwork({
 
                     shadow-[0_0_18px_rgba(255,155,0,0.14)]
 
-                    backdrop-blur-sm
+                    backdrop-blur-sm transition-all duration-300
+                    group-hover:bg-[#ff9d00]/30 group-hover:border-[#ffdf8b]
+                    group-hover:shadow-[0_0_20px_rgba(255,180,55,0.65)]
                   "
                 >
                   <Icon
@@ -552,8 +508,8 @@ export function TicketArtwork({
                   className="
                     mt-0.5
                     text-[11px]
-                    leading-tight
-                    text-[#fff1d9]
+                    leading-tight whitespace-nowrap
+                    text-white drop-shadow-[0_1px_3px_#000]
                   "
                 >
                   {subtitle}
@@ -881,17 +837,16 @@ export default function LoginModal() {
      ======================================================== */
 
   const inputClassName = `
-    block h-[44px] w-full
+    block h-[42px] w-full
 
-    rounded-[11px]
+    rounded-[18px]
 
-    border border-[#d9cec5]
-    bg-white/55
+    border border-[#dedede]
+    bg-[#fcfcfc]
 
     pl-11
 
-    text-[16px]
-    sm:text-[14px]
+    text-[14px]
     text-[#211b17]
 
     outline-none
@@ -913,7 +868,7 @@ export default function LoginModal() {
   const labelClassName = `
     mb-1.5 block
 
-    text-[13px]
+    text-[14px]
     font-semibold
     leading-tight
 
@@ -931,7 +886,7 @@ export default function LoginModal() {
         w-full min-w-0
         bg-white
 
-        lg:grid-cols-[47%_53%]
+        lg:grid-cols-[46%_54%] lg:min-h-127.5
         lg:items-stretch
       "
     >
@@ -956,9 +911,9 @@ export default function LoginModal() {
 
           sm:px-10
 
-          lg:px-8 lg:py-6
+          lg:px-5 lg:py-5
 
-          xl:px-11
+          xl:px-5
         "
       >
         {/* FORM CONTENT */}
@@ -979,12 +934,12 @@ export default function LoginModal() {
             className="
               mx-auto mb-2
               block
-              h-auto max-h-17.5
-              w-47.5
+              h-auto max-h-13.75
+              w-38.75
               max-w-full
               object-contain
               select-none
-              sm:w-51.25
+              sm:w-38.75
             "
           />
 
@@ -993,7 +948,7 @@ export default function LoginModal() {
           <div className="text-center">
             <h2
               className="
-                text-[clamp(1.8rem,3vw,2.35rem)]
+                text-[26px]
                 font-extrabold
                 leading-[1.15]
                 tracking-[-0.045em]
@@ -1006,7 +961,7 @@ export default function LoginModal() {
             <p
               className="
                 mt-1.5
-                text-[13px]
+                text-[14px]
                 font-normal
                 leading-relaxed
                 text-[#66605b]
@@ -1014,8 +969,8 @@ export default function LoginModal() {
               "
             >
               {DEMO_MODE
-                ? "Demo mode — use demonstration accounts only."
-                : "Sign in to continue to VizhaTickets"}
+                ? "Sign in to continue your experience. (Demo)"
+                : "Sign in to continue your experience."}
             </p>
 
             {/* GOLDEN HEADING ACCENT */}
@@ -1023,13 +978,123 @@ export default function LoginModal() {
             <div
               aria-hidden="true"
               className="
-                mx-auto mt-3
+                mx-auto mt-2
                 h-0.5 w-16
                 rounded-full
                 bg-linear-to-r
                 from-[#ff9e00]
                 via-[#ffca40]
                 to-[#e95808]
+              "
+            />
+          </div>
+
+          <div className="mt-3 flex gap-2">
+          {/* =================================================
+              GOOGLE SIGN IN
+              ================================================= */}
+
+          <button
+            type="button"
+            disabled={
+              isSubmitting ||
+              !DEMO_MODE
+            }
+            onClick={googleDemoLogin}
+            title={
+              DEMO_MODE
+                ? "Google demo customer sign-in"
+                : "Google sign-in is not configured yet"
+            }
+            className="
+              flex h-10 min-w-0 flex-1
+
+              cursor-pointer
+              items-center justify-center
+              gap-2.5
+
+              rounded-full
+
+              border border-[#ded4cc]
+              bg-white
+
+              text-[14px]
+              font-semibold
+              text-[#28221e]
+
+              shadow-[0_3px_10px_rgba(30,15,0,0.04)]
+
+              transition-all duration-300
+
+              hover:-translate-y-0.5
+              hover:border-[#e8a967]
+              hover:shadow-md
+
+              active:scale-[0.98]
+
+              disabled:cursor-not-allowed
+              disabled:opacity-60
+              disabled:transform-none
+
+              focus-visible:outline-2
+              focus-visible:outline-[#ed7b0b]
+
+              motion-reduce:transform-none
+            "
+          >
+            <GoogleIcon />
+
+            Google
+
+          </button>
+
+<button type="button" aria-disabled="true" title="Apple sign-in requires backend configuration" className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#ded4cc] bg-white text-[14px] font-semibold text-[#28221e] cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5 hover:border-[#e8a967] hover:shadow-md motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-[#ed7b0b]"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M17.1 12.3c0-2 1.7-3 1.8-3.1-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.9 2.2 1.2 0 1.6-.7 3.1-.7 1.4 0 1.8.7 3.1.7 1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.8-1.1-2.8-3.8ZM15 5.9c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.7-1 2.8 1 .1 2.1-.5 2.8-1.3Z"/></svg> Apple</button>
+</div>
+<p className="mt-1 text-center text-[11px] text-[#777]">Apple sign-in coming soon</p>
+          {!DEMO_MODE && (
+            <p
+              className="
+                mt-1.5
+                text-center
+                text-[11px]
+                text-[#81756b]
+              "
+            >
+              Google sign-in coming soon.
+            </p>
+          )}
+
+          {/* =================================================
+              SOCIAL LOGIN DIVIDER
+              ================================================= */}
+
+          <div
+            className="
+              my-2 flex
+              items-center gap-3
+            "
+          >
+            <div
+              className="
+                h-px flex-1
+                bg-[#dfd4cb]
+              "
+            />
+
+            <span
+              className="
+                shrink-0
+                text-[13px]
+                text-[#77706a]
+              "
+            >
+              or continue with email
+            </span>
+
+            <div
+              className="
+                h-px flex-1
+                bg-[#dfd4cb]
               "
             />
           </div>
@@ -1042,7 +1107,7 @@ export default function LoginModal() {
             onSubmit={onLogin}
             noValidate
             aria-busy={isSubmitting}
-            className="mt-4 space-y-3"
+            className="mt-3 space-y-2"
           >
             {/* EMAIL ADDRESS */}
 
@@ -1217,7 +1282,7 @@ export default function LoginModal() {
                 className="
                   flex cursor-pointer
                   items-center gap-2
-                  text-[12px]
+                  text-[14px]
                   font-medium
                   text-[#39312b]
                 "
@@ -1248,7 +1313,7 @@ export default function LoginModal() {
                 disabled={isSubmitting}
                 className="
                   cursor-pointer
-                  text-[12px]
+                  text-[14px]
                   font-semibold
                   text-[#d65a09]
 
@@ -1297,7 +1362,7 @@ export default function LoginModal() {
               className="
                 group relative
 
-                flex h-11.5 w-full
+                flex h-11 w-full
                 cursor-pointer
                 items-center justify-center
                 gap-2.5
@@ -1310,7 +1375,7 @@ export default function LoginModal() {
                 via-[#f36b00]
                 to-[#ce0800]
 
-                text-[15px]
+                text-[14px]
                 font-bold
                 text-white
 
@@ -1381,123 +1446,6 @@ export default function LoginModal() {
           </form>
 
           {/* =================================================
-              SOCIAL LOGIN DIVIDER
-              ================================================= */}
-
-          <div
-            className="
-              my-3 flex
-              items-center gap-3
-            "
-          >
-            <div
-              className="
-                h-px flex-1
-                bg-[#dfd4cb]
-              "
-            />
-
-            <span
-              className="
-                shrink-0
-                text-[11px]
-                text-[#77706a]
-              "
-            >
-              or continue with
-            </span>
-
-            <div
-              className="
-                h-px flex-1
-                bg-[#dfd4cb]
-              "
-            />
-          </div>
-
-          {/* =================================================
-              GOOGLE SIGN IN
-              ================================================= */}
-
-          <button
-            type="button"
-            disabled={
-              isSubmitting ||
-              !DEMO_MODE
-            }
-            onClick={googleDemoLogin}
-            title={
-              DEMO_MODE
-                ? "Google demo customer sign-in"
-                : "Google sign-in is not configured yet"
-            }
-            className="
-              flex h-11 w-full
-
-              cursor-pointer
-              items-center justify-center
-              gap-2.5
-
-              rounded-full
-
-              border border-[#ded4cc]
-              bg-white
-
-              text-[13px]
-              font-semibold
-              text-[#28221e]
-
-              shadow-[0_3px_10px_rgba(30,15,0,0.04)]
-
-              transition-all duration-300
-
-              hover:-translate-y-0.5
-              hover:border-[#e8a967]
-              hover:shadow-md
-
-              active:scale-[0.98]
-
-              disabled:cursor-not-allowed
-              disabled:opacity-60
-              disabled:transform-none
-
-              focus-visible:outline-2
-              focus-visible:outline-[#ed7b0b]
-
-              motion-reduce:transform-none
-            "
-          >
-            <GoogleIcon />
-
-            Continue with Google
-
-            {DEMO_MODE && (
-              <span
-                className="
-                  text-[10px]
-                  font-medium
-                  text-[#a66b24]
-                "
-              >
-                (Demo)
-              </span>
-            )}
-          </button>
-
-          {!DEMO_MODE && (
-            <p
-              className="
-                mt-1.5
-                text-center
-                text-[11px]
-                text-[#81756b]
-              "
-            >
-              Google sign-in coming soon.
-            </p>
-          )}
-
-          {/* =================================================
               CREATE ACCOUNT
               ================================================= */}
 
@@ -1505,7 +1453,7 @@ export default function LoginModal() {
             className="
               mt-3
               text-center
-              text-[13px]
+              text-[14px]
               leading-relaxed
               text-[#514942]
             "

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 
 import { createPortal } from "react-dom";
@@ -34,6 +35,7 @@ import {
 } from "lucide-react";
 
 import { useLocationSelection } from "@/contexts/LocationContext";
+import { usePublicEvents, type EventDetails } from "@/data/events";
 import StatsSection from "@/components/StatsSection";
 
 import "@fontsource/allura/400.css";
@@ -1272,6 +1274,85 @@ export default function HeroSection() {
   } = useLocationSelection();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const publishedEvents = usePublicEvents();
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [anchor, setAnchor] = useState<{left: number; top: number; width: number; maxHeight: number} | null>(null);
+  const searchFormRef = useRef<HTMLFormElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const matchingEvents = useMemo(() => {
+    const normalize = (value: string) => value.toLowerCase().trim();
+    const query = normalize(searchQuery);
+    if (!query) return [];
+    const selected = normalize(location);
+    return publishedEvents.filter((item) => {
+      const place = normalize(item.location || "");
+      const country = place.split(",").pop()?.trim();
+      if (selected !== "worldwide" && selected !== place && selected !== country) return false;
+      const haystack = normalize([item.title, item.category, item.location, item.venue,
+        ...(item.artists ?? []).map(artist => artist.name), ...(item.tags ?? [])].join(" "));
+      const words = haystack.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+      const searchWords = query.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+      return searchWords.length > 0 && searchWords.every(word =>
+        words.some(candidate => candidate.startsWith(word))
+      );
+    }).sort((a,b) => Number(normalize(b.title).startsWith(query)) - Number(normalize(a.title).startsWith(query)));
+  }, [publishedEvents, searchQuery, location]);
+  const suggestions = matchingEvents.slice(0, 5);
+  const showSuggestions = suggestionsOpen && Boolean(searchQuery.trim());
+
+  useEffect(() => { setActiveIndex(-1); }, [searchQuery, location, publishedEvents]);
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const update = () => {
+      const form = searchFormRef.current;
+      const input = inputRef.current;
+      if (!form || !input) return;
+      const rect = form.getBoundingClientRect();
+      const inputRect = input.getBoundingClientRect();
+      const bottom = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+      const top = inputRect.bottom + 12;
+      setAnchor({left: rect.left, top, width: rect.width, maxHeight: Math.max(80, Math.min(350, bottom - top - 12))});
+    };
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !searchFormRef.current?.contains(event.target) && !suggestionsRef.current?.contains(event.target)) setSuggestionsOpen(false);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [showSuggestions]);
+
+  const selectSuggestion = (item: EventDetails) => {
+    setSuggestionsOpen(false);
+    navigate(`/events/${encodeURIComponent(item.slug)}`);
+  };
+  const handleSuggestionKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape" || event.key === "Tab") { setSuggestionsOpen(false); return; }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!searchQuery.trim() || !suggestions.length) return;
+      event.preventDefault();
+      setSuggestionsOpen(true);
+      setActiveIndex(index => event.key === "ArrowDown" ? (index + 1) % suggestions.length : (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (event.key === "Enter" && showSuggestions && suggestions[activeIndex]) {
+      event.preventDefault();
+      selectSuggestion(suggestions[activeIndex]);
+    }
+  };
+  useEffect(() => {
+    if (showSuggestions && activeIndex >= 0) document.getElementById(`hero-event-option-${activeIndex}`)?.scrollIntoView({block: "nearest"});
+  }, [activeIndex, showSuggestions]);
+
 
   const [locationPopupOpen, setLocationPopupOpen] =
     useState(false);
@@ -1281,6 +1362,7 @@ export default function HeroSection() {
      ======================================================== */
 
   const openLocationPopup = useCallback(() => {
+    setSuggestionsOpen(false);
     setLocationPopupOpen(true);
   }, []);
 
@@ -1308,6 +1390,7 @@ export default function HeroSection() {
   ) => {
     event.preventDefault();
 
+    setSuggestionsOpen(false);
     const params = new URLSearchParams();
 
     const query = searchQuery.trim();
@@ -1666,6 +1749,7 @@ export default function HeroSection() {
                   ========================================== */}
 
               <form
+                ref={searchFormRef}
                 role="search"
                 aria-label="Find events"
                 onSubmit={handleSearch}
@@ -1711,9 +1795,14 @@ export default function HeroSection() {
                       aria-label="Search events, artists or cities"
                       autoComplete="off"
                       value={searchQuery}
-                      onChange={(event) =>
-                        setSearchQuery(event.target.value)
-                      }
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={showSuggestions}
+                      aria-controls={showSuggestions ? "hero-event-suggestions" : undefined}
+                      aria-activedescendant={showSuggestions && suggestions[activeIndex] ? `hero-event-option-${activeIndex}` : undefined}
+                      onFocus={(event) => { inputRef.current = event.currentTarget; setSuggestionsOpen(true); }}
+                      onKeyDown={handleSuggestionKey}
+                      onChange={(event) => { inputRef.current = event.currentTarget; setSearchQuery(event.target.value); setSuggestionsOpen(true); setActiveIndex(-1); }}
                       placeholder="Search events..."
                       className="
                         h-11 w-full min-w-0
@@ -1843,9 +1932,14 @@ export default function HeroSection() {
                       aria-label="Search events, artists or cities"
                       autoComplete="off"
                       value={searchQuery}
-                      onChange={(event) =>
-                        setSearchQuery(event.target.value)
-                      }
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={showSuggestions}
+                      aria-controls={showSuggestions ? "hero-event-suggestions" : undefined}
+                      aria-activedescendant={showSuggestions && suggestions[activeIndex] ? `hero-event-option-${activeIndex}` : undefined}
+                      onFocus={(event) => { inputRef.current = event.currentTarget; setSuggestionsOpen(true); }}
+                      onKeyDown={handleSuggestionKey}
+                      onChange={(event) => { inputRef.current = event.currentTarget; setSearchQuery(event.target.value); setSuggestionsOpen(true); setActiveIndex(-1); }}
                       placeholder="Search events, artists, cities..."
                       className="
                         h-12.5 w-full min-w-0
@@ -2196,6 +2290,34 @@ export default function HeroSection() {
       {/* ==================================================
           GLOBAL LOCATION POPUP
           ================================================== */}
+
+      {showSuggestions && anchor && typeof document !== "undefined" && createPortal(
+        <div ref={suggestionsRef} style={{position: "fixed", ...anchor, zIndex: 1000}} className="overflow-y-auto overscroll-contain rounded-2xl border border-[#EAD9C4] bg-white p-2 shadow-[0_16px_45px_rgba(65,40,10,0.20)]">
+          <div className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-[#80694F]" aria-live="polite">
+            <span>Matching events</span><span>{matchingEvents.length} found</span>
+          </div>
+          <div id="hero-event-suggestions" role="listbox" aria-label="Matching events">
+            {suggestions.map((item, index) => (
+              <div key={item.slug} id={`hero-event-option-${index}`} role="option" aria-selected={activeIndex === index}
+                onMouseEnter={() => setActiveIndex(index)} onMouseDown={event => event.preventDefault()} onClick={() => selectSuggestion(item)}
+                className={`group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-colors ${activeIndex === index ? "bg-[#FFF0DA]" : "hover:bg-[#FFF7EB]"}`}>
+                <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-[#FFF0DA]">
+                  <CalendarDays className="absolute inset-0 m-auto text-[#B76A08]" size={22}/>
+                  {item.image && <img src={item.image} alt="" className="relative h-full w-full object-cover" onError={event => { event.currentTarget.style.display = "none"; }}/>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-[#292929]">{item.title}</p>
+                  <p className="mt-0.5 truncate text-xs text-[#A85F08]">{item.category}{item.date ? ` · ${item.date}` : ""}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-[#756553]"><MapPin size={13} className="shrink-0"/><span className="truncate">{item.location}</span></p>
+                </div>
+                <ChevronRight size={17} className="shrink-0 text-[#C9790B]"/>
+              </div>
+            ))}
+          </div>
+          {!suggestions.length ? <div className="px-3 py-5 text-center text-sm text-[#756553]">No matching events found. Try another name or location.</div> :
+            <button type="button" onClick={() => searchFormRef.current?.requestSubmit()} className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-t border-[#EEE4D8] text-sm font-semibold text-[#A85F08] hover:bg-[#FFF7EB]">View all matching events <ArrowUpRight size={15}/></button>}
+        </div>, document.body
+      )}
 
       <LocationPopup
         open={locationPopupOpen}
