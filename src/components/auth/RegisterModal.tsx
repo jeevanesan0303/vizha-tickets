@@ -1245,15 +1245,27 @@ export default function RegisterModal() {
 
                 I agree to the{" "}
 
-                <span className="font-semibold text-[#d65a09]">
+                <a
+                  href="/terms-and-conditions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="vizha-register-policy-link"
+                >
                   Terms of Service
-                </span>
+                </a>
 
                 {" "}and{" "}
 
-                <span className="font-semibold text-[#d65a09]">
-                  Privacy Policy.
-                </span>
+                <a
+                  href="/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="vizha-register-policy-link"
+                >
+                  Privacy Policy
+                </a>.
 
               </span>
 
@@ -1846,6 +1858,55 @@ export default function RegisterModal() {
           line-height: 1.5;
 
           color: #514943;
+        }
+
+        .vizha-register-terms a.vizha-register-policy-link {
+          position: relative;
+          display: inline-block;
+          color: #b94c08;
+          font-weight: 600;
+          cursor: pointer;
+          text-decoration: none;
+          transition: color 250ms ease;
+        }
+
+        .vizha-register-terms a.vizha-register-policy-link::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -2px;
+          height: 1.5px;
+          border-radius: 2px;
+          background: linear-gradient(90deg, #e9a21b, #d94c08);
+          transform: scaleX(0);
+          transform-origin: right;
+          transition: transform 280ms ease;
+          pointer-events: none;
+        }
+
+        .vizha-register-terms a.vizha-register-policy-link:hover,
+        .vizha-register-terms a.vizha-register-policy-link:focus-visible {
+          color: #a13b00;
+          text-decoration: none;
+        }
+
+        .vizha-register-terms a.vizha-register-policy-link:hover::after,
+        .vizha-register-terms a.vizha-register-policy-link:focus-visible::after {
+          transform: scaleX(1);
+          transform-origin: left;
+        }
+
+        .vizha-register-terms a.vizha-register-policy-link:focus-visible {
+          outline: 2px solid #c9790b;
+          outline-offset: 3px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .vizha-register-terms a.vizha-register-policy-link,
+          .vizha-register-terms a.vizha-register-policy-link::after {
+            transition: none;
+          }
         }
 
         .vizha-register-submit {
