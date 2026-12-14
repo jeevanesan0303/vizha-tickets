@@ -1877,14 +1877,14 @@ export default function OrganizerRequestPage() {
         <section
           className="
             relative overflow-hidden
-            bg-[#17120d]
+            bg-[#fff8ed]
           "
         >
           <div
             aria-hidden="true"
             className="
               absolute inset-0
-              bg-cover bg-center opacity-25
+              bg-cover bg-right sm:bg-center
             "
             style={{
               backgroundImage:
@@ -1893,13 +1893,8 @@ export default function OrganizerRequestPage() {
           />
 
           <div
-            className="
-              absolute inset-0
-              bg-linear-to-r
-              from-[#17120d]
-              via-[#17120d]/90
-              to-[#17120d]/65
-            "
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(90deg,#fff8ed_0%,rgba(255,248,237,0.97)_42%,rgba(255,248,237,0.72)_72%,rgba(255,248,237,0.35)_100%)] lg:bg-[linear-gradient(90deg,#fff8ed_0%,#fff8ed_30%,rgba(255,248,237,0.94)_43%,rgba(255,248,237,0.55)_59%,rgba(255,248,237,0)_78%)]"
           />
 
           <div
@@ -1910,7 +1905,7 @@ export default function OrganizerRequestPage() {
           >
             <div
               className="
-                flex max-w-200
+                flex max-w-155 lg:max-w-[48%]
                 items-start gap-4
               "
             >
@@ -1919,9 +1914,9 @@ export default function OrganizerRequestPage() {
                   hidden h-14 w-14
                   shrink-0 items-center
                   justify-center rounded-2xl
-                  border border-[#9c711f]/50
-                  bg-[#d98914]/15
-                  text-[#ffaf2e] sm:flex
+                  border border-[#d9b77d]
+                  bg-[#fff0d9]
+                  text-[#a86b15] sm:flex
                 "
               >
                 <MessageSquare size={28} />
@@ -1933,7 +1928,7 @@ export default function OrganizerRequestPage() {
                     flex items-center gap-2
                     text-[11px] font-bold
                     uppercase tracking-[0.14em]
-                    text-[#ffae2a]
+                    text-[#955b0e]
                   "
                 >
                   <Sparkles size={15} />
@@ -1945,11 +1940,11 @@ export default function OrganizerRequestPage() {
                     mt-3 font-serif
                     text-[clamp(2rem,4vw,3rem)]
                     font-bold leading-[1.2]
-                    text-white
+                    text-[#251d15]
                   "
                 >
                   Let's Make Your Event{" "}
-                  <span className="text-[#ffad2c]">
+                  <span className="text-[#a86b15]">
                     Happen.
                   </span>
                 </h1>
@@ -1957,8 +1952,8 @@ export default function OrganizerRequestPage() {
                 <p
                   className="
                     mt-3 max-w-170
-                    text-[13px]
-                    leading-[1.8] text-white/75
+                    text-[15px]
+                    leading-[1.8] text-[#493b2e]
                   "
                 >
                   Whether you're hosting an event,
